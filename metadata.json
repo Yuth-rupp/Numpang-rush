@@ -1,0 +1,6 @@
+{
+  "name": "Num Pang Rush",
+  "description": "A chill, zero-stress Phnom Penh street-food cooking game built in a single self-contained HTML file.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,1482 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Check,
+  Coins,
+  Coffee,
+  Flame,
+  Pause,
+  Star,
+  Target,
+  UtensilsCrossed,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
+import { soundEngine } from './audio/soundEngine';
+import type { MusicTrackId } from './audio/soundEngine';
+import { CustomerCounter } from './components/CustomerCounter';
+import { CuttingAssemblyStation } from './components/CuttingAssemblyStation';
+import { DrinkSteamerStation } from './components/DrinkSteamerStation';
+import { GrillStation } from './components/GrillStation';
+import { Modals } from './components/Modals';
+import { PaintedDishPreview } from './components/PaintedFoodArt';
+import counterContinuousImg from './assets/images/counter_continuous.webp';
+import streetGoldenHourImg from './assets/images/street_golden_hour.webp';
+import { ALL_CUSTOMER_PORTRAIT_URLS } from './data/customerPortraits';
+import { ALL_FOOD_ART_URLS } from './data/foodArtAssets';
+import {
+  DISH_SPECS,
+  PREP_INGREDIENTS,
+  UPGRADES,
+  defaultSave,
+  getBoardCount,
+  getBrewerSpecs,
+  getDailySpecial,
+  getDayStarTargets,
+  getOrdersForDay,
+  getPanCapacity,
+  getSearWindow,
+  isKhmerNewYearDay,
+  loadSave,
+  persistSave,
+} from './data/culinaryCatalog';
+import { getUi, localizeGuideInstruction } from './data/i18n';
+import {
+  evaluateSingleItemReadiness,
+  getUnservedOrderItems,
+  isDrinkDish,
+} from './engine/craftEvaluator';
+import { computeNextStepHint } from './engine/nextStepGuide';
+import { createEmptyBoard, useAssembly } from './hooks/useAssembly';
+import { useCustomers } from './hooks/useCustomers';
+import { createEmptyGlass, useDrinks } from './hooks/useDrinks';
+import { useGameLoop } from './hooks/useGameLoop';
+import { useGrill } from './hooks/useGrill';
+import type {
+  ActiveCustomer,
+  DishId,
+  DragPayload,
+  GameMode,
+  LanguageCode,
+  ModalType,
+  SaveData,
+  ScreenMode,
+  StationTab,
+} from './types/game';
+
+export default function App(): React.ReactElement {
+  const [save, setSave] = useState<SaveData>(() => loadSave());
+  const [screen, setScreen] = useState<ScreenMode>('title');
+  const [modal, setModal] = useState<ModalType>(null);
+  const [introDish, setIntroDish] = useState<DishId | null>(null);
+  const [mobileTab, setMobileTab] = useState<StationTab>('drinks');
+  const [toast, setToast] = useState<string | null>(null);
+  const [debugHotspots, setDebugHotspots] = useState(false);
+  const [goalPopoverOpen, setGoalPopoverOpen] = useState(false);
+  const [helperPulseAt, setHelperPulseAt] = useState(0);
+  const [lastInteractedStation, setLastInteractedStation] = useState<StationTab | null>(null);
+  const [selectedCustomerUid, setSelectedCustomerUid] = useState<number | null>(null);
+  const [tutorialReplayForced, setTutorialReplayForced] = useState(false);
+  const [tutorialRect, setTutorialRect] = useState<{
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+  } | null>(null);
+  const [isPhonePortrait, setIsPhonePortrait] = useState(() =>
+    typeof window !== 'undefined'
+      ? window.matchMedia('(max-width: 600px) and (orientation: portrait)').matches
+      : false
+  );
+
+  // Pointer drag state (optional extra alongside 100% tap-to-play)
+  const [activeDrag, setActiveDrag] = useState<DragPayload | null>(null);
+  const [dragPos, setDragPos] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const dragOriginRef = useRef<{ x: number; y: number; payload: DragPayload } | null>(null);
+
+  const nextUidRef = useRef(1);
+  const toastTimerRef = useRef<number | null>(null);
+  const autoServedKeysRef = useRef<Set<string>>(new Set());
+  const autoServeTimersRef = useRef<Map<string, number>>(new Map());
+  const shakeTimersRef = useRef<WeakMap<HTMLElement, number>>(new WeakMap());
+
+  const saveRef = useRef(save);
+  saveRef.current = save;
+  const screenRef = useRef(screen);
+  screenRef.current = screen;
+  const modalRef = useRef(modal);
+  modalRef.current = modal;
+  const introDishRef = useRef(introDish);
+  introDishRef.current = introDish;
+  const sharedCustomersRef = useRef<ActiveCustomer[]>([]);
+  const forcePausedRef = useRef(false);
+  forcePausedRef.current = isPhonePortrait && screen === 'playing';
+
+  // Detect phone portrait mode without relying on screen.orientation.lock
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 600px) and (orientation: portrait)');
+    const sync = () => setIsPhonePortrait(mq.matches);
+    sync();
+    mq.addEventListener?.('change', sync);
+    window.addEventListener('resize', sync);
+    window.addEventListener('orientationchange', sync);
+    return () => {
+      mq.removeEventListener?.('change', sync);
+      window.removeEventListener('resize', sync);
+      window.removeEventListener('orientationchange', sync);
+    };
+  }, []);
+
+  useEffect(() => {
+    soundEngine.setPrefs(save.muted, save.volume, save.ambienceVolume, save.musicVolume);
+  }, [save.muted, save.volume, save.ambienceVolume, save.musicVolume]);
+
+  // Start chill Khmer lo-fi music gently after the player's very first tap or key press
+  useEffect(() => {
+    const handleFirstGesture = () => {
+      soundEngine.unlock();
+      window.removeEventListener('pointerdown', handleFirstGesture);
+      window.removeEventListener('keydown', handleFirstGesture);
+    };
+    window.addEventListener('pointerdown', handleFirstGesture, { passive: true });
+    window.addEventListener('keydown', handleFirstGesture);
+    return () => {
+      window.removeEventListener('pointerdown', handleFirstGesture);
+      window.removeEventListener('keydown', handleFirstGesture);
+    };
+  }, []);
+
+  // Preload continuous painted counter, golden-hour street, customers, and food art
+  useEffect(() => {
+    [
+      streetGoldenHourImg,
+      counterContinuousImg,
+      ...ALL_CUSTOMER_PORTRAIT_URLS,
+      ...ALL_FOOD_ART_URLS,
+    ].forEach((src) => {
+      const img = new Image();
+      img.src = src;
+    });
+  }, []);
+
+  const showToast = useCallback((msg: string, ms = 1900) => {
+    setToast(msg);
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setToast(null), ms);
+  }, []);
+
+  const updateSave = useCallback((mutator: (prev: SaveData) => SaveData) => {
+    setSave((prev) => {
+      const next = mutator(prev);
+      persistSave(next);
+      return next;
+    });
+  }, []);
+
+  const unlockBadge = useCallback(
+    (id: string) => {
+      if (saveRef.current.badges[id]) return;
+      updateSave((prev) => ({ ...prev, badges: { ...prev.badges, [id]: true } }));
+      showToast('New Chef Badge unlocked!', 2400);
+    },
+    [showToast, updateSave]
+  );
+
+  // Waste cost tracker shared by grill, board, and drinks (persisted in activeShift)
+  const wasteRecorderRef = useRef<((amount: number) => void) | null>(null);
+  const chargeWaste = useCallback(
+    (reason: string) => {
+      soundEngine.playTrashToss();
+      if (saveRef.current.mode === 'chef') {
+        wasteRecorderRef.current?.(2);
+        showToast(`${reason} (-2¢)`, 1500);
+      } else {
+        showToast(reason, 1300);
+      }
+    },
+    [showToast]
+  );
+
+  const softShake = useCallback((targetId?: string) => {
+    const el =
+      (targetId ? document.getElementById(targetId) : null) ||
+      (document.querySelector('.continuous-counter-stage') as HTMLElement | null);
+    if (!el) return;
+    const prevTimer = shakeTimersRef.current.get(el);
+    if (prevTimer) window.clearTimeout(prevTimer);
+    el.classList.remove('soft-shake');
+    // Force reflow so rapid wrong taps replay the gentle shake
+    void el.offsetWidth;
+    el.classList.add('soft-shake');
+    const tid = window.setTimeout(() => {
+      el.classList.remove('soft-shake');
+    }, 340);
+    shakeTimersRef.current.set(el, tid);
+  }, []);
+
+  // Modular station hooks
+  const assembly = useAssembly({
+    language: save.language,
+    upgrades: save.upgrades,
+    saveRef,
+    customersRef: sharedCustomersRef,
+    updateSave,
+    unlockBadge,
+    chargeWaste,
+    showToast,
+    onSoftShake: softShake,
+  });
+
+  const grill = useGrill({
+    mode: save.mode,
+    upgrades: save.upgrades,
+    nextUidRef,
+    customersRef: sharedCustomersRef,
+    placeCookedOntoBoard: assembly.placeCookedOntoBoard,
+    chargeWaste,
+    showToast,
+    onSoftShake: softShake,
+  });
+
+  const stokedRef = useRef(grill.stokedRemainingMs);
+  stokedRef.current = grill.stokedRemainingMs;
+
+  const customersPlaceholderRef = useRef<ReturnType<typeof useCustomers> | null>(null);
+
+  const drinks = useDrinks({
+    mode: save.mode,
+    language: save.language,
+    upgrades: save.upgrades,
+    customers: customersPlaceholderRef.current?.customers || [],
+    boards: assembly.boards,
+    setBoards: assembly.setBoards,
+    setActiveBoardIndex: assembly.setActiveBoardIndex,
+    chargeWaste,
+    showToast,
+    onSoftShake: softShake,
+  });
+
+  const handleDishIntroduced = useCallback((dishId: DishId) => {
+    setIntroDish(dishId);
+  }, []);
+
+  const clearGlass = useCallback(() => {
+    drinks.setGlass(createEmptyGlass());
+  }, [drinks]);
+
+  const customers = useCustomers({
+    saveRef,
+    nextUidRef,
+    boards: assembly.boards,
+    glassRef: drinks.glassRef,
+    clearBoardSlot: assembly.clearBoardSlot,
+    clearGlass,
+    updateSave,
+    unlockBadge,
+    showToast,
+    setScreen,
+    onDishIntroduced: handleDishIntroduced,
+  });
+
+  sharedCustomersRef.current = customers.customers;
+  customersPlaceholderRef.current = customers;
+  wasteRecorderRef.current = customers.recordWaste;
+
+  const ui = getUi(save.language);
+
+  // Cart Apprentice automatic restocker callback (pause-safe, driven by useGameLoop)
+  const handleHelperRestock = useCallback(() => {
+    const up = saveRef.current.upgrades;
+    const lvl = up.helper_restock || 0;
+    if (lvl <= 0) return;
+    const refillAmount = lvl >= 2 ? 3 : 2;
+    const day = saveRef.current.day;
+
+    const currentBins = assembly.bins;
+    const candidates = currentBins
+      .filter((b) => {
+        if (b.id === 'pate') return false;
+        if (PREP_INGREDIENTS[b.id].unlockDay > day) return false;
+        return b.portions < Math.max(2, b.maxPortions - 1);
+      })
+      .sort((a, b) => a.portions - b.portions);
+
+    if (candidates.length > 0) {
+      const target = candidates[0];
+      const added = Math.min(refillAmount, target.maxPortions - target.portions);
+      if (added > 0) {
+        assembly.setBins((prev) =>
+          prev.map((b) =>
+            b.id === target.id ? { ...b, portions: Math.min(b.maxPortions, b.portions + added) } : b
+          )
+        );
+        setHelperPulseAt(Date.now());
+        showToast(
+          getUi(saveRef.current.language).helperRestockToast(
+            PREP_INGREDIENTS[target.id].short,
+            added
+          ),
+          1900
+        );
+        return;
+      }
+    }
+
+    // Level 2 apprentice also starts an idle empty kettle/gravy/steamer when pans are already stocked
+    if (lvl >= 2) {
+      if (drinks.brewer.status === 'idle' && drinks.brewer.shotsRemaining === 0) {
+        drinks.setBrewer((prev) => ({ ...prev, status: 'brewing', elapsed: 0 }));
+        setHelperPulseAt(Date.now());
+      } else if (day >= 2 && assembly.gravyPot.status === 'idle' && assembly.gravyPot.ladlesRemaining === 0) {
+        assembly.setGravyPot((prev) => ({ ...prev, status: 'simmering', elapsed: 0 }));
+        setHelperPulseAt(Date.now());
+      } else if (day >= 2 && drinks.steamer.status === 'idle' && drinks.steamer.portionsRemaining === 0) {
+        drinks.setSteamer((prev) => ({ ...prev, status: 'steaming', elapsed: 0 }));
+        setHelperPulseAt(Date.now());
+      }
+    }
+  }, [assembly, drinks, showToast]);
+
+  const handleHelperRestockRef = useRef(handleHelperRestock);
+  handleHelperRestockRef.current = handleHelperRestock;
+  const stableHelperRestock = useCallback(() => {
+    handleHelperRestockRef.current();
+  }, []);
+
+  // Main ~31Hz simulation loop
+  useGameLoop({
+    saveRef,
+    screenRef,
+    modalRef,
+    introDishRef,
+    forcePausedRef,
+    stokedRef,
+    glassRef: drinks.glassRef,
+    customersRef: customers.customersRef,
+    streetQueueRef: customers.streetQueueRef,
+    spawnedRef: customers.spawnedRef,
+    servedRef: customers.servedRef,
+    spawnCooldownRef: customers.spawnCooldownRef,
+    pourTickRef: drinks.pourTickRef,
+    setStokedRemainingMs: grill.setStokedRemainingMs,
+    setGrillItems: grill.setGrillItems,
+    setRestingItems: grill.setRestingItems,
+    setBoards: assembly.setBoards,
+    setGravyPot: assembly.setGravyPot,
+    setBrewer: drinks.setBrewer,
+    setSteamer: drinks.setSteamer,
+    setGlass: drinks.setGlass,
+    setCustomers: customers.setCustomers,
+    setStreetQueue: customers.setStreetQueue,
+    spawnCustomer: customers.spawnCustomer,
+    onServeDeliveryImpact: customers.handleServeDeliveryImpact,
+    onCustomerWalkedOut: customers.handleCustomerWalkedOut,
+    onHelperRestock: stableHelperRestock,
+  });
+
+  // Close goal popover whenever screen or modal changes
+  useEffect(() => {
+    if (screen !== 'playing' || modal || introDish) {
+      setGoalPopoverOpen(false);
+    }
+  }, [introDish, modal, screen]);
+
+  // Clear selected ticket if that customer is no longer waiting at the counter
+  useEffect(() => {
+    if (selectedCustomerUid === null) return;
+    const stillWaiting = customers.customers.some(
+      (c) => c.uid === selectedCustomerUid && c.status === 'waiting'
+    );
+    if (!stillWaiting) {
+      setSelectedCustomerUid(null);
+    }
+  }, [customers.customers, selectedCustomerUid]);
+
+  // Cozy mode always shows the gentle glowing ingredient guide
+  const effectiveHints = save.mode === 'cozy' || save.hintsEnabled;
+
+  // Compute single glowing next-step guide hint (localized to current UI language)
+  const nextStepHint = useMemo(() => {
+    if (screen !== 'playing' || !effectiveHints || modal || introDish) return null;
+    const rawHint = computeNextStepHint({
+      customers: customers.customers,
+      selectedCustomerUid,
+      grillItems: grill.grillItems,
+      restingItems: grill.restingItems,
+      bins: assembly.bins,
+      choppingTask: assembly.choppingTask,
+      boards: assembly.boards,
+      activeBoardIndex: assembly.activeBoardIndex,
+      brewer: drinks.brewer,
+      glass: drinks.glass,
+      steamer: drinks.steamer,
+      gravyPot: assembly.gravyPot,
+      upgrades: save.upgrades,
+    });
+    if (!rawHint) return null;
+    return {
+      ...rawHint,
+      instruction: localizeGuideInstruction(rawHint.instruction, save.language),
+    };
+  }, [
+    assembly.activeBoardIndex,
+    assembly.bins,
+    assembly.boards,
+    assembly.choppingTask,
+    assembly.gravyPot,
+    customers.customers,
+    drinks.brewer,
+    drinks.glass,
+    drinks.steamer,
+    effectiveHints,
+    grill.grillItems,
+    grill.restingItems,
+    introDish,
+    modal,
+    save.language,
+    save.upgrades,
+    screen,
+    selectedCustomerUid,
+  ]);
+
+  // Mobile & phone landscape: auto-switch the active station tab to where the next step lives
+  const lastAutoStationRef = useRef<StationTab | null>(null);
+  useEffect(() => {
+    if (!effectiveHints || !nextStepHint) return;
+    if (nextStepHint.station === 'counter') return;
+    if (window.innerWidth > 900 && window.innerHeight > 500) return;
+    if (lastAutoStationRef.current !== nextStepHint.station) {
+      lastAutoStationRef.current = nextStepHint.station;
+      setMobileTab(nextStepHint.station);
+    }
+  }, [effectiveHints, nextStepHint]);
+
+  // Clean up pending auto-serve timers on unmount
+  useEffect(() => {
+    const timers = autoServeTimersRef.current;
+    return () => {
+      timers.forEach((tid) => window.clearTimeout(tid));
+      timers.clear();
+    };
+  }, []);
+
+  // Cozy mode: auto-serve any finished dish to its matching waiting customer
+  const executeServeRef = useRef(customers.executeServe);
+  executeServeRef.current = customers.executeServe;
+
+  useEffect(() => {
+    if (save.mode !== 'cozy' || screen !== 'playing' || modal || introDish || isPhonePortrait) {
+      return;
+    }
+    const waiting = customers.customers.filter((c) => c.status === 'waiting');
+    if (waiting.length === 0) return;
+
+    // Prioritize selected customer first if they have a finished item
+    const orderedWaiting =
+      selectedCustomerUid !== null
+        ? [...waiting].sort((a, b) =>
+            a.uid === selectedCustomerUid ? -1 : b.uid === selectedCustomerUid ? 1 : 0
+          )
+        : waiting;
+
+    for (const cust of orderedWaiting) {
+      const unserved = getUnservedOrderItems(cust.order);
+      for (const item of unserved) {
+        const key = `${cust.uid}-${item.slot}-${item.dishId}`;
+        if (autoServedKeysRef.current.has(key)) continue;
+
+        const check = evaluateSingleItemReadiness(
+          item.dishId,
+          item.modifiers,
+          assembly.boards,
+          drinks.glass
+        );
+        if (!check.isComplete) continue;
+
+        const source = isDrinkDish(item.dishId)
+          ? ({ kind: 'drink' } as const)
+          : ({ kind: 'board', idx: check.matchedBoardIdx ?? 0 } as const);
+
+        autoServedKeysRef.current.add(key);
+        const tid = window.setTimeout(() => {
+          autoServeTimersRef.current.delete(key);
+          if (
+            saveRef.current.mode !== 'cozy' ||
+            screenRef.current !== 'playing' ||
+            modalRef.current ||
+            introDishRef.current ||
+            forcePausedRef.current
+          ) {
+            autoServedKeysRef.current.delete(key);
+            return;
+          }
+          executeServeRef.current(cust.uid, source);
+        }, 420);
+        autoServeTimersRef.current.set(key, tid);
+        return;
+      }
+    }
+  }, [
+    assembly.boards,
+    customers.customers,
+    drinks.glass,
+    introDish,
+    isPhonePortrait,
+    modal,
+    save.mode,
+    screen,
+    selectedCustomerUid,
+  ]);
+
+  // Day 1 skippable, replayable pointing-arrow tutorial
+  const isCozyTutorialActive =
+    save.mode === 'cozy' &&
+    (tutorialReplayForced || (save.day === 1 && !save.tutorialSeen)) &&
+    screen === 'playing' &&
+    !modal &&
+    !introDish &&
+    !isPhonePortrait;
+
+  // Automatically complete the short Day 1 guide after serving 2 guests
+  useEffect(() => {
+    if (
+      save.mode === 'cozy' &&
+      save.day === 1 &&
+      !save.tutorialSeen &&
+      !tutorialReplayForced &&
+      customers.servedToday >= 2
+    ) {
+      updateSave((prev) => (prev.tutorialSeen ? prev : { ...prev, tutorialSeen: true }));
+    }
+  }, [customers.servedToday, save.day, save.mode, save.tutorialSeen, tutorialReplayForced, updateSave]);
+
+  // Measure glowing target rect so the pointing arrow stays aligned across resizes & station pans
+  const tutorialTargetId = isCozyTutorialActive ? nextStepHint?.targetId ?? null : null;
+  useEffect(() => {
+    if (!tutorialTargetId) {
+      setTutorialRect(null);
+      return;
+    }
+    let rafId = 0;
+    const measure = () => {
+      const el = document.getElementById(tutorialTargetId);
+      if (!el) {
+        setTutorialRect(null);
+        return;
+      }
+      const r = el.getBoundingClientRect();
+      if (r.width < 4 || r.height < 4) {
+        setTutorialRect(null);
+        return;
+      }
+      setTutorialRect((prev) => {
+        if (
+          prev &&
+          Math.abs(prev.left - r.left) < 1.5 &&
+          Math.abs(prev.top - r.top) < 1.5 &&
+          Math.abs(prev.width - r.width) < 1.5 &&
+          Math.abs(prev.height - r.height) < 1.5
+        ) {
+          return prev;
+        }
+        return { left: r.left, top: r.top, width: r.width, height: r.height };
+      });
+    };
+    const tick = () => {
+      measure();
+      rafId = window.requestAnimationFrame(tick);
+    };
+    measure();
+    const timer = window.setTimeout(measure, 320);
+    rafId = window.requestAnimationFrame(tick);
+    window.addEventListener('resize', measure);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(timer);
+      window.removeEventListener('resize', measure);
+    };
+  }, [mobileTab, tutorialTargetId]);
+
+  const handleSkipTutorial = useCallback(() => {
+    soundEngine.playClick();
+    setTutorialReplayForced(false);
+    updateSave((s) => ({ ...s, tutorialSeen: true }));
+  }, [updateSave]);
+
+  const handleReplayTutorial = useCallback(() => {
+    soundEngine.playClick();
+    setTutorialReplayForced(true);
+    updateSave((s) => ({ ...s, mode: 'cozy', tutorialSeen: false }));
+    setModal(null);
+    setIntroDish(null);
+    setScreen('playing');
+  }, [updateSave]);
+
+  // Mobile attention pulses for each station button
+  const searWindow = getSearWindow(save.upgrades);
+  const grillNeedsAttention =
+    grill.grillItems.some((g) => {
+      const p = g.side === 1 ? g.side1Progress : g.side2Progress;
+      return (g.type !== 'pork' || g.side === 2) && p >= searWindow[0];
+    }) || nextStepHint?.station === 'grill';
+  const boardNeedsAttention =
+    Boolean(assembly.choppingTask) || nextStepHint?.station === 'board';
+  const drinksNeedsAttention = nextStepHint?.station === 'drinks';
+
+  // Start a new shift day OR continue an in-progress saved shift (prevents refresh coin farming)
+  const startDay = useCallback(() => {
+    soundEngine.unlock();
+    soundEngine.playClick();
+    const curSave = saveRef.current;
+    const up = curSave.upgrades;
+    const isDay1 = curSave.day === 1;
+    const isCozy = curSave.mode === 'cozy';
+    const savedShift =
+      curSave.activeShift && curSave.activeShift.day === curSave.day
+        ? curSave.activeShift
+        : null;
+
+    autoServeTimersRef.current.forEach((tid) => window.clearTimeout(tid));
+    autoServeTimersRef.current.clear();
+    autoServedKeysRef.current.clear();
+    setSelectedCustomerUid(null);
+
+    grill.resetGrill();
+    // Day 2+ starts with hot fish curry gravy ready to serve
+    assembly.resetAssembly(up, curSave.day >= 2 ? (isCozy ? 4 : 2) : 0);
+    // Cozy starts with kettle ready so the first drink flows smoothly; Chef Day 1 teaches brewing
+    const initialShots = isCozy
+      ? 3
+      : isDay1 && (!savedShift || savedShift.servedToday === 0)
+      ? 0
+      : 2;
+    drinks.resetDrinks(up, initialShots);
+    setIntroDish(null);
+    setModal(null);
+    lastAutoStationRef.current = null;
+
+    if (savedShift) {
+      customers.restoreShiftCustomers(savedShift);
+      const target = getOrdersForDay(curSave.day);
+      if (savedShift.servedToday >= target) {
+        // Shift was already completed right before refresh — finalize cleanly without spawning extra orders
+        customers.finishShift(
+          savedShift.servedToday,
+          savedShift.grossSales,
+          savedShift.craftTips,
+          savedShift.streakBonusTotal,
+          savedShift.wasteCost,
+          savedShift.perfectToday,
+          savedShift.bestStreakToday,
+          savedShift.itemsSold,
+          savedShift.comboBonusTotal || 0,
+          savedShift.specialBonusTotal || 0,
+          savedShift.deliveryBonusTotal || 0,
+          savedShift.festivalBonusTotal || 0
+        );
+        return;
+      }
+      setMobileTab(isDay1 && savedShift.servedToday < 2 ? 'drinks' : 'grill');
+      setScreen('playing');
+      customers.spawnCustomer(isDay1 ? 1 : 0);
+      showToast(`Continuing Day ${curSave.day} (${savedShift.servedToday}/${target} served)`, 2200);
+      return;
+    }
+
+    customers.resetShiftCustomers();
+    setMobileTab(isDay1 ? 'drinks' : 'grill');
+    setScreen('playing');
+    // Spawn first guest right away (center seat on Day 1 for warm focus)
+    customers.spawnCustomer(isDay1 ? 1 : 0);
+  }, [assembly, customers, drinks, grill, showToast]);
+
+  const handleDismissIntro = useCallback(
+    (dishId: DishId) => {
+      soundEngine.playClick();
+      updateSave((prev) => ({
+        ...prev,
+        introSeenDishes: { ...prev.introSeenDishes, [dishId]: true },
+      }));
+      setIntroDish(null);
+    },
+    [updateSave]
+  );
+
+  // Shop upgrades
+  const handleBuyUpgrade = useCallback(
+    (id: string) => {
+      const spec = UPGRADES.find((u) => u.id === id);
+      if (!spec) return;
+      const curLvl = saveRef.current.upgrades[id] || 0;
+      if (curLvl >= spec.costs.length) return;
+      const cost = spec.costs[curLvl];
+      if (saveRef.current.coins < cost) {
+        showToast(`Need ${cost}¢ for ${spec.name}`);
+        return;
+      }
+      soundEngine.playUpgrade();
+      const nextUpgrades = { ...saveRef.current.upgrades, [id]: curLvl + 1 };
+      updateSave((prev) => ({
+        ...prev,
+        coins: prev.coins - cost,
+        upgrades: nextUpgrades,
+      }));
+      if (id === 'double_board') {
+        assembly.setBoards((prev) =>
+          prev.length < getBoardCount(nextUpgrades) ? [...prev, createEmptyBoard(1)] : prev
+        );
+      }
+      if (id === 'damascus_cleaver') {
+        const cap = getPanCapacity(nextUpgrades);
+        assembly.setBins((prev) =>
+          prev.map((b) => (b.id === 'pate' ? b : { ...b, maxPortions: cap, portions: Math.min(cap, b.portions + 2) }))
+        );
+      }
+      if (id === 'brass_brewer') {
+        const bspec = getBrewerSpecs(nextUpgrades);
+        drinks.setBrewer((prev) => ({ ...prev, duration: bspec.durationMs, maxShots: bspec.maxShots }));
+      }
+      const totalBought = Object.values(nextUpgrades).reduce((acc, v) => acc + v, 0);
+      if (totalBought >= 3) unlockBadge('cart_artisan');
+      showToast(`${spec.name} installed on your cart!`, 2000);
+    },
+    [assembly, drinks, showToast, unlockBadge, updateSave]
+  );
+
+  const handleResetSave = useCallback(() => {
+    autoServeTimersRef.current.forEach((tid) => window.clearTimeout(tid));
+    autoServeTimersRef.current.clear();
+    autoServedKeysRef.current.clear();
+    setSelectedCustomerUid(null);
+    setTutorialReplayForced(false);
+    const fresh = defaultSave();
+    persistSave(fresh);
+    setSave(fresh);
+    customers.resetShiftCustomers();
+    setModal(null);
+    setIntroDish(null);
+    setScreen('title');
+    showToast('Progress reset to Day 1');
+  }, [customers, showToast]);
+
+  // Optional pointer drag-and-drop
+  const handleStartDrag = useCallback((payload: DragPayload, e: React.PointerEvent) => {
+    dragOriginRef.current = { x: e.clientX, y: e.clientY, payload };
+  }, []);
+
+  useEffect(() => {
+    const onMove = (e: PointerEvent) => {
+      if (!dragOriginRef.current) return;
+      const dx = e.clientX - dragOriginRef.current.x;
+      const dy = e.clientY - dragOriginRef.current.y;
+      if (!activeDrag && Math.hypot(dx, dy) > 10) {
+        setActiveDrag(dragOriginRef.current.payload);
+      }
+      if (activeDrag || Math.hypot(dx, dy) > 10) {
+        setDragPos({ x: e.clientX, y: e.clientY });
+      }
+    };
+    const onUp = (e: PointerEvent) => {
+      const origin = dragOriginRef.current;
+      dragOriginRef.current = null;
+      if (!activeDrag || !origin) return;
+      const el = document.elementFromPoint(e.clientX, e.clientY);
+      const boardDrop = el?.closest('[data-drop-board]') as HTMLElement | null;
+      const custDrop = el?.closest('[data-drop-customer]') as HTMLElement | null;
+
+      if (activeDrag.kind === 'grill' && activeDrag.uid !== undefined && boardDrop) {
+        const gItem = grill.grillItems.find((g) => g.uid === activeDrag.uid);
+        if (gItem) grill.handleGrillSlotClick(gItem);
+      } else if (activeDrag.kind === 'resting' && activeDrag.uid !== undefined && boardDrop) {
+        const rItem = grill.restingItems.find((r) => r.uid === activeDrag.uid);
+        const targetBoard = parseInt(boardDrop.dataset.dropBoard || '0', 10);
+        if (rItem && assembly.placeCookedOntoBoard(rItem, targetBoard)) {
+          grill.setRestingItems((prev) => prev.filter((r) => r.uid !== rItem.uid));
+        }
+      } else if (activeDrag.kind === 'board' && activeDrag.slotIndex !== undefined && custDrop) {
+        const uid = parseInt(custDrop.dataset.dropCustomer || '0', 10);
+        if (uid) customers.executeServe(uid, { kind: 'board', idx: activeDrag.slotIndex });
+      } else if (activeDrag.kind === 'drink' && custDrop) {
+        const uid = parseInt(custDrop.dataset.dropCustomer || '0', 10);
+        if (uid) customers.executeServe(uid, { kind: 'drink' });
+      }
+      setActiveDrag(null);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+  }, [activeDrag, assembly, customers, grill]);
+
+  // Preserve keyboard shortcuts (G, S, C, Space, P, Esc)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      const key = e.key.toLowerCase();
+      if ((e.ctrlKey && e.shiftKey && key === 'h') || (e.altKey && key === 'h')) {
+        e.preventDefault();
+        setDebugHotspots((v) => !v);
+        return;
+      }
+      if (key === 'escape') {
+        if (introDish) handleDismissIntro(introDish);
+        else if (modal) setModal(null);
+        else if (screen === 'playing') setScreen('paused');
+        else if (screen === 'paused') setScreen('playing');
+        return;
+      }
+      if (key === 'p' && (screen === 'playing' || screen === 'paused') && !modal && !introDish) {
+        setScreen((s) => (s === 'playing' ? 'paused' : 'playing'));
+        return;
+      }
+      if (screen !== 'playing' || modal || introDish) return;
+      if (key === 'g') grill.handleAddRawToGrill('pork');
+      else if (key === 'c') drinks.handleStartBrew();
+      else if (key === 's' && save.day >= 2) {
+        if (drinks.steamer.status === 'steaming') drinks.handleStartSteam();
+        else if (drinks.steamer.portionsRemaining > 0) drinks.handleScoopRice();
+        else drinks.handleStartSteam();
+      } else if (key === ' ') {
+        e.preventDefault();
+        customers.handleRingBell();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [customers, drinks, grill, handleDismissIntro, introDish, modal, save.day, screen]);
+
+  const isFestivalDay = isKhmerNewYearDay(save.day);
+  const dailySpecial = getDailySpecial(save.day, save.mode);
+  const starTargets = getDayStarTargets(save.day);
+  const targetOrders = starTargets.ordersTarget;
+  const servedRatio = customers.servedToday / Math.max(1, targetOrders);
+  const activeMusicTrack: MusicTrackId =
+    screen === 'title' || screen === 'dayend' || isFestivalDay
+      ? 'night'
+      : servedRatio < 0.35
+      ? 'morning'
+      : servedRatio < 0.72
+      ? 'golden'
+      : 'night';
+
+  useEffect(() => {
+    soundEngine.setMusicTrack(activeMusicTrack);
+  }, [activeMusicTrack]);
+
+  const shiftProfit = customers.shiftNetProfit;
+  const liveStars =
+    shiftProfit >= starTargets.threeStarCoins
+      ? 3
+      : shiftProfit >= starTargets.twoStarCoins
+      ? 2
+      : 1;
+  const nextStarGoalCoins =
+    shiftProfit < starTargets.twoStarCoins
+      ? starTargets.twoStarCoins
+      : starTargets.threeStarCoins;
+  const ordersPct = Math.min(100, Math.round((customers.servedToday / Math.max(1, targetOrders)) * 100));
+  const guideTargetId = effectiveHints ? nextStepHint?.targetId ?? null : null;
+  const activeStation: StationTab | null =
+    screen === 'playing' && !modal && !introDish
+      ? nextStepHint && nextStepHint.station !== 'counter'
+        ? nextStepHint.station
+        : lastInteractedStation
+      : null;
+
+  return (
+    <div
+      className={`cart-shell ${save.language === 'km' ? 'khmer' : ''}`}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      {/* Slim Top Bar: Day, Orders Goal, Live Star Targets, Coins, Sound, Pause */}
+      <header className="top-hud">
+        <div className="hud-left">
+          <span className="hud-brand">
+            <Flame size={17} className="brand-ember" aria-hidden="true" />
+            <span className="brand-name">Num Pang Rush</span>
+          </span>
+          <span className="hud-divider" aria-hidden="true" />
+          <div className="hud-meta-line">
+            <span className="hud-stat">{ui.dayLabel(save.day)}</span>
+            <span className="hud-sep" aria-hidden="true">·</span>
+            <span className="hud-stat">
+              {customers.servedToday}/{targetOrders}
+              <span className="hud-served-word">
+                {' '}
+                {save.language === 'km' ? 'បម្រើ' : 'served'}
+              </span>
+            </span>
+          </div>
+
+          <div className="hud-goal-wrap">
+            <button
+              type="button"
+              className={`hud-goal-meter ${goalPopoverOpen ? 'open' : ''}`}
+              onClick={() => setGoalPopoverOpen((v) => !v)}
+              aria-expanded={goalPopoverOpen}
+              aria-label={ui.starGoalTooltip}
+              title={ui.starGoalTooltip}
+            >
+              <span className="hud-goal-stars" aria-hidden="true">
+                {[1, 2, 3].map((n) => (
+                  <Star
+                    key={n}
+                    size={12}
+                    className={n <= liveStars ? 'lit' : 'dim'}
+                    fill={n <= liveStars ? '#F2B134' : 'none'}
+                  />
+                ))}
+              </span>
+              <span className="hud-goal-coins">
+                {shiftProfit >= starTargets.threeStarCoins
+                  ? `${shiftProfit}¢`
+                  : `${shiftProfit}/${nextStarGoalCoins}¢`}
+              </span>
+              <span className="hud-goal-wide-targets">
+                · 2★ {starTargets.twoStarCoins}¢ · 3★ {starTargets.threeStarCoins}¢
+              </span>
+            </button>
+
+            {goalPopoverOpen && (
+              <div className="goal-popover" role="region" aria-label={ui.shiftGoalHeading(save.day)}>
+                <div className="goal-pop-head">
+                  <Target size={15} aria-hidden="true" />
+                  <strong>{ui.shiftGoalHeading(save.day)}</strong>
+                </div>
+
+                <div className="goal-pop-orders">
+                  <div className="goal-pop-row">
+                    <span>{ui.ordersGoalLine(customers.servedToday, targetOrders)}</span>
+                    <strong>{ui.shiftProfitLine(shiftProfit)}</strong>
+                  </div>
+                  <div className="goal-progress-track" aria-hidden="true">
+                    <div className="goal-progress-fill" style={{ width: `${ordersPct}%` }} />
+                  </div>
+                </div>
+
+                <div className="goal-star-list">
+                  <div className={`goal-star-row ${customers.servedToday >= targetOrders ? 'reached' : ''}`}>
+                    <span className="goal-star-pips">★</span>
+                    <span>{ui.star1Target}</span>
+                    {customers.servedToday >= targetOrders && <Check size={14} aria-hidden="true" />}
+                  </div>
+                  <div className={`goal-star-row ${shiftProfit >= starTargets.twoStarCoins ? 'reached' : ''}`}>
+                    <span className="goal-star-pips">★★</span>
+                    <span>{ui.star2Target(starTargets.twoStarCoins)}</span>
+                    {shiftProfit >= starTargets.twoStarCoins && <Check size={14} aria-hidden="true" />}
+                  </div>
+                  <div className={`goal-star-row ${shiftProfit >= starTargets.threeStarCoins ? 'reached' : ''}`}>
+                    <span className="goal-star-pips">★★★</span>
+                    <span>{ui.star3Target(starTargets.threeStarCoins)}</span>
+                    {shiftProfit >= starTargets.threeStarCoins && <Check size={14} aria-hidden="true" />}
+                  </div>
+                </div>
+
+                <div className="goal-special-row">
+                  <PaintedDishPreview dishId={dailySpecial} size={28} />
+                  <div className="goal-special-meta">
+                    <span className="goal-special-kicker">{ui.dailySpecialLabel}</span>
+                    <strong>{DISH_SPECS[dailySpecial].shortName}</strong>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {isFestivalDay && (
+            <span className="hud-festival-chip" title={ui.festivalBanner}>
+              <span>{ui.festivalShort}</span>
+            </span>
+          )}
+
+          {customers.isRushHourActive && (
+            <span className="hud-rush-chip" title={ui.rushHourBanner}>
+              <Flame size={12} aria-hidden="true" />
+              <span>{ui.rushHourShort}</span>
+            </span>
+          )}
+
+          {customers.streak >= 2 && (
+            <span className="hud-streak" title="Consecutive S/A dishes">
+              {ui.streakLabel(customers.streak)}
+            </span>
+          )}
+        </div>
+
+        <div className="hud-right">
+          <span
+            className={`hud-coins ${customers.hudCoinsPopping ? 'coin-pop' : ''}`}
+            aria-label={`${save.coins} coins`}
+          >
+            <Coins size={16} aria-hidden="true" />
+            <strong>{save.coins}¢</strong>
+          </span>
+
+          <button
+            type="button"
+            className="hud-icon-btn"
+            onClick={() => updateSave((s) => ({ ...s, muted: !s.muted }))}
+            aria-label={save.muted ? ui.unmuteSound : ui.muteSound}
+            title={save.muted ? ui.unmuteSound : ui.muteSound}
+          >
+            {save.muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+          </button>
+
+          {screen === 'playing' && (
+            <button
+              type="button"
+              className="hud-icon-btn"
+              onClick={() => setScreen('paused')}
+              aria-label={ui.pauseTitle}
+              title={`${ui.pauseTitle} (P)`}
+            >
+              <Pause size={18} />
+            </button>
+          )}
+        </div>
+      </header>
+
+      {/* One Continuous First-Person Street Cart Scene: Upper 42% Customers, Lower 58% Counter */}
+      <main className="cart-scene" onClick={() => goalPopoverOpen && setGoalPopoverOpen(false)}>
+        <CustomerCounter
+          customers={customers.customers}
+          streetQueue={customers.streetQueue}
+          decorLevel={save.upgrades.night_decor || 0}
+          festiveDecorLevel={save.upgrades.festive_decor || 0}
+          helperLevel={save.upgrades.helper_restock || 0}
+          helperPulseAt={helperPulseAt}
+          isFestivalDay={isFestivalDay}
+          extraSeatUnlocked={(save.upgrades.extra_seat || 0) >= 1}
+          mode={save.mode}
+          language={save.language}
+          day={save.day}
+          servedToday={customers.servedToday}
+          paused={screen !== 'playing' || Boolean(modal) || Boolean(introDish) || isPhonePortrait}
+          bellRinging={customers.bellRinging}
+          activeDrag={activeDrag}
+          boards={assembly.boards}
+          glass={drinks.glass}
+          hintsEnabled={effectiveHints}
+          nextStepHint={nextStepHint}
+          isRushHourActive={customers.isRushHourActive}
+          selectedCustomerUid={selectedCustomerUid}
+          onSelectCustomer={setSelectedCustomerUid}
+          onServeCustomerClick={customers.handleServeCustomerClick}
+          onRingBell={customers.handleRingBell}
+          onShowToast={showToast}
+        />
+
+        {/* One Continuous Painted Teak Street-Cart Counter (Zero Joins, Zero Lanterns) */}
+        <div className={`cart-counter-surface mobile-active-${mobileTab}`}>
+          <div className="continuous-counter-viewport">
+            <div
+              className={`continuous-counter-stage ${debugHotspots ? 'debug-hotspots' : ''}`}
+            >
+              <img
+                src={counterContinuousImg}
+                alt=""
+                className="continuous-counter-bg"
+                draggable={false}
+              />
+
+              {activeStation && (
+                <div
+                  className={`station-focus-scrim focus-${activeStation}`}
+                  aria-hidden="true"
+                />
+              )}
+
+              <div
+                className={`station-overlay-layer col-grill ${
+                  activeStation
+                    ? activeStation === 'grill'
+                      ? 'is-focused'
+                      : 'is-dimmed'
+                    : ''
+                }`}
+                onPointerDownCapture={() => setLastInteractedStation('grill')}
+              >
+                <GrillStation
+                  day={save.day}
+                  language={save.language}
+                  upgrades={save.upgrades}
+                  customers={customers.customers}
+                  grillItems={grill.grillItems}
+                  restingItems={grill.restingItems}
+                  stokedRemainingMs={grill.stokedRemainingMs}
+                  guideTargetId={guideTargetId}
+                  debugHotspots={debugHotspots}
+                  onAddRawToGrill={grill.handleAddRawToGrill}
+                  onGlazePork={grill.handleGlazePork}
+                  onStokeCoals={grill.handleStokeCoals}
+                  onGrillSlotClick={grill.handleGrillSlotClick}
+                  onTrashGrillItem={grill.handleTrashGrillItem}
+                  onRestingItemClick={grill.handleRestingItemClick}
+                  onTrashRestingItem={grill.handleTrashRestingItem}
+                  onStartDrag={handleStartDrag}
+                />
+              </div>
+
+              <div
+                className={`station-overlay-layer col-board ${
+                  activeStation
+                    ? activeStation === 'board'
+                      ? 'is-focused'
+                      : 'is-dimmed'
+                    : ''
+                }`}
+                onPointerDownCapture={() => setLastInteractedStation('board')}
+              >
+                <CuttingAssemblyStation
+                  day={save.day}
+                  language={save.language}
+                  upgrades={save.upgrades}
+                  customers={customers.customers}
+                  bins={assembly.bins}
+                  choppingTask={assembly.choppingTask}
+                  boards={assembly.boards}
+                  boardHistory={assembly.boardHistory}
+                  activeBoardIndex={assembly.activeBoardIndex}
+                  gravyPot={assembly.gravyPot}
+                  gravyConfirmArmed={assembly.gravyConfirmArmed}
+                  activeDrag={activeDrag}
+                  guideTargetId={guideTargetId}
+                  debugHotspots={debugHotspots}
+                  onSelectBoard={assembly.setActiveBoardIndex}
+                  onUsePrepPan={assembly.handleUsePrepPan}
+                  onStartChop={assembly.handleStartChop}
+                  onPerformCut={assembly.handlePerformCut}
+                  onPlaceBase={assembly.handlePlaceBase}
+                  onPlaceNoodles={assembly.handlePlaceNoodles}
+                  onAddNbcVeggies={assembly.handleAddNbcVeggies}
+                  onGravyPotClick={assembly.handleGravyPotClick}
+                  onSplitBread={assembly.handleSplitBread}
+                  onSpreadPateSwipe={assembly.handleSpreadPateSwipe}
+                  onDrizzleSauce={assembly.handleDrizzleSauce}
+                  onDrizzleCoconut={assembly.handleDrizzleCoconut}
+                  onWrapSandwich={assembly.handleWrapSandwich}
+                  onUndoBoard={assembly.handleUndoBoard}
+                  onClearBoard={assembly.handleClearBoard}
+                  onQuickServeBoard={customers.handleQuickServeBoard}
+                  onShowToast={showToast}
+                  onStartDrag={handleStartDrag}
+                />
+              </div>
+
+              <div
+                className={`station-overlay-layer col-drinks ${
+                  activeStation
+                    ? activeStation === 'drinks'
+                      ? 'is-focused'
+                      : 'is-dimmed'
+                    : ''
+                }`}
+                onPointerDownCapture={() => setLastInteractedStation('drinks')}
+              >
+                <DrinkSteamerStation
+                  day={save.day}
+                  language={save.language}
+                  upgrades={save.upgrades}
+                  customers={customers.customers}
+                  brewer={drinks.brewer}
+                  glass={drinks.glass}
+                  steamer={drinks.steamer}
+                  perfectPourAt={drinks.perfectPourAt}
+                  kettleConfirmArmed={drinks.kettleConfirmArmed}
+                  steamerConfirmArmed={drinks.steamerConfirmArmed}
+                  guideTargetId={guideTargetId}
+                  debugHotspots={debugHotspots}
+                  onStartBrew={drinks.handleStartBrew}
+                  onPlaceGlass={drinks.handlePlaceGlass}
+                  onStartMilkPour={drinks.handleStartMilkPour}
+                  onEndMilkPour={drinks.handleEndMilkPour}
+                  onAddIce={drinks.handleAddIce}
+                  onPourEspresso={drinks.handlePourEspresso}
+                  onPourTea={drinks.handlePourTea}
+                  onSqueezeLime={drinks.handleSqueezeLime}
+                  onStirCoffee={drinks.handleStirCoffee}
+                  onClearDrink={drinks.handleClearDrink}
+                  onQuickServeDrink={customers.handleQuickServeDrink}
+                  onStartSteam={drinks.handleStartSteam}
+                  onScoopRice={drinks.handleScoopRice}
+                  onRingBell={customers.handleRingBell}
+                  onShowToast={showToast}
+                  onStartDrag={handleStartDrag}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      {/* Mobile Portrait Bottom Navigation with Attention Pulses */}
+      <nav className="mobile-station-nav" aria-label="Switch cooking station">
+        <button
+          type="button"
+          className={`mobile-nav-btn ${mobileTab === 'grill' ? 'active' : ''} ${
+            grillNeedsAttention && mobileTab !== 'grill' ? 'needs-attention' : ''
+          }`}
+          onClick={() => setMobileTab('grill')}
+        >
+          <Flame size={20} aria-hidden="true" />
+          <span>{ui.tabGrill}</span>
+          {grillNeedsAttention && mobileTab !== 'grill' && <span className="attn-dot" />}
+        </button>
+
+        <button
+          type="button"
+          className={`mobile-nav-btn ${mobileTab === 'board' ? 'active' : ''} ${
+            boardNeedsAttention && mobileTab !== 'board' ? 'needs-attention' : ''
+          }`}
+          onClick={() => setMobileTab('board')}
+        >
+          <UtensilsCrossed size={20} aria-hidden="true" />
+          <span>{ui.tabBoard}</span>
+          {boardNeedsAttention && mobileTab !== 'board' && <span className="attn-dot" />}
+        </button>
+
+        <button
+          type="button"
+          className={`mobile-nav-btn ${mobileTab === 'drinks' ? 'active' : ''} ${
+            drinksNeedsAttention && mobileTab !== 'drinks' ? 'needs-attention' : ''
+          }`}
+          onClick={() => setMobileTab('drinks')}
+        >
+          <Coffee size={20} aria-hidden="true" />
+          <span>{ui.tabDrinks}</span>
+          {drinksNeedsAttention && mobileTab !== 'drinks' && <span className="attn-dot" />}
+        </button>
+      </nav>
+
+      {/* Served Dish Slide-to-Customer Layer */}
+      {customers.dishFlights.length > 0 && (
+        <div className="served-dish-flight-layer" aria-hidden="true">
+          {customers.dishFlights.map((f) => (
+            <div
+              key={f.id}
+              className="served-dish-flight"
+              style={
+                {
+                  left: `${f.fromX}px`,
+                  top: `${f.fromY}px`,
+                  '--dish-dx': `${f.dx}px`,
+                  '--dish-dy': `${f.dy}px`,
+                } as React.CSSProperties
+              }
+            >
+              <PaintedDishPreview dishId={f.dishId} size={68} />
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Compact floating +coins payout near the served customer (< 1s, never blocks taps) */}
+      {customers.serveCoinFloats.length > 0 && (
+        <div className="serve-coin-float-layer" aria-hidden="true">
+          {customers.serveCoinFloats.map((f) => (
+            <div
+              key={f.id}
+              className="serve-coin-float"
+              style={{ left: `${f.x}px`, top: `${f.y}px` }}
+            >
+              +{f.amount}¢
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Flying Gold Coins Particle Layer aimed directly at HUD Coin Total */}
+      {customers.flyingCoins.length > 0 && (
+        <div className="flying-coins-layer" aria-hidden="true">
+          {customers.flyingCoins.map((c) => (
+            <div
+              key={c.id}
+              className="flying-coin"
+              style={
+                {
+                  left: `${c.fromX}px`,
+                  top: `${c.fromY}px`,
+                  animationDelay: `${c.delayMs}ms`,
+                  '--coin-dx': `${c.dx}px`,
+                  '--coin-dy': `${c.dy}px`,
+                } as React.CSSProperties
+              }
+            >
+              <Coins size={18} />
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Friendly Toast Reason Bar */}
+      {toast && (
+        <div className="kitchen-toast" role="status" aria-live="polite">
+          {toast}
+        </div>
+      )}
+
+      {/* Day 1 Cozy Pointing-Arrow Tutorial (non-blocking, skippable & replayable) */}
+      {isCozyTutorialActive && (
+        <>
+          {tutorialRect && (
+            <div
+              className="cozy-tutorial-pointer"
+              aria-hidden="true"
+              style={{
+                left: `${Math.min(
+                  Math.max(24, tutorialRect.left + tutorialRect.width / 2),
+                  window.innerWidth - 24
+                )}px`,
+                top: `${Math.max(54, tutorialRect.top - 10)}px`,
+              }}
+            >
+              <svg viewBox="0 0 40 40" width="38" height="38" fill="none">
+                <path
+                  d="M20 4v24m0 0-9-9m9 9 9-9"
+                  stroke="#211207"
+                  strokeWidth="7.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M20 4v24m0 0-9-9m9 9 9-9"
+                  stroke="#FFD36E"
+                  strokeWidth="4.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </div>
+          )}
+
+          <div className="cozy-tutorial-bar" role="status" aria-live="polite">
+            <span className="cozy-tutorial-step">
+              {ui.tutorialStepLabel(Math.min(4, customers.servedToday + 1), 4)}
+            </span>
+            <button
+              type="button"
+              className="cozy-tutorial-skip"
+              onClick={handleSkipTutorial}
+            >
+              {ui.tutorialSkip}
+            </button>
+          </div>
+        </>
+      )}
+
+      {/* Optional Drag Ghost */}
+      {activeDrag && (
+        <div
+          className="drag-ghost-pill"
+          style={{
+            transform: `translate3d(${dragPos.x}px, ${dragPos.y}px, 0) translate(-50%, -120%)`,
+          }}
+        >
+          {activeDrag.label}
+        </div>
+      )}
+
+      {/* Title, New Dish Intro, Pause, Thermal Receipt, Illustrated Shop, Codex & Badges */}
+      <Modals
+        screen={screen}
+        modal={modal}
+        introDish={introDish}
+        save={save}
+        shiftStats={customers.shiftStats}
+        onStartDay={startDay}
+        onResume={() => setScreen('playing')}
+        onOpenModal={setModal}
+        onCloseModal={() => setModal(null)}
+        onDismissIntro={handleDismissIntro}
+        onBackToTitle={() => {
+          setModal(null);
+          setIntroDish(null);
+          setScreen('title');
+        }}
+        onSetMode={(mode: GameMode) => updateSave((s) => ({ ...s, mode }))}
+        onSetLanguage={(language: LanguageCode) => updateSave((s) => ({ ...s, language }))}
+        onToggleMute={() => updateSave((s) => ({ ...s, muted: !s.muted }))}
+        onVolumeChange={(v: number) =>
+          updateSave((s) => ({
+            ...s,
+            volume: v,
+            muted: s.muted && v > 0.01 ? false : s.muted,
+          }))
+        }
+        onAmbienceVolumeChange={(v: number) =>
+          updateSave((s) => ({
+            ...s,
+            ambienceVolume: v,
+            muted: s.muted && v > 0.01 ? false : s.muted,
+          }))
+        }
+        onMusicVolumeChange={(v: number) =>
+          updateSave((s) => ({
+            ...s,
+            musicVolume: v,
+            muted: s.muted && v > 0.01 ? false : s.muted,
+          }))
+        }
+        activeTrack={activeMusicTrack}
+        onToggleHints={() =>
+          updateSave((s) => ({ ...s, hintsEnabled: !s.hintsEnabled }))
+        }
+        debugHotspots={debugHotspots}
+        onToggleDebugHotspots={() => setDebugHotspots((v) => !v)}
+        onBuyUpgrade={handleBuyUpgrade}
+        onReplayTutorial={handleReplayTutorial}
+        onResetSave={handleResetSave}
+        onShowToast={showToast}
+      />
+
+      {/* Friendly Portrait Phone Rotate Overlay (auto-pauses & auto-resumes in landscape) */}
+      {isPhonePortrait && (screen === 'playing' || screen === 'paused') && (
+        <div
+          className="rotate-phone-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="rotate-phone-title"
+        >
+          <div className="rotate-phone-card">
+            <svg
+              className="rotate-phone-icon"
+              viewBox="0 0 64 64"
+              fill="none"
+              aria-hidden="true"
+            >
+              <rect
+                x="18"
+                y="8"
+                width="28"
+                height="48"
+                rx="6"
+                stroke="#F2B134"
+                strokeWidth="3.2"
+                fill="rgba(242, 177, 52, 0.12)"
+              />
+              <circle cx="32" cy="49" r="2.4" fill="#F2B134" />
+              <path
+                d="M11 26c1.8-8.5 8.5-15.2 17-17"
+                stroke="#FBF2DE"
+                strokeWidth="2.6"
+                strokeLinecap="round"
+                strokeDasharray="3 4"
+              />
+              <path
+                d="M53 38c-1.8 8.5-8.5 15.2-17 17"
+                stroke="#FBF2DE"
+                strokeWidth="2.6"
+                strokeLinecap="round"
+              />
+            </svg>
+            <h2 id="rotate-phone-title">{ui.rotateTitle}</h2>
+            <p>{ui.rotateBody}</p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

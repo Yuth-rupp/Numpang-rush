@@ -1,0 +1,1693 @@
+/* ==========================================================================
+   CONTINUOUS PAINTED COUNTER — Objects in the Painting Are the Controls
+   Zero grey panels, zero square boxed buttons, zero dashed outlines.
+   All 3 stations share one pixel-locked 1440x560 coordinate box.
+   ========================================================================== */
+
+.plate-station {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.plate-station > button,
+.plate-station > div {
+  pointer-events: auto;
+}
+
+.plate-station > .plate-ember-flare {
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   TRANSPARENT OBJECT HOTSPOTS — Warm Rim Light & Subtle Lift on Hover/Guide
+   ========================================================================== */
+
+.hotspot-obj {
+  position: absolute;
+  z-index: 6;
+  min-width: 44px;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 2px 3px;
+  border-radius: 16px;
+  background: transparent;
+  border: none;
+  transition:
+    transform 130ms ease,
+    box-shadow 160ms ease,
+    background 160ms ease,
+    opacity 150ms ease;
+}
+
+.hotspot-obj:hover:not(:disabled) {
+  background: radial-gradient(
+    ellipse 85% 78% at 42% 36%,
+    rgba(255, 236, 178, 0.22) 0%,
+    rgba(242, 177, 52, 0.08) 58%,
+    transparent 82%
+  );
+  box-shadow:
+    inset 1.5px 1.5px 4px rgba(255, 244, 206, 0.56),
+    0 0 14px rgba(242, 177, 52, 0.34);
+  transform: translate3d(0, -2px, 0);
+}
+
+.hotspot-obj:active:not(:disabled) {
+  transform: translate3d(0, 1px, 0) scale(0.975);
+}
+
+.hotspot-obj:disabled,
+.quiet-locked {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.hotspot-obj.quiet-idle .hotspot-whisper {
+  opacity: 0.52;
+}
+
+.hotspot-obj.quiet-idle:hover .hotspot-whisper {
+  opacity: 0.96;
+}
+
+.hotspot-obj.hotspot-bin:disabled {
+  opacity: 0.28;
+}
+
+/* Subtle warm-ink object label resting unobtrusively at the foot of each prop */
+.hotspot-whisper {
+  position: relative;
+  z-index: 3;
+  padding: 1px 7px;
+  border-radius: 5px;
+  background: rgba(34, 17, 7, 0.72);
+  color: var(--cream);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.015em;
+  line-height: 1.25;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0.84;
+  transition: opacity 140ms ease, background 140ms ease;
+}
+
+.hotspot-obj:hover:not(:disabled) .hotspot-whisper,
+.hotspot-obj.rim-guide .hotspot-whisper,
+.hotspot-obj.rim-warm .hotspot-whisper {
+  opacity: 1;
+  background: rgba(34, 17, 7, 0.88);
+}
+
+.hotspot-whisper.cold-cue {
+  background: rgba(38, 52, 74, 0.86);
+  color: #dbeafe;
+  border: 1px solid rgba(147, 197, 253, 0.48);
+}
+
+.hotspot-obj.confirm-armed {
+  box-shadow:
+    inset 1.5px 1.5px 4px rgba(255, 240, 192, 0.65),
+    0 0 14px rgba(242, 177, 52, 0.52);
+}
+
+.hotspot-obj.confirm-armed .hotspot-whisper {
+  opacity: 1;
+  background: rgba(146, 64, 14, 0.94);
+  color: #fef3c7;
+  border: 1px solid rgba(251, 191, 36, 0.72);
+}
+
+/* ==========================================================================
+   DEBUG HOTSPOT OVERLAY (Toggled OFF by default; Ctrl+Shift+H or Pause menu)
+   ========================================================================== */
+
+.debug-hotspots .hotspot-obj,
+.debug-hotspots .pan-hotspot-wrap,
+.debug-hotspots .plate-grate-overlay,
+.debug-hotspots .plate-skillet-overlay,
+.debug-hotspots .plate-resting-rack,
+.debug-hotspots .plate-board-workspace,
+.debug-hotspots .plate-coaster-stage,
+.debug-hotspots .kettle-spout-actions {
+  outline: 2px solid #22d3ee !important;
+  background: rgba(34, 211, 238, 0.14) !important;
+}
+
+.debug-hotspots [data-debug-label]::before {
+  content: attr(data-debug-label);
+  position: absolute;
+  top: 1px;
+  left: 2px;
+  z-index: 40;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: rgba(8, 47, 73, 0.92);
+  color: #67e8f9;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.2;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   LEFT PLATE — CHARCOAL BRAZIER, CAST-IRON SKILLET & WARMING RACK
+   ========================================================================== */
+
+.plate-ember-flare {
+  position: absolute;
+  z-index: 2;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 72% 62% at 50% 54%,
+    rgba(255, 198, 72, 0.24) 0%,
+    rgba(228, 87, 46, 0.22) 52%,
+    transparent 78%
+  );
+  mix-blend-mode: screen;
+  animation: emberFlicker 2.2s ease-in-out infinite;
+}
+
+.plate-ember-flare.coal-tier-1 {
+  background: radial-gradient(
+    ellipse 76% 68% at 50% 54%,
+    rgba(255, 214, 98, 0.34) 0%,
+    rgba(228, 87, 46, 0.32) 56%,
+    transparent 80%
+  );
+}
+
+.plate-ember-flare.coal-tier-2,
+.plate-ember-flare.stoked {
+  background: radial-gradient(
+    ellipse 84% 76% at 50% 54%,
+    rgba(255, 232, 130, 0.54) 0%,
+    rgba(242, 140, 44, 0.44) 56%,
+    transparent 82%
+  );
+}
+
+.plate-grate-overlay {
+  position: absolute;
+  z-index: 6;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  align-items: center;
+  justify-items: center;
+  gap: 2px;
+  padding: 1%;
+  overflow: visible;
+}
+
+.plate-grate-overlay.cols-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.plate-skillet-overlay {
+  position: absolute;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2%;
+  overflow: visible;
+}
+
+/* Completely invisible empty grate slots over the real painted charcoal wire grate */
+.plate-grate-slot {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  overflow: visible;
+  transition: transform 120ms ease, box-shadow 150ms ease, background 150ms ease;
+}
+
+.plate-grate-slot.empty:hover {
+  background: radial-gradient(circle, rgba(255, 224, 140, 0.18) 0%, transparent 72%);
+  box-shadow: inset 1px 1px 3px rgba(255, 240, 192, 0.42);
+}
+
+.plate-grate-slot.active:active {
+  transform: scale(0.95);
+}
+
+.plate-grate-slot.in-sweet-spot {
+  background: radial-gradient(
+    circle,
+    rgba(67, 194, 135, 0.38) 0%,
+    rgba(242, 177, 52, 0.24) 48%,
+    transparent 76%
+  );
+  box-shadow:
+    0 0 18px rgba(67, 194, 135, 0.56),
+    inset 0 0 12px rgba(167, 243, 208, 0.36);
+  animation: grillReadyPulse 1.05s ease-in-out infinite;
+}
+
+.plate-grate-slot.in-sweet-spot .sear-ring-fill {
+  filter: drop-shadow(0 0 5px rgba(67, 194, 135, 0.92));
+}
+
+.plate-grate-slot.in-sweet-spot .sear-callout.ready {
+  box-shadow: 0 0 12px rgba(67, 194, 135, 0.85), 0 2px 5px rgba(0, 0, 0, 0.58);
+}
+
+.plate-grate-slot.danger-heat {
+  background: radial-gradient(
+    circle,
+    rgba(239, 68, 68, 0.48) 0%,
+    rgba(228, 87, 46, 0.32) 52%,
+    transparent 78%
+  );
+  box-shadow:
+    0 0 22px rgba(239, 68, 68, 0.72),
+    inset 0 0 14px rgba(254, 202, 202, 0.42);
+  animation: grillBurnWarnPulse 0.58s ease-in-out infinite;
+}
+
+.plate-grate-slot.danger-heat .grate-food-art {
+  animation: grillBurnShake 0.36s ease-in-out infinite;
+}
+
+.plate-grate-slot.danger-heat .sear-ring-fill {
+  filter: drop-shadow(0 0 6px rgba(239, 68, 68, 0.95));
+}
+
+.plate-grate-slot.danger-heat .sear-callout.danger {
+  box-shadow: 0 0 14px rgba(239, 68, 68, 0.9), 0 2px 5px rgba(0, 0, 0, 0.65);
+}
+
+/* Warm charcoal ember underglow & cast-iron hot-oil sheen beneath active grill food */
+.grate-ember-under {
+  position: absolute;
+  width: 108%;
+  height: 82%;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at 50% 58%,
+    rgba(255, 166, 48, 0.44) 0%,
+    rgba(228, 87, 46, 0.26) 52%,
+    transparent 78%
+  );
+  mix-blend-mode: screen;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.skillet-oil-sheen {
+  position: absolute;
+  width: 82%;
+  height: 66%;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at 45% 45%,
+    rgba(255, 232, 166, 0.26) 0%,
+    rgba(242, 177, 52, 0.1) 58%,
+    transparent 78%
+  );
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Circular SVG sear progress ring */
+.sear-ring-svg {
+  position: absolute;
+  inset: -4%;
+  width: 108%;
+  height: 108%;
+  transform: rotate(-90deg);
+  pointer-events: none;
+  z-index: 4;
+}
+
+.sear-ring-bg {
+  fill: none;
+  stroke: rgba(255, 244, 222, 0.22);
+  stroke-width: 5.2;
+}
+
+.sear-ring-fill {
+  fill: none;
+  stroke-width: 6;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 80ms linear, stroke 160ms ease;
+}
+
+/* Generous ~2x food scale on the charcoal grate & cast-iron skillet with grounded shadow */
+.grate-food-art {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 138%;
+  height: 138%;
+  pointer-events: none;
+  filter:
+    drop-shadow(0 6px 8px rgba(12, 5, 1, 0.72))
+    drop-shadow(0 2px 2px rgba(24, 9, 2, 0.8));
+}
+
+.grate-food-art.kind-baguette {
+  width: 168%;
+  height: 168%;
+  transform: rotate(-8deg);
+}
+
+.grate-food-art.kind-egg {
+  width: 106%;
+  height: 106%;
+}
+
+.grate-food-art svg {
+  width: 100%;
+  height: 100%;
+}
+
+.grate-food-art.flip-anim {
+  animation: porkFlipPop 0.32s ease-out;
+}
+
+.sear-callout {
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  padding: 1px 7px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.58);
+}
+
+.sear-callout.warming {
+  background: rgba(34, 18, 9, 0.9);
+  color: var(--gold-bright);
+  border: 1px solid rgba(242, 177, 52, 0.52);
+}
+
+.sear-callout.ready {
+  background: var(--pandan);
+  color: #ffffff;
+  border: 1px solid #a7f3d0;
+}
+
+.sear-callout.danger {
+  background: var(--ember);
+  color: #ffffff;
+  border: 1px solid #fde047;
+}
+
+.glaze-dot {
+  position: absolute;
+  top: 6%;
+  right: 10%;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--gold-bright);
+  box-shadow: 0 0 8px var(--gold);
+  z-index: 5;
+}
+
+/* Rising charcoal smoke wisps */
+.grill-smoke-plume {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.grill-smoke-plume span {
+  position: absolute;
+  top: 22%;
+  left: 36%;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 244, 222, 0.45) 0%, transparent 72%);
+  animation: smokeRise 1.7s ease-out infinite;
+}
+
+.grill-smoke-plume span:nth-child(2) {
+  left: 54%;
+  animation-delay: 0.8s;
+}
+
+.grill-smoke-plume.heavy span {
+  background: radial-gradient(circle, rgba(24, 18, 16, 0.75) 0%, transparent 72%);
+}
+
+/* Raised wire resting / warming rack — painted cooked cutouts sit directly on the metal bars */
+.plate-resting-rack {
+  position: absolute;
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  padding: 2px 6px;
+  overflow-x: auto;
+  overflow-y: visible;
+  scrollbar-width: none;
+}
+
+.plate-resting-rack::-webkit-scrollbar {
+  display: none;
+}
+
+.plate-rack-item {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 58px;
+  min-height: 48px;
+  height: 92%;
+  padding: 2px 4px;
+  border-radius: 12px;
+  background: transparent;
+  border: none;
+  color: var(--cream);
+  flex-shrink: 0;
+  transition: transform 130ms ease, filter 140ms ease;
+}
+
+.plate-rack-item:hover {
+  transform: translate3d(0, -3px, 0) scale(1.04);
+  filter: drop-shadow(0 0 10px rgba(242, 177, 52, 0.52));
+}
+
+.plate-rack-item:active {
+  transform: scale(0.96);
+}
+
+.rack-temp-tag {
+  position: absolute;
+  bottom: 1px;
+  right: 2px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(34, 17, 7, 0.86);
+  border: 1px solid rgba(242, 177, 52, 0.45);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 800;
+  color: var(--gold-bright);
+  line-height: 1.15;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   CENTER PLATE — 5 RECESSED STAINLESS PANS + WORN TEAK CUTTING BOARD
+   ========================================================================== */
+
+.pan-hotspot-wrap {
+  position: absolute;
+  z-index: 6;
+  border-radius: 10px;
+  overflow: visible;
+}
+
+.pan-hotspot {
+  position: relative;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 9px;
+  overflow: hidden;
+  padding: 2px 3px 3px;
+}
+
+/* Visual stock depletion: brushed stainless steel bottom rises as food runs low */
+.pan-depletion-veil {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  background: linear-gradient(
+    180deg,
+    rgba(166, 175, 184, 0.82) 0%,
+    rgba(128, 138, 148, 0.72) 72%,
+    rgba(98, 106, 116, 0.14) 100%
+  );
+  border-bottom: 1px solid rgba(255, 255, 255, 0.25);
+  pointer-events: none;
+  transition: height 220ms ease;
+}
+
+.pan-hotspot.pan-empty {
+  box-shadow: inset 0 0 0 1.5px rgba(228, 87, 46, 0.78);
+}
+
+.pan-name {
+  font-size: 10.5px;
+  padding: 1px 5px;
+}
+
+.pan-stock-num {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  z-index: 4;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.15;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(28, 15, 7, 0.84);
+  color: var(--cream);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+
+.pan-stock-num.empty {
+  background: var(--ember);
+  color: #ffffff;
+}
+
+.pan-stock-num.ready-auto {
+  background: var(--pandan);
+  color: #ffffff;
+}
+
+/* Genuine 44x44px chop button anchored along top-left lip so food inside pan stays visible */
+.pan-chop-btn {
+  position: absolute;
+  top: -18px;
+  left: -6px;
+  z-index: 12;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 10px;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.pan-chop-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: rgba(34, 17, 7, 0.9);
+  border: 1px solid rgba(242, 177, 52, 0.58);
+  color: var(--gold-bright);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.48);
+  transition: background 130ms ease, transform 120ms ease, border-color 130ms ease;
+}
+
+.pan-chop-btn:hover .pan-chop-badge {
+  background: var(--teak);
+  border-color: var(--gold-bright);
+  transform: scale(1.08);
+}
+
+.pan-chop-btn:active .pan-chop-badge {
+  transform: scale(0.94);
+}
+
+/* Cutting board workspace laid transparently directly over the painted teak board */
+.plate-board-workspace {
+  position: absolute;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  padding: 1%;
+  border-radius: 12px;
+  overflow: visible;
+}
+
+.board-cleaver-prop {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  opacity: 0.92;
+  pointer-events: none;
+  z-index: 2;
+  filter: drop-shadow(0 3px 5px rgba(18, 9, 4, 0.55));
+  transform: scale(0.76);
+  transform-origin: top right;
+}
+
+.plate-boards-grid {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4px;
+  overflow: visible;
+}
+
+.plate-boards-grid.count-2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.plate-board-slot {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  overflow: visible;
+  transition: box-shadow 140ms ease, background 140ms ease;
+}
+
+.plate-boards-grid.count-2 .plate-board-slot.active {
+  box-shadow: inset 0 0 0 1.5px rgba(242, 177, 52, 0.58);
+  background: rgba(255, 232, 168, 0.06);
+}
+
+.plate-board-slot.drop-ready {
+  box-shadow: inset 0 0 0 2px rgba(67, 194, 135, 0.72), 0 0 14px rgba(46, 158, 107, 0.35);
+}
+
+.board-idx-tag {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  z-index: 4;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(34, 17, 7, 0.78);
+  color: var(--cream);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+/* Painted tabletop starter objects sitting directly on the worn teak cutting board (no boxed tiles!) */
+.board-empty-starters {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 2px;
+  padding: 2px;
+}
+
+.board-starter-obj {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 44px;
+  min-height: 44px;
+  height: 100%;
+  max-width: 104px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 1px 2px;
+  border-radius: 12px;
+  background: transparent;
+  border: none;
+  transition: transform 140ms ease, filter 150ms ease;
+}
+
+.starter-painted-img {
+  width: 96%;
+  height: 78%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  filter:
+    drop-shadow(2px 6px 6px rgba(24, 10, 3, 0.56))
+    drop-shadow(0 2px 2px rgba(20, 8, 2, 0.62));
+  transition: transform 140ms ease, filter 150ms ease;
+}
+
+.board-starter-obj.kind-bread .starter-painted-img {
+  transform: scale(1.18) rotate(-7deg);
+}
+
+.board-starter-obj.kind-noodle-bowl .starter-painted-img {
+  transform: scale(1.06);
+}
+
+.board-starter-obj:hover {
+  transform: translate3d(0, -3px, 0);
+}
+
+.board-starter-obj:hover .starter-painted-img {
+  filter:
+    drop-shadow(2px 8px 8px rgba(24, 10, 3, 0.62))
+    drop-shadow(0 0 12px rgba(242, 177, 52, 0.55));
+}
+
+.board-starter-obj:active {
+  transform: scale(0.95);
+}
+
+.board-starter-obj .hotspot-whisper {
+  margin-top: -4px;
+  font-size: 9.5px;
+  padding: 1px 4px;
+}
+
+/* Num Banh Chok painted tabletop props (Steaming Gravy Pot, Rice Noodles Basket, Veggies Tray) */
+.nbc-prop-obj {
+  z-index: 9;
+  padding: 0 2px 2px;
+  overflow: visible;
+  justify-content: flex-end;
+}
+
+.nbc-prop-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  filter:
+    drop-shadow(2px 6px 8px rgba(20, 9, 3, 0.58))
+    drop-shadow(0 2px 2px rgba(18, 7, 2, 0.62));
+  transition: filter 150ms ease, transform 140ms ease;
+}
+
+.nbc-prop-obj:hover .nbc-prop-img {
+  filter:
+    drop-shadow(2px 8px 10px rgba(20, 9, 3, 0.66))
+    drop-shadow(0 0 12px rgba(242, 177, 52, 0.58));
+}
+
+.nbc-prop-obj .hotspot-whisper {
+  position: relative;
+  z-index: 4;
+  font-size: 9.5px;
+  padding: 1px 5px;
+  margin-bottom: -2px;
+}
+
+.nbc-pot-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -56%);
+}
+
+.nbc-gravy-pot.confirm-armed .nbc-prop-img {
+  filter:
+    drop-shadow(2px 6px 8px rgba(20, 9, 3, 0.58))
+    drop-shadow(0 0 14px rgba(251, 191, 36, 0.72));
+}
+
+.board-live-dish-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+}
+
+.board-food-target {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  overflow: visible;
+  filter:
+    drop-shadow(3px 8px 10px rgba(22, 10, 3, 0.58))
+    drop-shadow(0 2px 3px rgba(18, 8, 2, 0.66));
+}
+
+.board-food-target svg {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+}
+
+.board-food-target.wrap-pop-anim {
+  animation: wrapPop 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.board-slice-cue {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 7px;
+  background: rgba(34, 17, 7, 0.9);
+  border: 1px solid var(--gold);
+  color: var(--cream);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+.board-floating-actions {
+  position: absolute;
+  bottom: 2px;
+  left: 2px;
+  right: 2px;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.board-floating-actions > * {
+  pointer-events: auto;
+}
+
+.wood-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 11px;
+  border-radius: 9px;
+  background: rgba(36, 18, 8, 0.88);
+  border: 1px solid rgba(255, 240, 200, 0.34);
+  color: var(--cream);
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: var(--shadow-contact);
+  transition: transform 120ms ease, background 130ms ease;
+}
+
+.wood-action-btn:hover {
+  background: rgba(74, 38, 16, 0.94);
+  transform: translate3d(0, -1px, 0);
+}
+
+.wood-serve-btn {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 13px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, var(--pandan-bright) 0%, var(--pandan) 100%);
+  border: 1px solid #a7f3d0;
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 800;
+  box-shadow: var(--shadow-contact);
+  transition: transform 120ms ease;
+}
+
+.wood-serve-btn:hover {
+  transform: translate3d(0, -1.5px, 0);
+}
+
+.wood-serve-btn:active {
+  transform: scale(0.96);
+}
+
+.wood-serve-btn.serve-anyway {
+  background: rgba(44, 24, 12, 0.88);
+  border: 1px solid rgba(255, 238, 198, 0.34);
+  color: rgba(255, 244, 222, 0.9);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 10px;
+}
+
+.wood-serve-btn.serve-anyway:hover {
+  background: rgba(66, 36, 17, 0.94);
+  border-color: rgba(255, 238, 198, 0.52);
+}
+
+.wood-serve-btn.serve-anyway.armed {
+  background: rgba(146, 64, 14, 0.94);
+  border-color: rgba(251, 191, 36, 0.75);
+  color: #fef3c7;
+  font-weight: 800;
+}
+
+.serve-missing-pill {
+  position: absolute;
+  bottom: 48px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  max-width: 96%;
+  padding: 3px 8px;
+  border-radius: 7px;
+  background: rgba(34, 16, 7, 0.94);
+  border: 1px solid rgba(242, 177, 52, 0.65);
+  color: #fde68a;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+
+.serve-missing-pill.coaster-missing {
+  bottom: 50px;
+  min-width: 118px;
+}
+
+/* Chopping mode directly on the worn teak cutting board */
+.plate-chop-zone {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  background: rgba(28, 14, 6, 0.24);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px;
+}
+
+.plate-chop-zone svg {
+  max-height: 64%;
+  width: auto;
+}
+
+.plate-chop-prompt {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 10px;
+  border-radius: 8px;
+  background: rgba(34, 17, 7, 0.9);
+  border: 1px solid var(--gold);
+  color: var(--cream);
+  font-size: 11.5px;
+}
+
+.chop-pips {
+  display: flex;
+  gap: 4px;
+}
+
+.chop-pip {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(255, 244, 222, 0.24);
+  border: 1px solid var(--gold);
+}
+
+.chop-pip.done {
+  background: var(--pandan-bright);
+  border-color: #a7f3d0;
+}
+
+/* ==========================================================================
+   RIGHT PLATE — BRASS KETTLE, BAMBOO STEAMER & LARGE WOVEN COASTER GLASS
+   ========================================================================== */
+
+.plate-steam-plume {
+  position: absolute;
+  top: -10%;
+  left: 25%;
+  right: 25%;
+  height: 50%;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.plate-steam-plume span {
+  position: absolute;
+  bottom: 0;
+  left: 30%;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 248, 232, 0.62) 0%, transparent 72%);
+  animation: steamFloat 1.9s ease-out infinite;
+}
+
+.plate-steam-plume span:nth-child(2) {
+  left: 58%;
+  animation-delay: 0.9s;
+}
+
+.plate-steam-plume.heavy span {
+  width: 22px;
+  height: 22px;
+  background: radial-gradient(circle, rgba(255, 248, 232, 0.82) 0%, transparent 72%);
+}
+
+.appliance-ring-badge {
+  position: relative;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(34, 17, 7, 0.86);
+  box-shadow: var(--shadow-contact);
+}
+
+.appliance-ring-badge svg {
+  transform: rotate(-90deg);
+}
+
+.appliance-ring-badge span {
+  position: absolute;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 800;
+  color: var(--cream);
+}
+
+.mini-ring-bg {
+  fill: none;
+  stroke: rgba(255, 244, 222, 0.2);
+  stroke-width: 3.5;
+}
+
+.mini-ring-fill {
+  fill: none;
+  stroke: var(--gold-bright);
+  stroke-width: 3.8;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 100ms linear;
+}
+
+.mini-ring-fill.pandan {
+  stroke: var(--pandan-bright);
+}
+
+/* Painted tabletop Coffee Carafe & Red Tea Pitcher perched on sunlit teak beside kettle spout */
+.kettle-spout-actions {
+  position: absolute;
+  z-index: 10;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 2px;
+}
+
+.pour-vessel-obj {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 44px;
+  min-height: 44px;
+  height: 100%;
+  padding: 0 1px 2px;
+  border-radius: 14px;
+  background: transparent;
+  border: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  transition: transform 140ms ease, filter 150ms ease;
+}
+
+.pour-vessel-img {
+  width: 98%;
+  height: 86%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  filter:
+    drop-shadow(3px 6px 6px rgba(24, 10, 3, 0.58))
+    drop-shadow(0 2px 2px rgba(18, 7, 2, 0.65));
+  transition: filter 150ms ease, transform 140ms ease;
+}
+
+.pour-vessel-obj.has-brew .pour-vessel-img {
+  filter:
+    drop-shadow(3px 6px 6px rgba(24, 10, 3, 0.58))
+    drop-shadow(0 0 8px rgba(242, 177, 52, 0.32));
+}
+
+.pour-vessel-obj:hover {
+  transform: translate3d(0, -3px, 0);
+}
+
+.pour-vessel-obj:hover .pour-vessel-img {
+  filter:
+    drop-shadow(3px 8px 8px rgba(24, 10, 3, 0.62))
+    drop-shadow(0 0 12px rgba(242, 177, 52, 0.58));
+}
+
+.pour-vessel-obj:active {
+  transform: scale(0.95);
+}
+
+.pour-vessel-obj .hotspot-whisper {
+  margin-top: -6px;
+  font-size: 10px;
+  padding: 1px 6px;
+}
+
+/* Center woven coaster mat + Large prominent live street glass rising naturally from the mat */
+.plate-coaster-stage {
+  position: absolute;
+  z-index: 8;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 1%;
+  overflow: visible;
+}
+
+.plate-live-glass {
+  position: relative;
+  width: 100%;
+  height: 162%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  cursor: pointer;
+  filter:
+    drop-shadow(3px 8px 10px rgba(24, 11, 4, 0.62))
+    drop-shadow(0 2px 3px rgba(18, 8, 2, 0.65));
+}
+
+.plate-live-glass svg {
+  height: 94%;
+  width: auto;
+  max-width: 100%;
+}
+
+.coaster-empty-hit {
+  position: relative;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+.coaster-serve {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-left: 0;
+  z-index: 8;
+}
+
+.coaster-serve:hover {
+  transform: translateX(-50%) translate3d(0, -1.5px, 0);
+}
+
+.perfect-pour-pop {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  z-index: 12;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--pandan);
+  border: 1.5px solid #a7f3d0;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: var(--shadow-contact);
+  pointer-events: none;
+  animation: perfectPop 1.35s ease-out forwards;
+}
+
+/* ==========================================================================
+   STAGE 3 — PAINTED GRILL, BOARD ASSEMBLY, LIVE GLASS & DISH THUMBNAILS
+   ========================================================================== */
+
+.painted-grill-food {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  transition: filter 120ms linear;
+}
+
+.painted-grill-food.is-glazed::after {
+  content: '';
+  position: absolute;
+  inset: 14%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 35%, rgba(255, 224, 130, 0.34), transparent 68%);
+  pointer-events: none;
+}
+
+.painted-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.painted-rack-thumb {
+  width: 64px;
+  height: 48px;
+  object-fit: contain;
+  display: block;
+  filter:
+    drop-shadow(1px 5px 5px rgba(14, 6, 2, 0.72))
+    drop-shadow(0 1px 2px rgba(24, 10, 3, 0.75));
+}
+
+/* Painted live cutting-board assembly stage — generous ~2x scale filling the worn teak board */
+.painted-board-dish {
+  position: relative;
+  width: 118%;
+  height: 118%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.painted-board-dish.kind-baguette {
+  width: 132%;
+  height: 132%;
+  transform: rotate(-4deg);
+}
+
+.painted-board-dish.kind-open-numpang,
+.painted-board-dish.kind-wrapped {
+  width: 126%;
+  height: 126%;
+}
+
+.painted-board-dish.kind-noodle-bowl {
+  width: 112%;
+  height: 112%;
+}
+
+.plate-boards-grid.count-2 .painted-board-dish {
+  width: 104%;
+  height: 104%;
+}
+
+.board-dish-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+}
+
+.dish-pate-smear {
+  position: absolute;
+  left: 24%;
+  top: 39%;
+  width: 52%;
+  height: 22%;
+  border-radius: 50%;
+  transform: rotate(-16deg);
+  background: radial-gradient(
+    ellipse at 45% 45%,
+    rgba(168, 108, 90, 0.92) 0%,
+    rgba(134, 78, 62, 0.85) 62%,
+    rgba(116, 66, 52, 0) 100%
+  );
+  pointer-events: none;
+}
+
+.dish-topping-pork {
+  position: absolute;
+  width: 52%;
+  height: 46%;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(1px 3px 4px rgba(24, 10, 4, 0.55));
+}
+
+.dish-topping-pork.slot-1 {
+  left: 20%;
+  top: 26%;
+  transform: rotate(-16deg);
+}
+
+.dish-topping-pork.slot-2 {
+  left: 34%;
+  top: 22%;
+  transform: rotate(-12deg);
+}
+
+.dish-topping-egg.on-bread {
+  position: absolute;
+  width: 40%;
+  height: 40%;
+  left: 32%;
+  top: 22%;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(1px 3px 4px rgba(24, 10, 4, 0.5));
+}
+
+.dish-plate-pork {
+  position: absolute;
+  width: 46%;
+  height: 44%;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(1px 3px 4px rgba(24, 10, 4, 0.52));
+}
+
+.dish-plate-pork.p1 {
+  left: 16%;
+  top: 34%;
+  transform: rotate(-10deg);
+}
+
+.dish-plate-pork.p2 {
+  left: 26%;
+  top: 42%;
+  transform: rotate(-2deg);
+}
+
+.dish-plate-egg {
+  position: absolute;
+  width: 42%;
+  height: 42%;
+  right: 16%;
+  top: 18%;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(1px 3px 4px rgba(24, 10, 4, 0.48));
+}
+
+.dish-garnish-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(24, 10, 4, 0.42));
+}
+
+.board-need-tag {
+  position: absolute;
+  bottom: 12%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(34, 17, 7, 0.88);
+  border: 1px solid rgba(242, 177, 52, 0.55);
+  color: var(--gold-bright);
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Painted tall faceted live street glass sitting on the woven coaster mat */
+.painted-drink-glass {
+  position: relative;
+  height: 96%;
+  aspect-ratio: 3 / 4;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.glass-live-interior {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(20% 18%, 80% 18%, 73% 86%, 27% 86%);
+  z-index: 1;
+  transition: opacity 220ms ease;
+}
+
+.glass-brew-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 13%;
+  height: 62%;
+  transition: height 220ms ease;
+}
+
+.glass-brew-fill.with-ice {
+  height: 68%;
+}
+
+.glass-brew-fill.is-coffee {
+  background: linear-gradient(
+    180deg,
+    rgba(110, 54, 22, 0.94) 0%,
+    rgba(58, 25, 10, 0.97) 58%,
+    rgba(32, 12, 4, 0.98) 100%
+  );
+}
+
+.glass-brew-fill.is-tea {
+  background: linear-gradient(
+    180deg,
+    rgba(226, 114, 28, 0.92) 0%,
+    rgba(176, 56, 12, 0.95) 60%,
+    rgba(118, 28, 8, 0.97) 100%
+  );
+}
+
+.glass-sweet-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 13%;
+  z-index: 2;
+  transition: height 60ms linear;
+}
+
+.glass-sweet-fill.is-milk {
+  background: linear-gradient(180deg, #fff8e6 0%, #f1dfba 60%, #dfc28e 100%);
+  box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.65);
+}
+
+.glass-sweet-fill.is-syrup {
+  background: linear-gradient(180deg, #f6b94c 0%, #dc8218 65%, #b55b08 100%);
+  box-shadow: inset 0 2px 4px rgba(255, 240, 190, 0.55);
+}
+
+.glass-ice-layer {
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  bottom: 24%;
+  height: 46%;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.glass-ice-layer.floating {
+  bottom: 42%;
+  height: 36%;
+}
+
+.ice-shard {
+  position: absolute;
+  border-radius: 4px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.88) 0%, rgba(214, 236, 248, 0.55) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow: inset 1px 1px 3px rgba(255, 255, 255, 0.8);
+}
+
+.ice-shard.s1 { left: 10%; top: 14%; width: 28%; height: 26%; transform: rotate(-14deg); }
+.ice-shard.s2 { left: 42%; top: 8%; width: 32%; height: 28%; transform: rotate(12deg); }
+.ice-shard.s3 { left: 62%; top: 32%; width: 26%; height: 26%; transform: rotate(-22deg); }
+.ice-shard.s4 { left: 18%; top: 44%; width: 30%; height: 26%; transform: rotate(18deg); }
+.ice-shard.s5 { left: 44%; top: 52%; width: 28%; height: 24%; transform: rotate(-8deg); }
+
+.glass-target-band {
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  z-index: 4;
+  background: rgba(46, 158, 107, 0.24);
+  border-top: 2px dashed rgba(134, 239, 172, 0.96);
+  border-bottom: 2px dashed rgba(134, 239, 172, 0.96);
+  transition: background 140ms ease, box-shadow 140ms ease;
+}
+
+.glass-target-band.hit {
+  background: rgba(46, 158, 107, 0.44);
+  box-shadow: 0 0 10px rgba(67, 194, 135, 0.65);
+}
+
+.glass-shell-img,
+.glass-finished-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  transition: opacity 220ms ease;
+}
+
+.glass-shell-img {
+  z-index: 5;
+}
+
+.glass-finished-img {
+  z-index: 6;
+}
+
+.glass-lime-badge {
+  position: absolute;
+  top: 6%;
+  right: 2%;
+  z-index: 7;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(22, 101, 52, 0.9);
+  border: 1px solid #86efac;
+  color: #ecfdf5;
+  font-size: 9.5px;
+  font-weight: 800;
+  pointer-events: none;
+}
+
+/* Painted dish thumbnail used across Order Bubbles, Starters, Intros & Codex */
+.painted-dish-thumb {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.painted-dish-thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 2px 4px rgba(24, 11, 4, 0.36));
+}
+
+.special-crown-dot {
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff3c4, var(--gold) 65%, #b45309 100%);
+  border: 1.5px solid #3f1d0b;
+  box-shadow: 0 0 6px rgba(242, 177, 52, 0.8);
+}
+
+/* ==========================================================================
+   RESPONSIVE REFINEMENTS (Compact Laptops & Mobile Portrait)
+   ========================================================================== */
+
+@media (max-width: 1180px) {
+  .hotspot-whisper {
+    font-size: 9.5px;
+    padding: 1px 5px;
+  }
+
+  .painted-rack-thumb {
+    width: 52px;
+    height: 40px;
+  }
+}
+
+@media (max-width: 900px) {
+  .hotspot-whisper {
+    font-size: 10px;
+    padding: 1px 5px;
+  }
+
+  .pan-stock-num {
+    font-size: 10px;
+  }
+
+  .wood-action-btn,
+  .wood-serve-btn {
+    font-size: 12px;
+    padding: 6px 10px;
+  }
+
+  .painted-rack-thumb {
+    width: 48px;
+    height: 36px;
+  }
+
+  .board-starter-obj .hotspot-whisper,
+  .nbc-prop-obj .hotspot-whisper {
+    font-size: 8.5px;
+    padding: 1px 3px;
+  }
+
+  .board-empty-starters {
+    gap: 1px;
+    padding: 1px;
+  }
+}
+
+/* Phone landscape (e.g., 844x390): Full-height uncropped matching station third */
+@media (orientation: landscape) and (max-height: 500px) {
+  .hotspot-whisper {
+    font-size: 9.5px;
+    padding: 1px 5px;
+  }
+
+  .painted-rack-thumb {
+    width: 46px;
+    height: 35px;
+  }
+
+  .nbc-prop-obj .hotspot-whisper,
+  .board-starter-obj .hotspot-whisper {
+    font-size: 8.5px;
+    padding: 1px 4px;
+  }
+}
