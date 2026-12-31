@@ -196,6 +196,20 @@ export interface UiStrings {
   freshCutBonusRow: string;
   dailySpecialInfoToast: (dish: string, bonus: number) => string;
   dailySpecialBtnLabel: string;
+  statsTab: string;
+  ledgerTitle: string;
+  ledgerSub: string;
+  ledgerDaysCompleted: string;
+  ledgerCurrentDay: string;
+  ledgerDishesServed: string;
+  ledgerPerfects: string;
+  ledgerBestProfit: string;
+  ledgerWallet: string;
+  ledgerBestStreak: string;
+  ledgerFreshCutBatches: string;
+  ledgerUpgrades: string;
+  ledgerBadges: string;
+  ledgerAccuracy: (pct: number) => string;
 }
 
 const EN: UiStrings = {
@@ -398,6 +412,20 @@ const EN: UiStrings = {
   freshCutBonusRow: 'Fresh-Cut Bonus',
   dailySpecialInfoToast: (dish, bonus) => `Daily Special: ${dish} (+${bonus}¢)`,
   dailySpecialBtnLabel: 'Special',
+  statsTab: 'Stats',
+  ledgerTitle: 'KITCHEN LEDGER',
+  ledgerSub: 'Lifetime Phnom Penh street-cart record',
+  ledgerDaysCompleted: 'Days Completed',
+  ledgerCurrentDay: 'Current Day',
+  ledgerDishesServed: 'Dishes Served',
+  ledgerPerfects: 'S-Rank Perfects',
+  ledgerBestProfit: 'Best Day Profit',
+  ledgerWallet: 'Current Wallet',
+  ledgerBestStreak: 'Best Streak',
+  ledgerFreshCutBatches: 'Fresh-Cut Batches',
+  ledgerUpgrades: 'Upgrades Installed',
+  ledgerBadges: 'Badges Earned',
+  ledgerAccuracy: (pct) => `${pct}% S-Rank`,
 };
 
 const KM: UiStrings = {
@@ -598,6 +626,20 @@ const KM: UiStrings = {
   freshCutBonusRow: 'ប្រាក់រង្វាន់ហាន់ថ្មីៗ',
   dailySpecialInfoToast: (dish, bonus) => `ម្ហូបពិសេសប្រចាំថ្ងៃ៖ ${dish} (+${bonus}¢)`,
   dailySpecialBtnLabel: 'ពិសេស',
+  statsTab: 'ស្ថិតិ',
+  ledgerTitle: 'សៀវភៅកំណត់ត្រាផ្ទះបាយ',
+  ledgerSub: 'កំណត់ត្រាលក់រទេះនំប៉័ងភ្នំពេញសរុប',
+  ledgerDaysCompleted: 'ថ្ងៃបានបញ្ចប់',
+  ledgerCurrentDay: 'ថ្ងៃបច្ចុប្បន្ន',
+  ledgerDishesServed: 'ចានបានបម្រើសរុប',
+  ledgerPerfects: 'កម្រិតល្អឥតខ្ចោះ (S)',
+  ledgerBestProfit: 'ចំណូលថ្ងៃខ្ពស់បំផុត',
+  ledgerWallet: 'ប្រាក់ក្នុងកាបូប',
+  ledgerBestStreak: 'ជាប់ៗគ្នាល្អបំផុត',
+  ledgerFreshCutBatches: 'លើកហាន់ថ្មីៗ',
+  ledgerUpgrades: 'ឧបករណ៍បានដំឡើង',
+  ledgerBadges: 'ផ្លាកសញ្ញាទទួលបាន',
+  ledgerAccuracy: (pct) => `${pct}% S-Rank`,
 };
 
 export function getUi(lang: LanguageCode): UiStrings {

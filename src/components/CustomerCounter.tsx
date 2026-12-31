@@ -115,6 +115,8 @@ interface CustomerCounterProps {
   isRushHourActive?: boolean;
   selectedCustomerUid?: number | null;
   onSelectCustomer?: (uid: number) => void;
+  onExpandedOrderChange?: (open: boolean) => void;
+  closeDrawerTrigger?: number;
   onServeCustomerClick: (uid: number) => void;
   onRingBell: () => void;
   onShowToast: (msg: string, ms?: number) => void;
@@ -222,6 +224,8 @@ export function CustomerCounter({
   isRushHourActive = false,
   selectedCustomerUid = null,
   onSelectCustomer,
+  onExpandedOrderChange,
+  closeDrawerTrigger = 0,
   onServeCustomerClick,
   onRingBell,
   onShowToast,
@@ -276,6 +280,15 @@ export function CustomerCounter({
       setExpandedUid(null);
     }
   }, [boards, customers, expandedUid, glass]);
+
+  // Notify parent when the order detail drawer opens/closes so Escape dismisses it cleanly before pausing
+  useEffect(() => {
+    onExpandedOrderChange?.(expandedUid !== null);
+  }, [expandedUid, onExpandedOrderChange]);
+
+  useEffect(() => {
+    if (closeDrawerTrigger > 0) setExpandedUid(null);
+  }, [closeDrawerTrigger]);
 
   const isDragCompatible = (cust: ActiveCustomer): boolean => {
     if (!activeDrag || cust.status !== 'waiting') return false;
@@ -1235,6 +1248,7 @@ export function CustomerCounter({
           <span className="brass-bell-dome" aria-hidden="true">
             <Bell size={18} />
           </span>
+          <kbd className="bell-kbd" aria-hidden="true">Space</kbd>
         </button>
       </div>
     </section>

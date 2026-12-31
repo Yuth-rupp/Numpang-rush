@@ -19,6 +19,7 @@ import {
   ShoppingCart,
   Sparkles,
   Star,
+  TrendingUp,
   Volume2,
   VolumeX,
   Wind,
@@ -109,12 +110,22 @@ export function Modals({
   onReplayTutorial,
   onShowToast,
 }: ModalsProps): React.ReactElement | null {
-  const [codexTab, setCodexTab] = useState<'recipes' | 'regulars'>('recipes');
+  const [codexTab, setCodexTab] = useState<'recipes' | 'regulars' | 'stats'>('recipes');
   const [confirmReset, setConfirmReset] = useState(false);
 
   const ui = getUi(save.language);
   const unlockedDishes = getUnlockedDishes(save.day, save.mode);
   const earnedBadges = BADGES.filter((b) => save.badges[b.id]).length;
+  const totalUpgradeLevels = UPGRADES.reduce((sum, u) => sum + u.costs.length, 0);
+  const installedUpgradeLevels = UPGRADES.reduce(
+    (sum, u) => sum + Math.min(u.costs.length, save.upgrades[u.id] || 0),
+    0
+  );
+  const daysCompleted = Math.max(0, save.day - 1);
+  const sRankPct =
+    save.totalServed > 0
+      ? Math.min(100, Math.round((save.perfectDishes / save.totalServed) * 100))
+      : 0;
   const activeShift =
     save.activeShift && save.activeShift.day === save.day ? save.activeShift : null;
   const activeShiftTarget = getOrdersForDay(save.day);
@@ -936,6 +947,15 @@ export function Modals({
                 >
                   {ui.regularsTab}
                 </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={codexTab === 'stats'}
+                  className={codexTab === 'stats' ? 'active' : ''}
+                  onClick={() => setCodexTab('stats')}
+                >
+                  {ui.statsTab}
+                </button>
               </div>
               <button type="button" className="modal-close" onClick={onCloseModal} aria-label="Close">
                 <X size={20} />
@@ -979,7 +999,7 @@ export function Modals({
                   );
                 })}
               </div>
-            ) : (
+            ) : codexTab === 'regulars' ? (
               <div className="regulars-grid">
                 {REGULARS.map((char) => {
                   const visits = save.visits[char.id] || 0;
@@ -1021,6 +1041,85 @@ export function Modals({
                     </div>
                   );
                 })}
+              </div>
+            ) : (
+              <div className="kitchen-ledger-card">
+                <div className="ledger-head">
+                  <div className="ledger-head-icon" aria-hidden="true">
+                    <TrendingUp size={18} />
+                  </div>
+                  <div className="ledger-head-copy">
+                    <strong>{ui.ledgerTitle}</strong>
+                    <span>{ui.ledgerSub}</span>
+                  </div>
+                  <span className="ledger-khmer-stamp khmer" aria-hidden="true">
+                    ភ្នំពេញ
+                  </span>
+                </div>
+
+                <div className="ledger-stats-grid">
+                  <div className="ledger-stat-tile">
+                    <span className="ledger-label">{ui.ledgerDaysCompleted}</span>
+                    <strong className="ledger-value">{daysCompleted}</strong>
+                    <span className="ledger-sub-val">
+                      {ui.ledgerCurrentDay}: {save.day}
+                    </span>
+                  </div>
+
+                  <div className="ledger-stat-tile">
+                    <span className="ledger-label">{ui.ledgerDishesServed}</span>
+                    <strong className="ledger-value">{save.totalServed}</strong>
+                    <span className="ledger-sub-val is-gold">
+                      {ui.ledgerPerfects}: {save.perfectDishes} ({ui.ledgerAccuracy(sRankPct)})
+                    </span>
+                  </div>
+
+                  <div className="ledger-stat-tile is-highlight">
+                    <span className="ledger-label">{ui.ledgerBestProfit}</span>
+                    <strong className="ledger-value">{save.bestDayProfit}¢</strong>
+                    <span className="ledger-sub-val">
+                      {ui.ledgerWallet}: {save.coins}¢
+                    </span>
+                  </div>
+
+                  <div className="ledger-stat-tile">
+                    <span className="ledger-label">{ui.ledgerBestStreak}</span>
+                    <strong className="ledger-value">{save.bestStreak}×</strong>
+                    <span className="ledger-sub-val">
+                      {ui.ledgerFreshCutBatches}: {save.choppedBatches}
+                    </span>
+                  </div>
+
+                  <div className="ledger-stat-tile">
+                    <span className="ledger-label">{ui.ledgerUpgrades}</span>
+                    <strong className="ledger-value">
+                      {installedUpgradeLevels} / {totalUpgradeLevels}
+                    </strong>
+                    <div className="ledger-mini-bar" aria-hidden="true">
+                      <span
+                        style={{
+                          width: `${Math.round(
+                            (installedUpgradeLevels / Math.max(1, totalUpgradeLevels)) * 100
+                          )}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="ledger-stat-tile">
+                    <span className="ledger-label">{ui.ledgerBadges}</span>
+                    <strong className="ledger-value">
+                      {earnedBadges} / {BADGES.length}
+                    </strong>
+                    <div className="ledger-mini-bar is-pandan" aria-hidden="true">
+                      <span
+                        style={{
+                          width: `${Math.round((earnedBadges / Math.max(1, BADGES.length)) * 100)}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
             )}
           </div>

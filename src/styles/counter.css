@@ -11,6 +11,9 @@
   justify-content: flex-end;
   overflow: hidden;
   background: #3a2416;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
 }
 
 .counter-stage.is-paused *,
@@ -183,6 +186,9 @@
   padding: 6px 24px 0;
   gap: 10px;
   min-height: 0;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
 }
 
 .customer-seats.seats-count-4,
@@ -1335,6 +1341,14 @@
   animation: serveCoinRise 0.92s cubic-bezier(0.22, 0.85, 0.36, 1) forwards;
 }
 
+.serve-coin-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
+  max-width: 240px;
+}
+
 .serve-coin-badge {
   display: inline-flex;
   align-items: center;
@@ -1359,6 +1373,18 @@
 .serve-coin-badge.tone-combo {
   background: linear-gradient(180deg, #3bbf83 0%, #1d7a4f 100%);
   border: 1px solid #b6f5d5;
+  color: #ffffff;
+}
+
+.serve-coin-badge.tone-fresh {
+  background: linear-gradient(180deg, #27b39b 0%, #116f5e 100%);
+  border: 1px solid #b2f7e8;
+  color: #ffffff;
+}
+
+.serve-coin-badge.tone-special {
+  background: linear-gradient(180deg, #f27a3f 0%, #c2410c 100%);
+  border: 1px solid #fed7aa;
   color: #ffffff;
 }
 
@@ -1686,6 +1712,43 @@
 
 .brass-service-bell:hover .brass-bell-dome {
   filter: brightness(1.08);
+  transform: translate3d(0, -1px, 0);
+}
+
+.brass-service-bell:active .brass-bell-dome {
+  transform: scale(0.96);
+}
+
+.bell-kbd {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 960px) {
+  .bell-kbd {
+    display: inline-flex;
+    position: absolute;
+    right: 52px;
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: rgba(28, 16, 8, 0.86);
+    border: 1px solid rgba(255, 216, 122, 0.42);
+    color: var(--gold-bright);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.15;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 150ms ease;
+  }
+
+  .brass-service-bell:hover .bell-kbd,
+  .brass-service-bell:focus-visible .bell-kbd {
+    opacity: 1;
+  }
 }
 
 .brass-service-bell.golden-tier .brass-bell-dome {

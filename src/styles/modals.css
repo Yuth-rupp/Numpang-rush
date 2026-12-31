@@ -1811,3 +1811,165 @@
     transform: rotate(-90deg);
   }
 }
+
+/* ==========================================================================
+   KITCHEN LEDGER (Career Stats Tab inside Codex Modal)
+   ========================================================================== */
+
+.kitchen-ledger-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(122, 74, 40, 0.03) 0px,
+      rgba(122, 74, 40, 0.03) 1px,
+      transparent 1px,
+      transparent 28px
+    ),
+    linear-gradient(180deg, #fffdf7 0%, #f5e6c8 100%);
+  border: 2px solid var(--gold);
+  color: #24160c;
+  box-shadow:
+    inset 1.5px 1.5px 0 rgba(255, 253, 245, 0.9),
+    0 10px 24px rgba(12, 6, 2, 0.42);
+}
+
+.ledger-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding-bottom: 10px;
+  border-bottom: 2px dashed rgba(122, 74, 40, 0.3);
+}
+
+.ledger-head-icon {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: linear-gradient(180deg, var(--gold-bright) 0%, var(--gold) 100%);
+  color: #24140a;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 6px rgba(122, 74, 40, 0.28);
+}
+
+.ledger-head-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ledger-head-copy strong {
+  font-family: var(--font-display);
+  font-size: 18px;
+  letter-spacing: 0.03em;
+  color: #24140a;
+  line-height: 1.15;
+}
+
+.ledger-head-copy span {
+  font-size: 12.5px;
+  color: var(--ink-dark-soft);
+}
+
+.ledger-khmer-stamp {
+  margin-left: auto;
+  padding: 3px 9px;
+  border-radius: 6px;
+  border: 1.5px solid rgba(185, 28, 28, 0.42);
+  background: rgba(185, 28, 28, 0.08);
+  color: #991b1b;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.ledger-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ledger-stat-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 11px 13px;
+  border-radius: 11px;
+  background: rgba(255, 252, 244, 0.72);
+  border: 1px solid rgba(122, 74, 40, 0.24);
+}
+
+.ledger-stat-tile.is-highlight {
+  background: linear-gradient(180deg, rgba(242, 177, 52, 0.22) 0%, rgba(255, 249, 232, 0.85) 100%);
+  border-color: rgba(217, 138, 22, 0.55);
+}
+
+.ledger-label {
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: #6b4322;
+  text-transform: uppercase;
+}
+
+.ledger-value {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: #211207;
+}
+
+.ledger-sub-val {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 700;
+  color: #5a381d;
+}
+
+.ledger-sub-val.is-gold {
+  color: #9a5706;
+}
+
+.ledger-mini-bar {
+  margin-top: 4px;
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(122, 74, 40, 0.16);
+  overflow: hidden;
+}
+
+.ledger-mini-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #e59c1e 0%, #ffd36e 100%);
+}
+
+.ledger-mini-bar.is-pandan > span {
+  background: linear-gradient(90deg, var(--pandan) 0%, var(--pandan-bright) 100%);
+}
+
+@media (max-width: 520px) {
+  .ledger-stats-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .codex-tabs {
+    flex-wrap: wrap;
+  }
+
+  .codex-tabs button {
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+}

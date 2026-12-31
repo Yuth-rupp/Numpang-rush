@@ -234,7 +234,8 @@ export function DrinkSteamerStation({
                 ? kettleIsCold
                   ? ui.coldShotsLabel(brewer.shotsRemaining, brewer.maxShots)
                   : ui.hotShotsLabel(brewer.shotsRemaining, brewer.maxShots)
-                : ui.brewLabel}
+                : ui.brewLabel}{' '}
+              <kbd className="whisper-kbd" aria-hidden="true">C</kbd>
             </span>
           )}
         </button>
@@ -351,7 +352,8 @@ export function DrinkSteamerStation({
                   ? steamerIsCold
                     ? ui.coldScoopLabel(steamer.portionsRemaining)
                     : ui.scoopLabel(steamer.portionsRemaining)
-                  : ui.steamLabel}
+                  : ui.steamLabel}{' '}
+                <kbd className="whisper-kbd" aria-hidden="true">S</kbd>
               </span>
             ))}
         </button>

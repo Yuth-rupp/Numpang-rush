@@ -221,10 +221,12 @@ export function GrillStation({
           className={`hotspot-obj ${guideTargetId === 'obj-pork-tray' ? 'rim-guide' : ''}`}
           style={GRILL_HOTSPOTS.porkTray}
           onClick={() => onAddRawToGrill('pork')}
-          title="One tap places pork (flips itself, waits golden, never burns)"
+          title="One tap places pork (flips itself, waits golden, never burns) (G)"
           aria-label="Grill raw lemongrass pork"
         >
-          <span className="hotspot-whisper">{ui.porkLabel}</span>
+          <span className="hotspot-whisper">
+            {ui.porkLabel} <kbd className="whisper-kbd" aria-hidden="true">G</kbd>
+          </span>
         </button>
 
         {/* 2. Honey-Lemongrass Glaze Pot & Brush */}

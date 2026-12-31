@@ -45,6 +45,7 @@ import type {
   ScreenMode,
   SecondaryOrderItem,
   ServeCoinFloat,
+  ServeFloatTag,
   ServedDishFlight,
 } from '../types/game';
 
@@ -784,20 +785,19 @@ export function useCustomers({
       originX: number,
       originY: number,
       amount: number,
-      badge?: string,
-      badgeTone?: 'gold' | 'combo'
+      tags?: ServeFloatTag[]
     ) => {
       if (amount <= 0) return;
-      const safeX = Math.max(60, Math.min(window.innerWidth - 60, originX));
-      const safeY = Math.max(72, Math.min(window.innerHeight - 66, originY));
+      const safeX = Math.max(76, Math.min(window.innerWidth - 76, originX));
+      const safeY = Math.max(76, Math.min(window.innerHeight - 66, originY));
       const id = nextUidRef.current++;
       setServeCoinFloats((prev) => [
         ...prev,
-        { id, amount, x: safeX, y: safeY, badge, badgeTone },
+        { id, amount, x: safeX, y: safeY, tags },
       ]);
       window.setTimeout(() => {
         setServeCoinFloats((prev) => prev.filter((f) => f.id !== id));
-      }, 940);
+      }, 960);
     },
     [nextUidRef]
   );
@@ -816,8 +816,7 @@ export function useCustomers({
           cust.pendingCoinOriginX,
           cust.pendingCoinOriginY,
           cust.pendingCoinCount,
-          cust.pendingFloatBadge,
-          cust.pendingFloatTone
+          cust.pendingFloatTags
         );
         launchCoinsToHud(cust.pendingCoinOriginX, cust.pendingCoinOriginY, cust.pendingCoinCount);
       }
@@ -984,23 +983,24 @@ export function useCustomers({
       setBellRinging(true);
       window.setTimeout(() => setBellRinging(false), 380);
 
-      const floatBadge =
-        (evalResult.comboBonus || 0) > 0
-          ? `COMBO +${evalResult.comboBonus}¢!`
-          : evalResult.grade === 'S'
-          ? 'S-RANK!'
-          : undefined;
-      const floatTone: 'gold' | 'combo' | undefined =
-        (evalResult.comboBonus || 0) > 0
-          ? 'combo'
-          : evalResult.grade === 'S'
-          ? 'gold'
-          : undefined;
+      const floatTags: ServeFloatTag[] = [];
+      if (evalResult.grade === 'S') {
+        floatTags.push({ label: 'S-RANK!', tone: 'gold' });
+      }
+      if ((evalResult.comboBonus || 0) > 0) {
+        floatTags.push({ label: `COMBO +${evalResult.comboBonus}¢`, tone: 'combo' });
+      }
+      if ((evalResult.freshCutBonus || 0) > 0) {
+        floatTags.push({ label: `FRESH-CUT +${evalResult.freshCutBonus}¢`, tone: 'fresh' });
+      }
+      if ((evalResult.specialBonus || 0) > 0) {
+        floatTags.push({ label: `SPECIAL +${evalResult.specialBonus}¢`, tone: 'special' });
+      }
 
       if (reducedMotion || !isFinishingOrder) {
         soundEngine.playCustomerReaction(true);
         soundEngine.playCoinReward(evalResult.grade, streak);
-        launchServeCoinFloat(floatX, floatY, evalResult.totalCoins, floatBadge, floatTone);
+        launchServeCoinFloat(floatX, floatY, evalResult.totalCoins, floatTags);
         if (!isFinishingOrder) {
           launchCoinsToHud(toX, toY - 14, evalResult.totalCoins);
         }
@@ -1210,8 +1210,7 @@ export function useCustomers({
             pendingReactionPositive: true,
             pendingGrade: evalResult.grade,
             pendingStreak: streak,
-            pendingFloatBadge: floatBadge,
-            pendingFloatTone: floatTone,
+            pendingFloatTags: floatTags,
           };
         })
       );

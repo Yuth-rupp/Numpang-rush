@@ -21,6 +21,7 @@ import { Modals } from './components/Modals';
 import { PaintedDishPreview } from './components/PaintedFoodArt';
 import counterContinuousImg from './assets/images/counter_continuous.webp';
 import streetGoldenHourImg from './assets/images/street_golden_hour.webp';
+import titleHeroImg from './assets/images/title_cart_hero.webp';
 import { ALL_CUSTOMER_PORTRAIT_URLS } from './data/customerPortraits';
 import { ALL_FOOD_ART_URLS } from './data/foodArtAssets';
 import {
@@ -77,6 +78,8 @@ export default function App(): React.ReactElement {
   const [helperPulseAt, setHelperPulseAt] = useState(0);
   const [lastInteractedStation, setLastInteractedStation] = useState<StationTab | null>(null);
   const [selectedCustomerUid, setSelectedCustomerUid] = useState<number | null>(null);
+  const [orderDrawerOpen, setOrderDrawerOpen] = useState(false);
+  const [closeDrawerSeq, setCloseDrawerSeq] = useState(0);
   const [tutorialReplayForced, setTutorialReplayForced] = useState(false);
   const [tutorialRect, setTutorialRect] = useState<{
     left: number;
@@ -147,9 +150,10 @@ export default function App(): React.ReactElement {
     };
   }, []);
 
-  // Preload continuous painted counter, golden-hour street, customers, and food art
+  // Preload title hero, continuous painted counter, golden-hour street, customers, and food art
   useEffect(() => {
     [
+      titleHeroImg,
       streetGoldenHourImg,
       counterContinuousImg,
       ...ALL_CUSTOMER_PORTRAIT_URLS,
@@ -827,7 +831,10 @@ export default function App(): React.ReactElement {
       if (key === 'escape') {
         if (introDish) handleDismissIntro(introDish);
         else if (modal) setModal(null);
-        else if (screen === 'playing') setScreen('paused');
+        else if (orderDrawerOpen) {
+          setCloseDrawerSeq((n) => n + 1);
+          setOrderDrawerOpen(false);
+        } else if (screen === 'playing') setScreen('paused');
         else if (screen === 'paused') setScreen('playing');
         return;
       }
@@ -849,7 +856,7 @@ export default function App(): React.ReactElement {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [customers, drinks, grill, handleDismissIntro, introDish, modal, save.day, screen]);
+  }, [customers, drinks, grill, handleDismissIntro, introDish, modal, orderDrawerOpen, save.day, screen]);
 
   const isFestivalDay = isKhmerNewYearDay(save.day);
   const dailySpecial = getDailySpecial(save.day, save.mode);
@@ -1092,6 +1099,8 @@ export default function App(): React.ReactElement {
           isRushHourActive={customers.isRushHourActive}
           selectedCustomerUid={selectedCustomerUid}
           onSelectCustomer={setSelectedCustomerUid}
+          onExpandedOrderChange={setOrderDrawerOpen}
+          closeDrawerTrigger={closeDrawerSeq}
           onServeCustomerClick={customers.handleServeCustomerClick}
           onRingBell={customers.handleRingBell}
           onShowToast={showToast}
@@ -1347,7 +1356,7 @@ export default function App(): React.ReactElement {
         </div>
       )}
 
-      {/* Compact floating +coins payout & celebratory badge near the served customer (< 1s, never blocks taps) */}
+      {/* Compact floating +coins payout & celebratory bonus tags near served customer (< 1s, never blocks taps) */}
       {customers.serveCoinFloats.length > 0 && (
         <div className="serve-coin-float-layer" aria-hidden="true">
           {customers.serveCoinFloats.map((f) => (
@@ -1356,10 +1365,14 @@ export default function App(): React.ReactElement {
               className="serve-coin-float"
               style={{ left: `${f.x}px`, top: `${f.y}px` }}
             >
-              {f.badge && (
-                <span className={`serve-coin-badge tone-${f.badgeTone || 'gold'}`}>
-                  {f.badge}
-                </span>
+              {f.tags && f.tags.length > 0 && (
+                <div className="serve-coin-tags">
+                  {f.tags.map((tag) => (
+                    <span key={tag.label} className={`serve-coin-badge tone-${tag.tone}`}>
+                      {tag.label}
+                    </span>
+                  ))}
+                </div>
               )}
               <span className="serve-coin-amt">+{f.amount}¢</span>
             </div>

@@ -215,6 +215,7 @@ export interface ActiveCustomer {
   pendingStreak?: number;
   pendingFloatBadge?: string;
   pendingFloatTone?: 'gold' | 'combo';
+  pendingFloatTags?: ServeFloatTag[];
   greetUntil: number;
   visits: number;
   lastGrade?: CraftEvaluation;
@@ -410,6 +411,11 @@ export interface ServedDishFlight {
   dy: number;
 }
 
+export interface ServeFloatTag {
+  label: string;
+  tone: 'gold' | 'combo' | 'fresh' | 'special';
+}
+
 export interface ServeCoinFloat {
   id: number;
   amount: number;
@@ -417,4 +423,5 @@ export interface ServeCoinFloat {
   y: number;
   badge?: string;
   badgeTone?: 'gold' | 'combo';
+  tags?: ServeFloatTag[];
 }

@@ -60,7 +60,7 @@
 }
 
 .hotspot-obj:active:not(:disabled) {
-  transform: translate3d(0, 1px, 0) scale(0.975);
+  transform: translate3d(0, 1px, 0) scale(0.96);
 }
 
 .hotspot-obj:disabled,
@@ -104,6 +104,31 @@
   opacity: 0;
   transform: translate3d(0, 3px, 0);
   transition: opacity 160ms ease, transform 160ms ease, background 160ms ease, border-color 160ms ease;
+}
+
+.whisper-kbd {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 960px) {
+  .whisper-kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: 3px;
+    padding: 0 4px;
+    min-width: 15px;
+    height: 15px;
+    border-radius: 4px;
+    background: rgba(255, 224, 150, 0.16);
+    border: 1px solid rgba(255, 216, 122, 0.45);
+    color: var(--gold-bright);
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 800;
+    line-height: 1;
+    vertical-align: middle;
+  }
 }
 
 .hotspot-obj:hover:not(:disabled) .hotspot-whisper,
@@ -267,7 +292,7 @@
 }
 
 .plate-grate-slot.active:active {
-  transform: scale(0.95);
+  transform: scale(0.96);
 }
 
 .plate-grate-slot.in-sweet-spot {
@@ -825,7 +850,7 @@
 }
 
 .board-starter-obj:active {
-  transform: scale(0.95);
+  transform: scale(0.96);
 }
 
 .board-starter-obj .hotspot-whisper {
@@ -859,6 +884,11 @@
   filter:
     drop-shadow(2px 8px 10px rgba(20, 9, 3, 0.66))
     drop-shadow(0 0 12px rgba(242, 177, 52, 0.58));
+  transform: translate3d(0, -2px, 0);
+}
+
+.nbc-prop-obj:active .nbc-prop-img {
+  transform: scale(0.96);
 }
 
 .nbc-prop-obj .hotspot-whisper {
@@ -1281,7 +1311,7 @@
 }
 
 .pour-vessel-obj:active {
-  transform: scale(0.95);
+  transform: scale(0.96);
 }
 
 .pour-vessel-obj .hotspot-whisper {
