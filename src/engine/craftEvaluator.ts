@@ -94,6 +94,7 @@ export interface ServeEvalContext {
   isFinishingCombo?: boolean;
   includeDeliveryFee?: boolean;
   orderCompleted?: boolean;
+  freshCutBonus?: number;
 }
 
 function finalizeEvaluation(
@@ -206,6 +207,14 @@ function finalizeEvaluation(
     finalNotes.unshift(`Khmer New Year (+${festivalBonus}¢)`);
   }
 
+  // Fresh-Cut chopping bonus (+2¢ when pan ingredients were freshly chopped)
+  const freshCutBonus =
+    ctx?.freshCutBonus && grade !== 'C' ? ctx.freshCutBonus : 0;
+  if (freshCutBonus > 0) {
+    tipPay += freshCutBonus;
+    finalNotes.unshift(`Fresh-Cut (+${freshCutBonus}¢)`);
+  }
+
   return {
     totalPct,
     grade,
@@ -223,6 +232,7 @@ function finalizeEvaluation(
     specialBonus,
     deliveryBonus,
     festivalBonus,
+    freshCutBonus,
     friendshipLevel: friendInfo.level,
     friendshipTip,
     totalCoins:
@@ -1143,7 +1153,10 @@ export function evaluateServedFood(
     losses,
     upgrades,
     currentStreak,
-    ctx
+    {
+      ...ctx,
+      freshCutBonus: ctx?.freshCutBonus ?? ((board.freshCutCount || 0) > 0 ? 2 : 0),
+    }
   );
 }
 

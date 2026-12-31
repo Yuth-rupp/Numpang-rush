@@ -738,6 +738,7 @@ function sanitizeActiveShift(
     deliveryBonusTotal: num(raw.deliveryBonusTotal),
     rushTipsTotal: num(raw.rushTipsTotal),
     festivalBonusTotal: num(raw.festivalBonusTotal),
+    freshCutBonusTotal: num(raw.freshCutBonusTotal),
     helperRestocks: num(raw.helperRestocks),
   };
 }

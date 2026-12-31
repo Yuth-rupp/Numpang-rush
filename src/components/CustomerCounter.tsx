@@ -17,6 +17,7 @@ import {
   Sparkles,
   Star,
   Utensils,
+  UtensilsCrossed,
   X,
 } from 'lucide-react';
 import { CUSTOMER_PORTRAITS } from '../data/customerPortraits';
@@ -990,45 +991,57 @@ export function CustomerCounter({
                     </div>
                   )}
 
-                  {/* Visual checklist on desktop (large pictures + ticks when selected or in Cozy mode) */}
+                  {/* Visual checklist on desktop (clean non-overlapping mini-cards + slim progress bar) */}
                   {cust.status === 'waiting' && (
-                    <div
-                      className={`bubble-checklist ${
-                        isSelected || mode === 'cozy' ? 'is-visual' : ''
-                      }`}
-                      aria-label="Order checklist"
-                    >
-                      {checklist.map((step) =>
-                        isSelected || mode === 'cozy' ? (
-                          <span
-                            key={step.key}
-                            className={`mini-pic-step ${step.done ? 'done' : ''}`}
-                            title={step.label}
-                          >
-                            <span className="mini-pic-icon" aria-hidden="true">
-                              <DishStepIconSvg
-                                iconKey={getStepIconKey(step.key, displayItem.dishId)}
-                              />
-                            </span>
-                            {step.done && (
-                              <span className="mini-pic-check" aria-hidden="true">
-                                <Check size={10} strokeWidth={3} />
+                    <>
+                      <div
+                        className={`bubble-checklist ${
+                          isSelected || mode === 'cozy' ? 'is-visual' : ''
+                        } steps-count-${Math.min(6, checklist.length)}`}
+                        aria-label="Order checklist"
+                      >
+                        {checklist.map((step) =>
+                          isSelected || mode === 'cozy' ? (
+                            <span
+                              key={step.key}
+                              className={`mini-pic-step ${step.done ? 'done' : ''}`}
+                              title={step.label}
+                            >
+                              <span className="mini-pic-icon" aria-hidden="true">
+                                <DishStepIconSvg
+                                  iconKey={getStepIconKey(step.key, displayItem.dishId)}
+                                />
+                                {step.done && (
+                                  <span className="mini-pic-check">
+                                    <Check size={9} strokeWidth={3.2} />
+                                  </span>
+                                )}
                               </span>
-                            )}
-                            <span className="mini-pic-lbl">{step.label}</span>
-                          </span>
-                        ) : (
-                          <span key={step.key} className={`check-item ${step.done ? 'done' : ''}`}>
-                            {step.done ? (
-                              <Check size={11} strokeWidth={3} aria-hidden="true" />
-                            ) : (
-                              <span className="check-dot" aria-hidden="true" />
-                            )}
-                            <span>{step.label}</span>
-                          </span>
-                        )
-                      )}
-                    </div>
+                              <span className="mini-pic-lbl">{step.label}</span>
+                            </span>
+                          ) : (
+                            <span key={step.key} className={`check-item ${step.done ? 'done' : ''}`}>
+                              {step.done ? (
+                                <Check size={11} strokeWidth={3} aria-hidden="true" />
+                              ) : (
+                                <span className="check-dot" aria-hidden="true" />
+                              )}
+                              <span>{step.label}</span>
+                            </span>
+                          )
+                        )}
+                      </div>
+                      <div className="ticket-progress-track" aria-hidden="true">
+                        <div
+                          className={`ticket-progress-fill ${isComplete ? 'is-complete' : ''}`}
+                          style={{
+                            width: `${Math.round(
+                              (doneCount / Math.max(1, checklist.length)) * 100
+                            )}%`,
+                          }}
+                        />
+                      </div>
+                    </>
                   )}
 
                   {reactionText && (
@@ -1182,11 +1195,26 @@ export function CustomerCounter({
 
         {hintsEnabled && nextStepHint ? (
           <div
-            className={`next-step-banner ${nextStepHint.urgent ? 'urgent' : ''}`}
+            key={`${nextStepHint.targetId}-${nextStepHint.instruction}`}
+            className={`next-step-banner station-${nextStepHint.station} ${
+              nextStepHint.urgent ? 'urgent' : ''
+            }`}
             role="status"
             aria-live="polite"
           >
-            <Lightbulb size={16} className="guide-bulb" aria-hidden="true" />
+            <span className="guide-station-badge" aria-hidden="true">
+              {nextStepHint.station === 'grill' ? (
+                <Flame size={14} />
+              ) : nextStepHint.station === 'board' ? (
+                <UtensilsCrossed size={14} />
+              ) : nextStepHint.station === 'drinks' ? (
+                <Coffee size={14} />
+              ) : nextStepHint.station === 'counter' ? (
+                <HandPlatter size={14} />
+              ) : (
+                <Lightbulb size={14} />
+              )}
+            </span>
             <span>{nextStepHint.instruction}</span>
           </div>
         ) : (

@@ -192,6 +192,10 @@ export interface UiStrings {
   tutorialStepLabel: (step: number, total: number) => string;
   selectOrderAria: (name: string) => string;
   orderStepsTitle: string;
+  freshCutBuffToast: (item: string) => string;
+  freshCutBonusRow: string;
+  dailySpecialInfoToast: (dish: string, bonus: number) => string;
+  dailySpecialBtnLabel: string;
 }
 
 const EN: UiStrings = {
@@ -390,6 +394,10 @@ const EN: UiStrings = {
   tutorialStepLabel: (step, total) => `Guide ${step}/${total}`,
   selectOrderAria: (name) => `Select ${name}'s order`,
   orderStepsTitle: 'Steps',
+  freshCutBuffToast: (item) => `Fresh-Cut ${item}! +2¢ bonus (5 portions)`,
+  freshCutBonusRow: 'Fresh-Cut Bonus',
+  dailySpecialInfoToast: (dish, bonus) => `Daily Special: ${dish} (+${bonus}¢)`,
+  dailySpecialBtnLabel: 'Special',
 };
 
 const KM: UiStrings = {
@@ -586,6 +594,10 @@ const KM: UiStrings = {
   tutorialStepLabel: (step, total) => `ណែនាំ ${step}/${total}`,
   selectOrderAria: (name) => `ជ្រើសរើសប័ណ្ណរបស់ ${name}`,
   orderStepsTitle: 'ជំហាន',
+  freshCutBuffToast: (item) => `ហាន់ថ្មីៗ ${item}! +2¢ (5 ចំណែក)`,
+  freshCutBonusRow: 'ប្រាក់រង្វាន់ហាន់ថ្មីៗ',
+  dailySpecialInfoToast: (dish, bonus) => `ម្ហូបពិសេសប្រចាំថ្ងៃ៖ ${dish} (+${bonus}¢)`,
+  dailySpecialBtnLabel: 'ពិសេស',
 };
 
 export function getUi(lang: LanguageCode): UiStrings {

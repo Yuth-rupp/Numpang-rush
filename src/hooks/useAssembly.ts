@@ -42,6 +42,7 @@ export function createEmptyBoard(slotIndex: number): FoodBoardState {
     gravyLadles: 0,
     gravyWarmth: 0,
     counts: {},
+    freshCutCount: 0,
     coconutDrizzled: false,
     sauceDrizzled: false,
     isWrapped: false,
@@ -217,14 +218,16 @@ export function useAssembly({
       const cap = getPanCapacity(saveRef.current.upgrades);
       setBins((old) =>
         old.map((b) =>
-          b.id === id ? { ...b, portions: Math.min(cap, b.portions + 4) } : b
+          b.id === id
+            ? { ...b, portions: Math.min(cap, b.portions + 4), freshCutLeft: 5 }
+            : b
         )
       );
       const totalChopped = saveRef.current.choppedBatches + 1;
       updateSave((s) => ({ ...s, choppedBatches: totalChopped }));
       if (totalChopped >= 10) unlockBadge('prep_master');
       setChoppingTask(null);
-      showToast(`Fresh ${PREP_INGREDIENTS[id].short} refilled (+4)!`, 1200);
+      showToast(getUi(languageRef.current).freshCutBuffToast(PREP_INGREDIENTS[id].short), 1600);
     },
     [allowTap, saveRef, showToast, unlockBadge, updateSave]
   );
@@ -238,13 +241,18 @@ export function useAssembly({
         const cap = getPanCapacity(saveRef.current.upgrades);
         setBins((old) =>
           old.map((b) =>
-            b.id === prev.ingredientId ? { ...b, portions: Math.min(cap, b.portions + 4) } : b
+            b.id === prev.ingredientId
+              ? { ...b, portions: Math.min(cap, b.portions + 4), freshCutLeft: 5 }
+              : b
           )
         );
         const totalChopped = saveRef.current.choppedBatches + 1;
         updateSave((s) => ({ ...s, choppedBatches: totalChopped }));
         if (totalChopped >= 10) unlockBadge('prep_master');
-        showToast(`Fresh ${PREP_INGREDIENTS[prev.ingredientId].short} refilled (+4)!`, 1300);
+        showToast(
+          getUi(languageRef.current).freshCutBuffToast(PREP_INGREDIENTS[prev.ingredientId].short),
+          1600
+        );
         return null;
       }
       return { ...prev, cutsDone: nextCuts, lastCutAt: performance.now() };
@@ -409,16 +417,30 @@ export function useAssembly({
         soundEngine.playClick();
       }
 
+      const usedFreshCut = Boolean(bin && (bin.freshCutLeft || 0) > 0);
       const isCozy = saveRef.current.mode === 'cozy';
       snapshotBoard(activeBoardIndex, board);
-      if (!isCozy) {
+      if (!isCozy || usedFreshCut) {
         setBins((prev) =>
           prev.map((b) => {
             if (b.id !== id) return b;
-            if (b.portions < addAmount) {
-              return { ...b, portions: Math.max(0, Math.min(cap, 4) - addAmount) };
+            const nextFresh =
+              (b.freshCutLeft || 0) > 0 ? Math.max(0, (b.freshCutLeft || 0) - 1) : 0;
+            if (isCozy) {
+              return { ...b, freshCutLeft: nextFresh };
             }
-            return { ...b, portions: Math.max(0, b.portions - addAmount) };
+            if (b.portions < addAmount) {
+              return {
+                ...b,
+                portions: Math.max(0, Math.min(cap, 4) - addAmount),
+                freshCutLeft: nextFresh,
+              };
+            }
+            return {
+              ...b,
+              portions: Math.max(0, b.portions - addAmount),
+              freshCutLeft: nextFresh,
+            };
           })
         );
       }
@@ -428,6 +450,7 @@ export function useAssembly({
             ? {
                 ...b,
                 counts: { ...b.counts, [id]: Math.min(2, (b.counts[id] || 0) + addAmount) },
+                freshCutCount: (b.freshCutCount || 0) + (usedFreshCut ? 1 : 0),
                 lastActionAt: performance.now(),
               }
             : b

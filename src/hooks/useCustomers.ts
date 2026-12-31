@@ -60,6 +60,7 @@ interface PendingShiftFinish {
   specialBonus: number;
   deliveryBonus: number;
   festivalBonus: number;
+  freshCutBonus: number;
 }
 
 interface UseCustomersOptions {
@@ -115,6 +116,7 @@ export function useCustomers({
   const [deliveryBonusTotal, setDeliveryBonusTotal] = useState(0);
   const [rushTipsTotal, setRushTipsTotal] = useState(0);
   const [festivalBonusTotal, setFestivalBonusTotal] = useState(0);
+  const [freshCutBonusTotal, setFreshCutBonusTotal] = useState(0);
   const [shiftStats, setShiftStats] = useState<DayShiftStats | null>(null);
   const [bellRinging, setBellRinging] = useState(false);
   const [flyingCoins, setFlyingCoins] = useState<FlyingCoin[]>([]);
@@ -144,6 +146,8 @@ export function useCustomers({
   rushTipsRef.current = rushTipsTotal;
   const festivalBonusRef = useRef(festivalBonusTotal);
   festivalBonusRef.current = festivalBonusTotal;
+  const freshCutBonusRef = useRef(freshCutBonusTotal);
+  freshCutBonusRef.current = freshCutBonusTotal;
 
   const ticketCounterRef = useRef(1);
   const spawnCooldownRef = useRef(700);
@@ -229,6 +233,7 @@ export function useCustomers({
     deliveryBonusRef.current = 0;
     rushTipsRef.current = 0;
     festivalBonusRef.current = 0;
+    freshCutBonusRef.current = 0;
     customersRef.current = [];
     const initialQueue = buildInitialQueue(day, 0);
     streetQueueRef.current = initialQueue;
@@ -249,6 +254,7 @@ export function useCustomers({
     setDeliveryBonusTotal(0);
     setRushTipsTotal(0);
     setFestivalBonusTotal(0);
+    setFreshCutBonusTotal(0);
     setShiftStats(null);
     setServeCoinFloats([]);
     setFlyingCoins([]);
@@ -275,12 +281,14 @@ export function useCustomers({
       const restoredDelivery = shift.deliveryBonusTotal || 0;
       const restoredRush = shift.rushTipsTotal || 0;
       const restoredFestival = shift.festivalBonusTotal || 0;
+      const restoredFreshCut = shift.freshCutBonusTotal || 0;
       itemsSoldRef.current = restoredSold;
       comboBonusRef.current = restoredCombo;
       specialBonusRef.current = restoredSpecial;
       deliveryBonusRef.current = restoredDelivery;
       rushTipsRef.current = restoredRush;
       festivalBonusRef.current = restoredFestival;
+      freshCutBonusRef.current = restoredFreshCut;
       customersRef.current = [];
       const initialQueue = buildInitialQueue(shift.day, shift.servedToday);
       streetQueueRef.current = initialQueue;
@@ -301,6 +309,7 @@ export function useCustomers({
       setDeliveryBonusTotal(restoredDelivery);
       setRushTipsTotal(restoredRush);
       setFestivalBonusTotal(restoredFestival);
+      setFreshCutBonusTotal(restoredFreshCut);
       setShiftStats(null);
       setServeCoinFloats([]);
       setFlyingCoins([]);
@@ -352,6 +361,7 @@ export function useCustomers({
                 deliveryBonusTotal: deliveryBonusRef.current,
                 rushTipsTotal: rushTipsRef.current,
                 festivalBonusTotal: festivalBonusRef.current,
+                freshCutBonusTotal: freshCutBonusRef.current,
               };
         return {
           ...prev,
@@ -629,7 +639,8 @@ export function useCustomers({
       finalComboBonus = 0,
       finalSpecialBonus = 0,
       finalDeliveryBonus = 0,
-      finalFestivalBonus = 0
+      finalFestivalBonus = 0,
+      finalFreshCutBonus = 0
     ) => {
       if (shiftFinishedRef.current) return;
       shiftFinishedRef.current = true;
@@ -651,6 +662,7 @@ export function useCustomers({
           finalSpecialBonus +
           finalDeliveryBonus +
           finalFestivalBonus +
+          finalFreshCutBonus +
           dailyReward -
           finalWaste
       );
@@ -712,6 +724,7 @@ export function useCustomers({
         specialBonus: finalSpecialBonus,
         deliveryBonus: finalDeliveryBonus,
         festivalBonus: finalFestivalBonus,
+        freshCutBonus: finalFreshCutBonus,
         dailyReward,
         isFestivalDay,
       });
@@ -767,15 +780,24 @@ export function useCustomers({
   );
 
   const launchServeCoinFloat = useCallback(
-    (originX: number, originY: number, amount: number) => {
+    (
+      originX: number,
+      originY: number,
+      amount: number,
+      badge?: string,
+      badgeTone?: 'gold' | 'combo'
+    ) => {
       if (amount <= 0) return;
-      const safeX = Math.max(46, Math.min(window.innerWidth - 46, originX));
-      const safeY = Math.max(66, Math.min(window.innerHeight - 66, originY));
+      const safeX = Math.max(60, Math.min(window.innerWidth - 60, originX));
+      const safeY = Math.max(72, Math.min(window.innerHeight - 66, originY));
       const id = nextUidRef.current++;
-      setServeCoinFloats((prev) => [...prev, { id, amount, x: safeX, y: safeY }]);
+      setServeCoinFloats((prev) => [
+        ...prev,
+        { id, amount, x: safeX, y: safeY, badge, badgeTone },
+      ]);
       window.setTimeout(() => {
         setServeCoinFloats((prev) => prev.filter((f) => f.id !== id));
-      }, 860);
+      }, 940);
     },
     [nextUidRef]
   );
@@ -793,7 +815,9 @@ export function useCustomers({
         launchServeCoinFloat(
           cust.pendingCoinOriginX,
           cust.pendingCoinOriginY,
-          cust.pendingCoinCount
+          cust.pendingCoinCount,
+          cust.pendingFloatBadge,
+          cust.pendingFloatTone
         );
         launchCoinsToHud(cust.pendingCoinOriginX, cust.pendingCoinOriginY, cust.pendingCoinCount);
       }
@@ -819,7 +843,8 @@ export function useCustomers({
           pending.comboBonus,
           pending.specialBonus,
           pending.deliveryBonus,
-          pending.festivalBonus
+          pending.festivalBonus,
+          pending.freshCutBonus
         );
       }
     },
@@ -959,10 +984,23 @@ export function useCustomers({
       setBellRinging(true);
       window.setTimeout(() => setBellRinging(false), 380);
 
+      const floatBadge =
+        (evalResult.comboBonus || 0) > 0
+          ? `COMBO +${evalResult.comboBonus}¢!`
+          : evalResult.grade === 'S'
+          ? 'S-RANK!'
+          : undefined;
+      const floatTone: 'gold' | 'combo' | undefined =
+        (evalResult.comboBonus || 0) > 0
+          ? 'combo'
+          : evalResult.grade === 'S'
+          ? 'gold'
+          : undefined;
+
       if (reducedMotion || !isFinishingOrder) {
         soundEngine.playCustomerReaction(true);
         soundEngine.playCoinReward(evalResult.grade, streak);
-        launchServeCoinFloat(floatX, floatY, evalResult.totalCoins);
+        launchServeCoinFloat(floatX, floatY, evalResult.totalCoins, floatBadge, floatTone);
         if (!isFinishingOrder) {
           launchCoinsToHud(toX, toY - 14, evalResult.totalCoins);
         }
@@ -1016,13 +1054,15 @@ export function useCustomers({
       const nextBestStreak = Math.max(bestStreakToday, nextStreak);
       const nextPerfect = perfectToday + (evalResult.grade === 'S' ? 1 : 0);
       const nextServed = servedToday + (isFinishingOrder ? 1 : 0);
+      const freshCutAmt = evalResult.freshCutBonus || 0;
       const nextGross = grossSales + evalResult.basePay;
-      const nextTips = craftTips + evalResult.tipPay;
+      const nextTips = craftTips + Math.max(0, evalResult.tipPay - freshCutAmt);
       const nextStreakBonus = streakBonusTotal + evalResult.streakBonus;
       const nextComboBonus = comboBonusRef.current + (evalResult.comboBonus || 0);
       const nextSpecialBonus = specialBonusRef.current + (evalResult.specialBonus || 0);
       const nextDeliveryBonus = deliveryBonusRef.current + (evalResult.deliveryBonus || 0);
       const nextFestivalBonus = festivalBonusRef.current + (evalResult.festivalBonus || 0);
+      const nextFreshCutBonus = freshCutBonusRef.current + freshCutAmt;
       const nextRushTips =
         rushTipsRef.current + (cust.order.isRushHour && evalResult.tipPay > 0 ? Math.max(1, Math.round(evalResult.tipPay / 3)) : 0);
       const nextItemsSold = {
@@ -1038,6 +1078,7 @@ export function useCustomers({
       deliveryBonusRef.current = nextDeliveryBonus;
       rushTipsRef.current = nextRushTips;
       festivalBonusRef.current = nextFestivalBonus;
+      freshCutBonusRef.current = nextFreshCutBonus;
 
       setStreak(nextStreak);
       setBestStreakToday(nextBestStreak);
@@ -1052,6 +1093,7 @@ export function useCustomers({
       setDeliveryBonusTotal(nextDeliveryBonus);
       setRushTipsTotal(nextRushTips);
       setFestivalBonusTotal(nextFestivalBonus);
+      setFreshCutBonusTotal(nextFreshCutBonus);
 
       if (nextStreak >= 5) unlockBadge('streak_five');
 
@@ -1084,6 +1126,7 @@ export function useCustomers({
           deliveryBonusTotal: nextDeliveryBonus,
           rushTipsTotal: nextRushTips,
           festivalBonusTotal: nextFestivalBonus,
+          freshCutBonusTotal: nextFreshCutBonus,
         },
       }));
 
@@ -1132,6 +1175,7 @@ export function useCustomers({
           specialBonus: nextSpecialBonus,
           deliveryBonus: nextDeliveryBonus,
           festivalBonus: nextFestivalBonus,
+          freshCutBonus: nextFreshCutBonus,
         };
       }
 
@@ -1166,6 +1210,8 @@ export function useCustomers({
             pendingReactionPositive: true,
             pendingGrade: evalResult.grade,
             pendingStreak: streak,
+            pendingFloatBadge: floatBadge,
+            pendingFloatTone: floatTone,
           };
         })
       );
@@ -1380,7 +1426,8 @@ export function useCustomers({
       comboBonusTotal +
       specialBonusTotal +
       deliveryBonusTotal +
-      festivalBonusTotal -
+      festivalBonusTotal +
+      freshCutBonusTotal -
       wasteCost
   );
 
@@ -1410,6 +1457,7 @@ export function useCustomers({
     deliveryBonusTotal,
     rushTipsTotal,
     festivalBonusTotal,
+    freshCutBonusTotal,
     recordWaste,
     shiftStats,
     bellRinging,

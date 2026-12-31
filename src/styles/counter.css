@@ -198,6 +198,23 @@
   padding: 5px 6px;
 }
 
+.customer-seats.seats-count-4 .bubble-checklist.is-visual,
+.customer-seats.has-seat-4 .bubble-checklist.is-visual {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.customer-seats.seats-count-4 .mini-pic-step,
+.customer-seats.has-seat-4 .mini-pic-step {
+  padding: 4px 2px;
+  gap: 2px;
+}
+
+.customer-seats.seats-count-4 .mini-pic-lbl,
+.customer-seats.has-seat-4 .mini-pic-lbl {
+  font-size: 10px;
+}
+
 .customer-seats.seats-count-4 .painted-portrait-frame .painted-portrait-img,
 .customer-seats.has-seat-4 .painted-portrait-frame .painted-portrait-img {
   max-width: 132px;
@@ -382,9 +399,9 @@
 /* Order Speech Bubble — Crisp Warm Paper Street-Cart Ticket */
 .order-bubble {
   position: relative;
-  flex: 0 1 236px;
-  min-width: 182px;
-  max-width: 252px;
+  flex: 0 1 256px;
+  min-width: 204px;
+  max-width: 268px;
   align-self: center;
   margin-bottom: 14px;
   padding: 10px 11px 9px;
@@ -753,57 +770,116 @@
 }
 
 .bubble-checklist.is-visual {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
+  align-items: stretch;
   gap: 5px;
+  width: 100%;
+}
+
+.bubble-checklist.is-visual.steps-count-1,
+.bubble-checklist.is-visual.steps-count-2,
+.bubble-checklist.is-visual.steps-count-3 {
+  grid-template-columns: repeat(auto-fit, minmax(54px, 1fr));
+}
+
+.bubble-checklist.is-visual.steps-count-4 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.bubble-checklist.is-visual.steps-count-5,
+.bubble-checklist.is-visual.steps-count-6 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .mini-pic-step {
   position: relative;
-  display: inline-flex;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 3px 6px 3px 4px;
-  border-radius: 8px;
-  background: rgba(122, 74, 40, 0.08);
-  border: 1px solid rgba(122, 74, 40, 0.22);
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 5px 4px 4px;
+  border-radius: 9px;
+  background: rgba(255, 252, 245, 0.72);
+  border: 1px solid rgba(122, 74, 40, 0.2);
   color: #3d2411;
   font-size: 11px;
   font-weight: 700;
   line-height: 1.1;
-  transition: background 140ms ease, border-color 140ms ease, opacity 140ms ease;
+  text-align: center;
+  transition: background 160ms ease, border-color 160ms ease, opacity 160ms ease;
 }
 
 .mini-pic-step.done {
-  background: rgba(46, 158, 107, 0.16);
-  border-color: rgba(46, 158, 107, 0.5);
+  background: rgba(46, 158, 107, 0.14);
+  border-color: rgba(46, 158, 107, 0.52);
   color: #145c3c;
-  opacity: 0.92;
+  opacity: 0.78;
 }
 
 .mini-pic-icon {
   position: relative;
-  width: 22px;
-  height: 22px;
-  display: grid;
-  place-items: center;
+  width: 28px;
+  height: 28px;
   flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mini-pic-icon > svg {
+  width: 26px !important;
+  height: 26px !important;
+  max-width: 26px;
+  max-height: 26px;
+  display: block;
 }
 
 .mini-pic-check {
   position: absolute;
-  right: -3px;
+  right: -4px;
   bottom: -3px;
-  width: 13px;
-  height: 13px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
   background: var(--pandan);
   color: #ffffff;
   border: 1.5px solid #fffaf0;
+  box-shadow: 0 1px 3px rgba(20, 92, 60, 0.42);
   display: grid;
   place-items: center;
 }
 
 .mini-pic-lbl {
+  display: block;
+  width: 100%;
+  font-size: 11px;
+  line-height: 1.15;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ticket-progress-track {
+  width: 100%;
+  height: 4px;
+  margin-top: 2px;
+  border-radius: 999px;
+  background: rgba(122, 74, 40, 0.16);
+  overflow: hidden;
+}
+
+.ticket-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #e59c1e 0%, #f2b134 58%, #43c287 100%);
+  transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ticket-progress-fill.is-complete {
+  background: linear-gradient(90deg, var(--pandan) 0%, var(--pandan-bright) 100%);
 }
 
 .check-item {
@@ -1092,8 +1168,16 @@
   position: relative;
   width: 38px;
   height: 38px;
+  flex-shrink: 0;
   display: grid;
   place-items: center;
+}
+
+.pic-step-art > svg {
+  width: 34px !important;
+  height: 34px !important;
+  max-width: 34px;
+  max-height: 34px;
 }
 
 .pic-step-tick {
@@ -1231,6 +1315,10 @@
 
 .serve-coin-float {
   position: fixed;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
   transform: translate3d(-50%, -50%, 0);
   pointer-events: none;
   font-family: var(--font-mono);
@@ -1244,7 +1332,38 @@
     0 2px 8px rgba(18, 9, 4, 0.85),
     0 0 10px rgba(242, 177, 52, 0.5);
   white-space: nowrap;
-  animation: serveCoinRise 0.85s cubic-bezier(0.22, 0.85, 0.36, 1) forwards;
+  animation: serveCoinRise 0.92s cubic-bezier(0.22, 0.85, 0.36, 1) forwards;
+}
+
+.serve-coin-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-family: var(--font-ui);
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  line-height: 1.15;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 2px 8px rgba(14, 7, 2, 0.52);
+}
+
+.serve-coin-badge.tone-gold {
+  background: linear-gradient(180deg, #ffd970 0%, #e09619 100%);
+  border: 1px solid #fff3c4;
+  color: #2c1404;
+  text-shadow: none;
+}
+
+.serve-coin-badge.tone-combo {
+  background: linear-gradient(180deg, #3bbf83 0%, #1d7a4f 100%);
+  border: 1px solid #b6f5d5;
+  color: #ffffff;
+}
+
+.serve-coin-amt {
+  display: block;
 }
 
 @keyframes serveCoinRise {
@@ -1459,23 +1578,59 @@
 .next-step-banner {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 4px 13px;
-  border-radius: 8px;
-  background: linear-gradient(180deg, rgba(38, 20, 9, 0.92) 0%, rgba(25, 13, 6, 0.94) 100%);
-  border: 1px solid rgba(242, 177, 52, 0.58);
-  color: var(--cream);
+  gap: 8px;
+  padding: 4px 14px 4px 6px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(28, 15, 7, 0.96) 0%, rgba(18, 9, 4, 0.98) 100%);
+  border: 1.5px solid rgba(255, 214, 118, 0.78);
+  color: #fff7e2;
   font-size: 13.5px;
-  font-weight: 700;
-  line-height: 1.24;
+  font-weight: 800;
+  line-height: 1.2;
   text-align: left;
-  box-shadow: inset 0 1px 0 rgba(255, 236, 186, 0.18), 0 2px 8px rgba(0, 0, 0, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 198, 0.25),
+    0 3px 12px rgba(0, 0, 0, 0.42),
+    0 0 14px rgba(242, 177, 52, 0.22);
   max-width: 100%;
   min-width: 0;
   white-space: normal;
+  animation: guidePillIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.next-step-banner > span {
+.guide-station-badge {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffe07d 0%, #e59c1e 100%);
+  color: #2b1708;
+  display: grid;
+  place-items: center;
+  box-shadow: inset 0 1px 0 rgba(255, 252, 232, 0.65);
+}
+
+.next-step-banner.station-grill .guide-station-badge {
+  background: linear-gradient(180deg, #fb923c 0%, #c2410c 100%);
+  color: #fff7ed;
+}
+
+.next-step-banner.station-board .guide-station-badge {
+  background: linear-gradient(180deg, #fcd34d 0%, #b45309 100%);
+  color: #2b1708;
+}
+
+.next-step-banner.station-drinks .guide-station-badge {
+  background: linear-gradient(180deg, #6ee7b7 0%, #0f766e 100%);
+  color: #042f2e;
+}
+
+.next-step-banner.station-counter .guide-station-badge {
+  background: linear-gradient(180deg, #86efac 0%, #15803d 100%);
+  color: #052e16;
+}
+
+.next-step-banner > span:last-child {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -1484,7 +1639,7 @@
 }
 
 .next-step-banner.urgent {
-  background: linear-gradient(180deg, rgba(168, 46, 16, 0.95) 0%, rgba(126, 32, 10, 0.96) 100%);
+  background: linear-gradient(180deg, rgba(168, 46, 16, 0.96) 0%, rgba(126, 32, 10, 0.98) 100%);
   border-color: var(--gold-bright);
 }
 
@@ -1538,7 +1693,7 @@
 }
 
 .brass-service-bell.ready-pulse .brass-bell-dome {
-  animation: attnPulse 1s ease-in-out infinite;
+  animation: bellReadyBounce 0.95s ease-in-out infinite;
 }
 
 .brass-service-bell.ringing .brass-bell-dome {

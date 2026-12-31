@@ -175,12 +175,55 @@
 
 .hud-goal-coins {
   color: var(--gold-bright);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
 }
 
-.hud-goal-wide-targets {
-  font-size: 11.5px;
-  color: var(--ink-muted);
-  font-weight: 600;
+.star-meter-track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 96px;
+  height: 7px;
+  margin-left: 4px;
+  margin-right: 6px;
+  border-radius: 999px;
+  background: rgba(255, 240, 206, 0.14);
+  border: 1px solid rgba(242, 177, 52, 0.28);
+  overflow: visible;
+}
+
+.star-meter-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #e4972a 0%, #ffd36e 55%, #43c287 100%);
+  box-shadow: 0 0 8px rgba(255, 211, 110, 0.55);
+  transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.star-meter-pip {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #2b180c;
+  border: 1.5px solid rgba(255, 240, 206, 0.32);
+  color: rgba(255, 240, 206, 0.34);
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  transition: background 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+.star-meter-pip.reached {
+  background: linear-gradient(180deg, #ffe07d 0%, #e59c1e 100%);
+  border-color: #fff8db;
+  color: #2b1708;
+  box-shadow: 0 0 8px rgba(255, 211, 110, 0.78);
+  transform: translate(-50%, -50%) scale(1.06);
 }
 
 .goal-popover {
@@ -368,19 +411,17 @@
   background: var(--wood-plank-deep);
 }
 
-/* One continuous seamless painted teak wood counter (zero joins, zero clipping) */
+/* One continuous seamless painted teak wood counter (edge-to-edge, zero seams) */
 .cart-counter-surface {
   flex: 0 0 auto;
-  height: clamp(316px, 60%, 490px);
+  height: clamp(320px, min(calc(100dvh - 248px), calc(100vw * 560 / 1440)), 760px);
   min-height: 0;
   width: 100%;
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  background:
-    radial-gradient(ellipse 68% 60% at 12% 0%, rgba(255, 206, 114, 0.16), transparent 65%),
-    linear-gradient(180deg, #b2773d 0%, #995f2b 26%, #7d471d 68%, #582e11 100%);
+  background: linear-gradient(180deg, #6e411e 0%, #522d12 52%, #3a1d0b 100%);
   box-shadow: inset 0 6px 14px rgba(24, 11, 4, 0.42);
   overflow: hidden;
 }
@@ -396,9 +437,32 @@
   container-type: size;
 }
 
-/* Exact 1440:560 aspect lock guaranteed to stay 100% inside both 1366x768 and 1280x720 */
+/* Blurred edge-to-edge continuation so ultra-wide/tall ratios never show flat brown sidebars */
+.continuous-counter-bg-bleed {
+  position: absolute;
+  inset: -12px;
+  width: calc(100% + 24px);
+  height: calc(100% + 24px);
+  object-fit: cover;
+  filter: blur(10px) brightness(0.76) saturate(0.95);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.continuous-counter-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background:
+    radial-gradient(ellipse 92% 96% at 50% 48%, transparent 62%, rgba(22, 10, 3, 0.42) 100%),
+    linear-gradient(90deg, rgba(22, 10, 3, 0.28) 0%, transparent 7%, transparent 93%, rgba(22, 10, 3, 0.28) 100%);
+}
+
+/* Exact 1440:560 aspect lock keeping every percentage hotspot 100% aligned */
 .continuous-counter-stage {
   position: relative;
+  z-index: 3;
   width: min(100cqw, calc(100cqh * 1440 / 560));
   height: min(100cqh, calc(100cqw * 560 / 1440));
   flex: 0 0 auto;
@@ -413,13 +477,106 @@
   object-fit: fill;
   display: block;
   pointer-events: none;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 1.4%, #000 98.6%, transparent 100%);
-  mask-image: linear-gradient(90deg, transparent 0%, #000 1.4%, #000 98.6%, transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 2%, #000 98%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 2%, #000 98%, transparent 100%);
+}
+
+/* Subtle atmospheric depth across the painted teak counter */
+.counter-atmosphere-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.counter-light-pool {
+  position: absolute;
+  top: -12%;
+  height: 112%;
+  border-radius: 50%;
+  mix-blend-mode: soft-light;
+  pointer-events: none;
+}
+
+.counter-light-pool.pool-left {
+  left: -4%;
+  width: 40%;
+  background: radial-gradient(ellipse 68% 60% at 46% 36%, rgba(255, 198, 108, 0.42), transparent 72%);
+}
+
+.counter-light-pool.pool-center {
+  left: 31%;
+  width: 38%;
+  background: radial-gradient(ellipse 72% 58% at 50% 34%, rgba(255, 224, 152, 0.34), transparent 70%);
+}
+
+.counter-light-pool.pool-right {
+  right: -4%;
+  width: 38%;
+  background: radial-gradient(ellipse 66% 58% at 54% 38%, rgba(255, 212, 132, 0.38), transparent 72%);
+}
+
+.ambient-heat-shimmer {
+  position: absolute;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.ambient-heat-shimmer span {
+  position: absolute;
+  bottom: 24%;
+  left: 22%;
+  width: 24%;
+  height: 60%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 60%, rgba(255, 240, 210, 0.16) 0%, transparent 72%);
+  animation: heatShimmerWave 3.6s ease-in-out infinite;
+}
+
+.ambient-heat-shimmer span:nth-child(2) {
+  left: 42%;
+  animation-delay: 1.2s;
+}
+
+.ambient-heat-shimmer span:nth-child(3) {
+  left: 60%;
+  animation-delay: 2.3s;
+}
+
+.ambient-steam-wisp {
+  position: absolute;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.ambient-steam-wisp span {
+  position: absolute;
+  top: -8%;
+  left: 38%;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 248, 232, 0.3) 0%, transparent 72%);
+  animation: steamFloat 3.4s ease-out infinite;
+}
+
+.ambient-steam-wisp span:nth-child(2) {
+  left: 54%;
+  animation-delay: 1.7s;
+}
+
+.ambient-steam-wisp.gentle span {
+  width: 14px;
+  height: 14px;
+  background: radial-gradient(circle, rgba(255, 244, 214, 0.24) 0%, transparent 72%);
+  animation-duration: 3.8s;
 }
 
 .station-overlay-layer {
   position: absolute;
   inset: 0;
+  z-index: 3;
   pointer-events: none;
   transition: opacity 280ms ease, filter 280ms ease;
 }
@@ -619,6 +776,10 @@
     will-change: transform;
   }
 
+  .continuous-counter-bg-bleed {
+    display: none;
+  }
+
   .continuous-counter-bg {
     -webkit-mask-image: none;
     mask-image: none;
@@ -708,8 +869,8 @@
     box-shadow: 0 0 8px var(--ember);
   }
 
-  .hud-goal-wide-targets {
-    display: none;
+  .star-meter-track {
+    width: 66px;
   }
 
   .kitchen-toast {
@@ -742,9 +903,18 @@
   }
 
   .hud-goal-meter {
-    padding: 0 6px;
-    gap: 4px;
+    padding: 0 7px;
+    gap: 5px;
     font-size: 11.5px;
+  }
+
+  .star-meter-track {
+    width: 52px;
+  }
+
+  .star-meter-pip {
+    width: 13px;
+    height: 13px;
   }
 
   .hud-coins {
@@ -789,8 +959,8 @@
     display: inline-flex;
   }
 
-  .hud-goal-wide-targets {
-    display: inline;
+  .star-meter-track {
+    width: 82px;
   }
 
   .hud-icon-btn {
@@ -847,6 +1017,10 @@
     height: 100%;
     transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
     will-change: transform;
+  }
+
+  .continuous-counter-bg-bleed {
+    display: none;
   }
 
   .continuous-counter-bg {
@@ -960,7 +1134,6 @@
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 760px) {
   .brand-name,
   .hud-divider,
-  .hud-goal-wide-targets,
   .hud-served-word {
     display: none;
   }
@@ -977,6 +1150,10 @@
   .hud-goal-meter {
     padding: 0 7px;
     font-size: 12px;
+  }
+
+  .star-meter-track {
+    width: 58px;
   }
 
   .hud-coins {

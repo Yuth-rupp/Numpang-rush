@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { HandPlatter } from 'lucide-react';
+import { HandPlatter, Star } from 'lucide-react';
 import { DRINKS_HOTSPOTS } from '../data/counterHotspots';
 import {
   MILK_TARGET_LIGHT,
@@ -17,6 +17,7 @@ import { APPLIANCE_COLD_WARMTH } from '../hooks/useDrinks';
 import type {
   ActiveCustomer,
   BrewerState,
+  DishId,
   DragPayload,
   DrinkGlassState,
   LanguageCode,
@@ -50,7 +51,8 @@ interface DrinkSteamerStationProps {
   onQuickServeDrink: () => void;
   onStartSteam: () => void;
   onScoopRice: () => void;
-  onRingBell: () => void;
+  dailySpecial: DishId;
+  onShowSpecialInfo: () => void;
   onShowToast: (msg: string, ms?: number) => void;
   onStartDrag: (payload: DragPayload, e: React.PointerEvent) => void;
 }
@@ -81,7 +83,8 @@ export function DrinkSteamerStation({
   onQuickServeDrink,
   onStartSteam,
   onScoopRice,
-  onRingBell,
+  dailySpecial: _dailySpecial,
+  onShowSpecialInfo,
   onShowToast,
   onStartDrag,
 }: DrinkSteamerStationProps): React.ReactElement {
@@ -189,6 +192,10 @@ export function DrinkSteamerStation({
           data-debug-label="brass-kettle"
           className={`hotspot-obj ${brewer.status === 'brewing' ? 'rim-warm' : ''} ${
             brassLevel >= 1 ? 'kettle-upgraded' : ''
+          } ${
+            brewer.status === 'brewing' || brewer.shotsRemaining > 0 || kettleConfirmArmed
+              ? 'is-live-status'
+              : ''
           } ${kettleConfirmArmed ? 'confirm-armed' : ''} ${
             guideTargetId === 'obj-kettle' ? 'rim-guide' : ''
           }`}
@@ -285,6 +292,10 @@ export function DrinkSteamerStation({
             steamer.status === 'steaming' || (steamer.portionsRemaining > 0 && !steamerIsCold)
               ? 'rim-warm'
               : ''
+          } ${
+            steamer.status === 'steaming' || steamer.portionsRemaining > 0 || steamerConfirmArmed
+              ? 'is-live-status'
+              : ''
           } ${steamerConfirmArmed ? 'confirm-armed' : ''} ${
             guideTargetId === 'obj-steamer' || guideTargetId === 'obj-steamer-scoop'
               ? 'rim-guide'
@@ -345,17 +356,20 @@ export function DrinkSteamerStation({
             ))}
         </button>
 
-        {/* 3. Polished Brass Service Bell on the Counter */}
+        {/* 3. Daily Special Quick-Info Marker (replaces duplicate service bell) */}
         <button
           type="button"
-          data-debug-label="service-bell"
-          className="hotspot-obj"
+          data-debug-label="daily-special"
+          className="hotspot-obj daily-special-prop-btn is-live-status"
           style={DRINKS_HOTSPOTS.serviceBell}
-          onClick={onRingBell}
-          title="Ring brass service bell to serve ready order (Space)"
-          aria-label="Ring brass service bell"
+          onClick={onShowSpecialInfo}
+          title={ui.dailySpecialLabel}
+          aria-label={ui.dailySpecialLabel}
         >
-          <span className="hotspot-whisper">{ui.bellLabel}</span>
+          <span className="daily-special-prop-badge" aria-hidden="true">
+            <Star size={14} fill="currentColor" />
+          </span>
+          <span className="hotspot-whisper">{ui.dailySpecialBtnLabel}</span>
         </button>
 
         {/* 4. Stacked Faceted Clear Glasses */}
@@ -442,9 +456,12 @@ export function DrinkSteamerStation({
               />
 
               {showPerfectStamp && (
-                <span className="perfect-pour-pop" role="status">
-                  Perfect!
-                </span>
+                <>
+                  <span className="golden-ripple-ring" aria-hidden="true" />
+                  <span className="perfect-pour-pop" role="status">
+                    Perfect!
+                  </span>
+                </>
               )}
 
               {confirmDrinkServe && !isComplete && missingItems.length > 0 && (
@@ -499,7 +516,9 @@ export function DrinkSteamerStation({
           type="button"
           id="obj-lime-basket"
           data-debug-label="lime-basket"
-          className={`hotspot-obj ${guideTargetId === 'obj-lime-basket' ? 'rim-guide' : ''}`}
+          className={`hotspot-obj ${glass.limeSqueezes > 0 ? 'is-live-status' : ''} ${
+            guideTargetId === 'obj-lime-basket' ? 'rim-guide' : ''
+          }`}
           style={DRINKS_HOTSPOTS.limeBasket}
           onClick={onSqueezeLime}
           title="Squeeze fresh Kampot lime wedge into glass"
@@ -515,7 +534,9 @@ export function DrinkSteamerStation({
           type="button"
           id="obj-stir-spoon"
           data-debug-label="bar-spoon"
-          className={`hotspot-obj ${guideTargetId === 'obj-stir-spoon' ? 'rim-guide' : ''}`}
+          className={`hotspot-obj ${glass.stirPct >= 85 ? 'is-live-status' : ''} ${
+            guideTargetId === 'obj-stir-spoon' ? 'rim-guide' : ''
+          }`}
           style={DRINKS_HOTSPOTS.barSpoon}
           onClick={() => onStirCoffee(50)}
           title="Swirl drink with the silver bar spoon"

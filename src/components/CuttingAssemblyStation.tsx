@@ -15,6 +15,7 @@ import type {
   ChoppingTask,
   DragPayload,
   FoodBoardState,
+  GameMode,
   GravyPotState,
   LanguageCode,
   PrepBinState,
@@ -28,6 +29,7 @@ import { PaintedLiveBoardDish } from './PaintedFoodArt';
 
 interface CuttingAssemblyStationProps {
   day: number;
+  mode: GameMode;
   language: LanguageCode;
   upgrades: Record<string, number>;
   customers: ActiveCustomer[];
@@ -71,6 +73,7 @@ const PAN_RECTS: Record<PrepIngredientId, { left: string; top: string; width: st
 
 export function CuttingAssemblyStation({
   day,
+  mode,
   language,
   upgrades,
   customers,
@@ -172,7 +175,9 @@ export function CuttingAssemblyStation({
 
   return (
     <section
-      className={`plate-station board-plate-station ${debugHotspots ? 'debug-hotspots' : ''}`}
+      className={`plate-station board-plate-station ${
+        mode === 'cozy' ? 'is-cozy-mode' : ''
+      } ${debugHotspots ? 'debug-hotspots' : ''}`}
       aria-label="Cutting board and ingredient pans"
       onContextMenu={(e) => e.preventDefault()}
     >
@@ -223,6 +228,15 @@ export function CuttingAssemblyStation({
                 {!meta.unlimited && !locked && (
                   <span className={`pan-stock-num ${isEmpty ? 'ready-auto' : ''}`}>
                     {isEmpty ? '∞' : bin.portions}
+                  </span>
+                )}
+
+                {!meta.unlimited && !locked && (bin.freshCutLeft || 0) > 0 && (
+                  <span
+                    className="pan-fresh-badge"
+                    title={`Fresh-Cut bonus: +2¢ for next ${bin.freshCutLeft} portions`}
+                  >
+                    ✦{bin.freshCutLeft}
                   </span>
                 )}
               </button>
@@ -305,6 +319,10 @@ export function CuttingAssemblyStation({
                   board.isWrapped &&
                   board.wrappedAt &&
                   performance.now() - board.wrappedAt < 520;
+                const showPopAnim =
+                  !showWrapAnim &&
+                  board.lastActionAt > 0 &&
+                  performance.now() - board.lastActionAt < 280;
 
                 return (
                   <div
@@ -414,7 +432,7 @@ export function CuttingAssemblyStation({
                         <div
                           id={`obj-board-split-${idx}`}
                           className={`board-food-target ${splitGuided ? 'rim-guide' : ''} ${
-                            showWrapAnim ? 'wrap-pop-anim' : ''
+                            showWrapAnim ? 'wrap-pop-anim' : showPopAnim ? 'board-pop-anim' : ''
                           }`}
                           onClick={(e) => {
                             e.stopPropagation();
@@ -610,6 +628,10 @@ export function CuttingAssemblyStation({
             className={`hotspot-obj nbc-prop-obj nbc-gravy-pot ${
               gravyPot.status === 'simmering' || (canNbcPrep && gravyPot.ladlesRemaining > 0)
                 ? 'rim-warm'
+                : ''
+            } ${
+              gravyPot.status === 'simmering' || gravyPot.ladlesRemaining > 0 || gravyConfirmArmed
+                ? 'is-live-status'
                 : ''
             } ${gravyConfirmArmed ? 'confirm-armed' : ''} ${
               gravyGuided ? 'rim-guide' : ''

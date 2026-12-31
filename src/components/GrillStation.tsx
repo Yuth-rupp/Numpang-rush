@@ -194,6 +194,7 @@ export function GrillStation({
           {badgeLabel}
         </span>
 
+        {isGolden && <span className="golden-ripple-ring" aria-hidden="true" />}
         {item.glazed && <span className="glaze-dot" title="Honey glazed" aria-hidden="true" />}
       </div>
     );
@@ -278,7 +279,7 @@ export function GrillStation({
         <button
           type="button"
           data-debug-label="bamboo-fan"
-          className={`hotspot-obj ${isStoked ? 'rim-ember' : ''}`}
+          className={`hotspot-obj ${isStoked ? 'rim-ember is-live-status' : ''}`}
           style={GRILL_HOTSPOTS.bambooFan}
           onClick={onStokeCoals}
           title="Fan the mangrove coals for hotter embers"

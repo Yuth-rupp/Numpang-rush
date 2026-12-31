@@ -24,6 +24,7 @@ import streetGoldenHourImg from './assets/images/street_golden_hour.webp';
 import { ALL_CUSTOMER_PORTRAIT_URLS } from './data/customerPortraits';
 import { ALL_FOOD_ART_URLS } from './data/foodArtAssets';
 import {
+  DAILY_SPECIAL_BONUS,
   DISH_SPECS,
   PREP_INGREDIENTS,
   UPGRADES,
@@ -39,6 +40,7 @@ import {
   loadSave,
   persistSave,
 } from './data/culinaryCatalog';
+import { BOARD_HOTSPOTS, DRINKS_HOTSPOTS, GRILL_HOTSPOTS } from './data/counterHotspots';
 import { getUi, localizeGuideInstruction } from './data/i18n';
 import {
   evaluateSingleItemReadiness,
@@ -671,7 +673,8 @@ export default function App(): React.ReactElement {
           savedShift.comboBonusTotal || 0,
           savedShift.specialBonusTotal || 0,
           savedShift.deliveryBonusTotal || 0,
-          savedShift.festivalBonusTotal || 0
+          savedShift.festivalBonusTotal || 0,
+          savedShift.freshCutBonusTotal || 0
         );
         return;
       }
@@ -886,9 +889,20 @@ export default function App(): React.ReactElement {
         : lastInteractedStation
       : null;
 
+  const starMeterPct = Math.min(
+    100,
+    Math.max(0, Math.round((shiftProfit / Math.max(1, starTargets.threeStarCoins)) * 100))
+  );
+  const star2PipPct = Math.min(
+    92,
+    Math.max(28, Math.round((starTargets.twoStarCoins / Math.max(1, starTargets.threeStarCoins)) * 100))
+  );
+
   return (
     <div
-      className={`cart-shell ${save.language === 'km' ? 'khmer' : ''}`}
+      className={`cart-shell ${save.language === 'km' ? 'khmer' : ''} ${
+        isCozyTutorialActive ? 'has-tutorial-arrow' : ''
+      }`}
       onContextMenu={(e) => e.preventDefault()}
     >
       {/* Slim Top Bar: Day, Orders Goal, Live Star Targets, Coins, Sound, Pause */}
@@ -920,23 +934,37 @@ export default function App(): React.ReactElement {
               aria-label={ui.starGoalTooltip}
               title={ui.starGoalTooltip}
             >
-              <span className="hud-goal-stars" aria-hidden="true">
-                {[1, 2, 3].map((n) => (
-                  <Star
-                    key={n}
-                    size={12}
-                    className={n <= liveStars ? 'lit' : 'dim'}
-                    fill={n <= liveStars ? '#F2B134' : 'none'}
-                  />
-                ))}
-              </span>
               <span className="hud-goal-coins">
                 {shiftProfit >= starTargets.threeStarCoins
                   ? `${shiftProfit}¢`
                   : `${shiftProfit}/${nextStarGoalCoins}¢`}
               </span>
-              <span className="hud-goal-wide-targets">
-                · 2★ {starTargets.twoStarCoins}¢ · 3★ {starTargets.threeStarCoins}¢
+              <span className="star-meter-track" aria-hidden="true">
+                <span className="star-meter-fill" style={{ width: `${starMeterPct}%` }} />
+                <span
+                  className={`star-meter-pip ${
+                    customers.servedToday >= targetOrders || liveStars >= 1 ? 'reached' : ''
+                  }`}
+                  style={{ left: '12%' }}
+                >
+                  <Star size={10} fill="currentColor" />
+                </span>
+                <span
+                  className={`star-meter-pip ${
+                    shiftProfit >= starTargets.twoStarCoins ? 'reached' : ''
+                  }`}
+                  style={{ left: `${star2PipPct}%` }}
+                >
+                  <Star size={10} fill="currentColor" />
+                </span>
+                <span
+                  className={`star-meter-pip ${
+                    shiftProfit >= starTargets.threeStarCoins ? 'reached' : ''
+                  }`}
+                  style={{ left: '100%' }}
+                >
+                  <Star size={10} fill="currentColor" />
+                </span>
               </span>
             </button>
 
@@ -1072,6 +1100,14 @@ export default function App(): React.ReactElement {
         {/* One Continuous Painted Teak Street-Cart Counter (Zero Joins, Zero Lanterns) */}
         <div className={`cart-counter-surface mobile-active-${mobileTab}`}>
           <div className="continuous-counter-viewport">
+            <img
+              src={counterContinuousImg}
+              alt=""
+              className="continuous-counter-bg-bleed"
+              aria-hidden="true"
+              draggable={false}
+            />
+            <div className="continuous-counter-vignette" aria-hidden="true" />
             <div
               className={`continuous-counter-stage ${debugHotspots ? 'debug-hotspots' : ''}`}
             >
@@ -1081,6 +1117,34 @@ export default function App(): React.ReactElement {
                 className="continuous-counter-bg"
                 draggable={false}
               />
+
+              {/* Subtle atmospheric depth: lantern light pools, brazier heat shimmer & idle steam */}
+              <div className="counter-atmosphere-layer" aria-hidden="true">
+                <div className="counter-light-pool pool-left" />
+                <div className="counter-light-pool pool-center" />
+                <div className="counter-light-pool pool-right" />
+                <div className="ambient-heat-shimmer" style={GRILL_HOTSPOTS.brazierGrate}>
+                  <span />
+                  <span />
+                  <span />
+                </div>
+                <div className="ambient-steam-wisp" style={DRINKS_HOTSPOTS.kettle}>
+                  <span />
+                  <span />
+                </div>
+                {save.day >= 2 && (
+                  <div className="ambient-steam-wisp gentle" style={DRINKS_HOTSPOTS.steamer}>
+                    <span />
+                    <span />
+                  </div>
+                )}
+                {save.day >= 2 && (
+                  <div className="ambient-steam-wisp gentle" style={BOARD_HOTSPOTS.gravyPot}>
+                    <span />
+                    <span />
+                  </div>
+                )}
+              </div>
 
               {activeStation && (
                 <div
@@ -1132,6 +1196,7 @@ export default function App(): React.ReactElement {
               >
                 <CuttingAssemblyStation
                   day={save.day}
+                  mode={save.mode}
                   language={save.language}
                   upgrades={save.upgrades}
                   customers={customers.customers}
@@ -1202,7 +1267,16 @@ export default function App(): React.ReactElement {
                   onQuickServeDrink={customers.handleQuickServeDrink}
                   onStartSteam={drinks.handleStartSteam}
                   onScoopRice={drinks.handleScoopRice}
-                  onRingBell={customers.handleRingBell}
+                  dailySpecial={dailySpecial}
+                  onShowSpecialInfo={() =>
+                    showToast(
+                      ui.dailySpecialInfoToast(
+                        DISH_SPECS[dailySpecial].shortName,
+                        DAILY_SPECIAL_BONUS
+                      ),
+                      2400
+                    )
+                  }
                   onShowToast={showToast}
                   onStartDrag={handleStartDrag}
                 />
@@ -1273,7 +1347,7 @@ export default function App(): React.ReactElement {
         </div>
       )}
 
-      {/* Compact floating +coins payout near the served customer (< 1s, never blocks taps) */}
+      {/* Compact floating +coins payout & celebratory badge near the served customer (< 1s, never blocks taps) */}
       {customers.serveCoinFloats.length > 0 && (
         <div className="serve-coin-float-layer" aria-hidden="true">
           {customers.serveCoinFloats.map((f) => (
@@ -1282,7 +1356,12 @@ export default function App(): React.ReactElement {
               className="serve-coin-float"
               style={{ left: `${f.x}px`, top: `${f.y}px` }}
             >
-              +{f.amount}¢
+              {f.badge && (
+                <span className={`serve-coin-badge tone-${f.badgeTone || 'gold'}`}>
+                  {f.badge}
+                </span>
+              )}
+              <span className="serve-coin-amt">+{f.amount}¢</span>
             </div>
           ))}
         </div>

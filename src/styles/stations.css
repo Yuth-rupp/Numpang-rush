@@ -70,47 +70,67 @@
 }
 
 .hotspot-obj.quiet-idle .hotspot-whisper {
-  opacity: 0.52;
+  opacity: 0;
 }
 
-.hotspot-obj.quiet-idle:hover .hotspot-whisper {
-  opacity: 0.96;
+.hotspot-obj.quiet-idle:hover .hotspot-whisper,
+.hotspot-obj.quiet-idle:focus-visible .hotspot-whisper {
+  opacity: 1;
 }
 
 .hotspot-obj.hotspot-bin:disabled {
   opacity: 0.28;
 }
 
-/* Subtle warm-ink object label resting unobtrusively at the foot of each prop */
+/* Context-aware warm-espresso glass pills: clean table by default, shown on hover/focus/guide/live status */
 .hotspot-whisper {
   position: relative;
   z-index: 3;
-  padding: 1px 7px;
-  border-radius: 5px;
-  background: rgba(34, 17, 7, 0.72);
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(28, 16, 8, 0.78);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  border: 1px solid rgba(255, 216, 122, 0.35);
   color: var(--cream);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.015em;
   line-height: 1.25;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.72);
+  box-shadow: 0 2px 8px rgba(14, 7, 2, 0.42);
   white-space: nowrap;
   pointer-events: none;
-  opacity: 0.84;
-  transition: opacity 140ms ease, background 140ms ease;
+  opacity: 0;
+  transform: translate3d(0, 3px, 0);
+  transition: opacity 160ms ease, transform 160ms ease, background 160ms ease, border-color 160ms ease;
 }
 
 .hotspot-obj:hover:not(:disabled) .hotspot-whisper,
+.hotspot-obj:focus-visible .hotspot-whisper,
+.board-starter-obj:hover .hotspot-whisper,
+.board-starter-obj:focus-visible .hotspot-whisper,
+.board-starter-obj.rim-guide .hotspot-whisper,
+.pour-vessel-obj:hover .hotspot-whisper,
+.pour-vessel-obj:focus-visible .hotspot-whisper,
+.pour-vessel-obj.rim-guide .hotspot-whisper,
 .hotspot-obj.rim-guide .hotspot-whisper,
-.hotspot-obj.rim-warm .hotspot-whisper {
+.hotspot-obj.is-live-status .hotspot-whisper,
+.hotspot-obj.confirm-armed .hotspot-whisper {
   opacity: 1;
-  background: rgba(34, 17, 7, 0.88);
+  transform: translate3d(0, 0, 0);
+}
+
+.hotspot-obj.rim-guide .hotspot-whisper {
+  background: rgba(46, 24, 9, 0.9);
+  border-color: rgba(255, 224, 125, 0.85);
+  color: #fff6d6;
 }
 
 .hotspot-whisper.cold-cue {
-  background: rgba(38, 52, 74, 0.86);
+  background: rgba(30, 46, 68, 0.86);
   color: #dbeafe;
-  border: 1px solid rgba(147, 197, 253, 0.48);
+  border: 1px solid rgba(147, 197, 253, 0.56);
 }
 
 .hotspot-obj.confirm-armed {
@@ -595,6 +615,26 @@
   color: #ffffff;
 }
 
+/* Fresh-Cut +2¢ bonus badge shown when player chops fresh produce */
+.pan-fresh-badge {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  z-index: 5;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(46, 158, 107, 0.94) 0%, rgba(20, 102, 66, 0.96) 100%);
+  border: 1px solid #a7f3d0;
+  color: #ecfdf5;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+  box-shadow: 0 1px 6px rgba(46, 158, 107, 0.6);
+  pointer-events: none;
+}
+
 /* Genuine 44x44px chop button anchored along top-left lip so food inside pan stays visible */
 .pan-chop-btn {
   position: absolute;
@@ -611,6 +651,21 @@
   align-items: center;
   justify-content: center;
   padding: 0;
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+/* Keep Cozy Mode super clean: reveal chop knife icon only on hover/focus */
+.is-cozy-mode .pan-chop-btn {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.9);
+}
+
+.is-cozy-mode .pan-hotspot-wrap:hover .pan-chop-btn,
+.is-cozy-mode .pan-hotspot-wrap:focus-within .pan-chop-btn {
+  opacity: 1;
+  pointer-events: auto;
+  transform: scale(1);
 }
 
 .pan-chop-badge {
@@ -863,6 +918,51 @@
 
 .board-food-target.wrap-pop-anim {
   animation: wrapPop 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.board-food-target.board-pop-anim {
+  animation: boardPop 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Warm golden ripple ring on perfect pours and golden grill sears */
+.golden-ripple-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 82%;
+  height: 82%;
+  border-radius: 50%;
+  border: 2.5px solid rgba(255, 224, 125, 0.88);
+  box-shadow: 0 0 14px rgba(242, 177, 52, 0.65);
+  pointer-events: none;
+  z-index: 6;
+  animation: goldenRipple 0.95s ease-out infinite;
+}
+
+/* Daily Special quick-info marker replacing the duplicate service bell */
+.daily-special-prop-btn {
+  justify-content: center;
+  gap: 2px;
+}
+
+.daily-special-prop-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, rgba(255, 224, 125, 0.94) 0%, rgba(217, 138, 22, 0.96) 100%);
+  border: 1.5px solid #fff8db;
+  color: #3a1f08;
+  display: grid;
+  place-items: center;
+  box-shadow:
+    0 2px 8px rgba(18, 9, 3, 0.5),
+    0 0 12px rgba(242, 177, 52, 0.55);
+  transition: transform 140ms ease, filter 140ms ease;
+}
+
+.daily-special-prop-btn:hover .daily-special-prop-badge {
+  transform: scale(1.1);
+  filter: brightness(1.08);
 }
 
 .board-slice-cue {

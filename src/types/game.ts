@@ -54,6 +54,7 @@ export interface PrepBinState {
   id: PrepIngredientId;
   portions: number;
   maxPortions: number;
+  freshCutLeft?: number;
 }
 
 export interface ChoppingTask {
@@ -89,6 +90,7 @@ export interface FoodBoardState {
   gravyLadles: number;
   gravyWarmth: number;
   counts: Partial<Record<PrepIngredientId, number>>;
+  freshCutCount?: number;
   coconutDrizzled: boolean;
   sauceDrizzled: boolean;
   isWrapped: boolean;
@@ -211,6 +213,8 @@ export interface ActiveCustomer {
   pendingReactionPositive?: boolean;
   pendingGrade?: CraftGrade;
   pendingStreak?: number;
+  pendingFloatBadge?: string;
+  pendingFloatTone?: 'gold' | 'combo';
   greetUntil: number;
   visits: number;
   lastGrade?: CraftEvaluation;
@@ -244,6 +248,7 @@ export interface CraftEvaluation {
   specialBonus?: number;
   deliveryBonus?: number;
   festivalBonus?: number;
+  freshCutBonus?: number;
   friendshipLevel?: number;
   friendshipTip?: number;
   totalCoins: number;
@@ -272,6 +277,7 @@ export interface ActiveShiftSave {
   deliveryBonusTotal?: number;
   rushTipsTotal?: number;
   festivalBonusTotal?: number;
+  freshCutBonusTotal?: number;
   helperRestocks?: number;
 }
 
@@ -313,6 +319,7 @@ export interface DayShiftStats {
   specialBonus: number;
   deliveryBonus: number;
   festivalBonus?: number;
+  freshCutBonus?: number;
   dailyReward?: number;
   isFestivalDay?: boolean;
   wasteCost: number;
@@ -408,4 +415,6 @@ export interface ServeCoinFloat {
   amount: number;
   x: number;
   y: number;
+  badge?: string;
+  badgeTone?: 'gold' | 'combo';
 }

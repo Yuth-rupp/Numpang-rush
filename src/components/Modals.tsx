@@ -748,6 +748,12 @@ export function Modals({
                     <span>+{shiftStats.deliveryBonus}¢</span>
                   </div>
                 )}
+                {(shiftStats.freshCutBonus || 0) > 0 && (
+                  <div className="r-line bonus">
+                    <span>{ui.freshCutBonusRow}</span>
+                    <span>+{shiftStats.freshCutBonus}¢</span>
+                  </div>
+                )}
                 {(shiftStats.festivalBonus || 0) > 0 && (
                   <div className="r-line bonus festival">
                     <span>{ui.festivalBonusRow}</span>
