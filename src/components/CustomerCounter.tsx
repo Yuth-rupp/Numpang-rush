@@ -33,6 +33,7 @@ import {
 } from '../engine/craftEvaluator';
 import type {
   ActiveCustomer,
+  CounterCoinPile,
   CustomerMood,
   DishId,
   DragPayload,
@@ -136,6 +137,8 @@ interface CustomerCounterProps {
   onShowToast: (msg: string, ms?: number) => void;
   showTutorialSkip?: boolean;
   onSkipTutorial?: () => void;
+  counterCoins?: CounterCoinPile[];
+  onCollectCounterCoin?: (pileId: number, x?: number, y?: number) => void;
 }
 
 const QUEUE_SLOTS = [
@@ -194,6 +197,46 @@ function TakeoutFoodBagSvg(): React.ReactElement {
   );
 }
 
+function CounterCoinStackSvg(): React.ReactElement {
+  return (
+    <svg className="counter-coin-svg" viewBox="0 0 54 40" width="44" height="33" aria-hidden="true">
+      <defs>
+        <linearGradient id="cgGoldTop" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#fff7b8" />
+          <stop offset="45%" stopColor="#ffd447" />
+          <stop offset="100%" stopColor="#e58e12" />
+        </linearGradient>
+        <linearGradient id="cgGoldRim" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#f59e0b" />
+          <stop offset="100%" stopColor="#92400e" />
+        </linearGradient>
+      </defs>
+      {/* Contact shadow */}
+      <ellipse cx="27" cy="35.5" rx="22" ry="4.5" fill="rgba(54, 24, 6, 0.36)" />
+      {/* Back stack */}
+      <g transform="translate(8, 0)">
+        <ellipse cx="24" cy="30" rx="11" ry="4.8" fill="url(#cgGoldRim)" stroke="#78350f" strokeWidth="1.1" />
+        <ellipse cx="24" cy="27.5" rx="11" ry="4.8" fill="url(#cgGoldTop)" stroke="#92400e" strokeWidth="1.1" />
+        <ellipse cx="24" cy="23.5" rx="11" ry="4.8" fill="url(#cgGoldRim)" stroke="#78350f" strokeWidth="1.1" />
+        <ellipse cx="24" cy="21" rx="11" ry="4.8" fill="url(#cgGoldTop)" stroke="#92400e" strokeWidth="1.1" />
+        <ellipse cx="24" cy="17" rx="11" ry="4.8" fill="url(#cgGoldRim)" stroke="#78350f" strokeWidth="1.1" />
+        <ellipse cx="24" cy="14.5" rx="11" ry="4.8" fill="url(#cgGoldTop)" stroke="#92400e" strokeWidth="1.1" />
+        <ellipse cx="22" cy="13.5" rx="5.5" ry="1.8" fill="#fffbeb" opacity="0.72" />
+      </g>
+      {/* Front stack */}
+      <g transform="translate(-5, 3)">
+        <ellipse cx="22" cy="29" rx="11.5" ry="5" fill="url(#cgGoldRim)" stroke="#78350f" strokeWidth="1.1" />
+        <ellipse cx="22" cy="26.5" rx="11.5" ry="5" fill="url(#cgGoldTop)" stroke="#92400e" strokeWidth="1.1" />
+        <ellipse cx="22" cy="22.5" rx="11.5" ry="5" fill="url(#cgGoldRim)" stroke="#78350f" strokeWidth="1.1" />
+        <ellipse cx="22" cy="20" rx="11.5" ry="5" fill="url(#cgGoldTop)" stroke="#92400e" strokeWidth="1.1" />
+        <ellipse cx="20" cy="19" rx="6" ry="2" fill="#fffbeb" opacity="0.78" />
+      </g>
+      {/* Star glint */}
+      <path d="M44 7 L45.5 11 L49.5 12.5 L45.5 14 L44 18 L42.5 14 L38.5 12.5 L42.5 11 Z" fill="#fffbeb" />
+    </svg>
+  );
+}
+
 function ModifierIcon({ mod }: { mod: OrderModifier }): React.ReactElement {
   switch (mod) {
     case 'no_chili':
@@ -247,6 +290,8 @@ export function CustomerCounter({
   onShowToast,
   showTutorialSkip = false,
   onSkipTutorial,
+  counterCoins = [],
+  onCollectCounterCoin,
 }: CustomerCounterProps): React.ReactElement {
   const ui = getUi(language);
   const [expandedUid, setExpandedUid] = useState<number | null>(null);
@@ -715,9 +760,47 @@ export function CustomerCounter({
       <div className={`customer-seats seats-count-${activeSeatCount} ${hasSeat4 ? 'has-seat-4' : ''}`}>
         {seats.map((seatIdx) => {
           const cust = customers.find((c) => c.seatIndex === seatIdx);
+          const seatCoins = counterCoins.filter((pile) => pile.seatIndex === seatIdx);
+
+          const renderSeatCoins = () => {
+            if (seatCoins.length === 0) return null;
+            return (
+              <div className="seat-coin-dock">
+                {seatCoins.map((pile) => (
+                  <button
+                    key={pile.id}
+                    type="button"
+                    data-coin-pile={pile.id}
+                    className="counter-coin-pile"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      onCollectCounterCoin?.(
+                        pile.id,
+                        rect.left + rect.width * 0.5,
+                        rect.top + rect.height * 0.4
+                      );
+                    }}
+                    aria-label={`Collect ${pile.amount} coins`}
+                    title={`Tap to collect +${pile.amount}¢`}
+                  >
+                    <CounterCoinStackSvg />
+                    <span className="counter-coin-amt">+{pile.amount}¢</span>
+                  </button>
+                ))}
+              </div>
+            );
+          };
 
           if (!cust) {
-            return <div key={seatIdx} className="seat-column empty" />;
+            return (
+              <div
+                key={seatIdx}
+                className={`seat-column empty ${seatCoins.length > 0 ? 'has-coins' : ''}`}
+              >
+                {renderSeatCoins()}
+              </div>
+            );
           }
 
           const char = REGULARS.find((r) => r.id === cust.charId) || REGULARS[0];
@@ -907,7 +990,7 @@ export function CustomerCounter({
                             </svg>
                           )}
                           <div className="dish-ring-art">
-                            <PaintedDishPreview dishId={displayItem.dishId} size={40} />
+                            <PaintedDishPreview dishId={displayItem.dishId} size={52} />
                           </div>
                         </div>
 
@@ -927,7 +1010,7 @@ export function CustomerCounter({
                       <div className="bubble-top">
                         <div className={`dish-ring-wrap ${mode === 'cozy' ? 'is-cozy-calm' : ''}`}>
                           <div className="dish-ring-art">
-                            <PaintedDishPreview dishId={displayItem.dishId} size={40} />
+                            <PaintedDishPreview dishId={displayItem.dishId} size={52} />
                           </div>
                         </div>
                         <div className="bubble-heading">
@@ -1197,6 +1280,7 @@ export function CustomerCounter({
                   </div>
                 )}
               </div>
+              {renderSeatCoins()}
             </div>
           );
         })}

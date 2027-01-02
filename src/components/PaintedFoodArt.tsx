@@ -216,32 +216,39 @@ export function PaintedLiveBoardDish({
       );
     }
 
-    // Sliced open baguette with progressive painted fillings
+    // Sliced open baguette with progressive chunky layers
     const pickles = board.counts.pickles || 0;
     const herbs = board.counts.herbs || 0;
     const chili = board.counts.chili || 0;
+    const hasVeggies = pickles > 0 || herbs > 0;
+    const isFullyLoaded = board.porkSlices.length > 0 && hasVeggies;
     const pateOpacity = Math.min(1, board.pateSpread / 100);
 
     return (
-      <div className="painted-board-dish kind-open-numpang">
+      <div className={`painted-board-dish kind-open-numpang ${isFullyLoaded ? 'is-loaded' : ''}`}>
         <img
-          src={FOOD_ART.numpangOpen}
+          src={isFullyLoaded ? FOOD_ART.numpangOpen : FOOD_ART.baguetteWhole}
           alt="Sliced Num Pang"
           className="board-dish-img"
           draggable={false}
         />
 
+        {/* Visible warm split-bread pocket before full stuffing */}
+        {!isFullyLoaded && (
+          <div className="dish-split-cleft" aria-hidden="true" />
+        )}
+
         {/* Pork liver pâté brushstroke spread inside the split baguette */}
-        {board.pateSpread > 0 && (
+        {!isFullyLoaded && board.pateSpread > 0 && (
           <div
             className="dish-pate-smear"
-            style={{ opacity: 0.42 + pateOpacity * 0.56 }}
+            style={{ opacity: 0.48 + pateOpacity * 0.52 }}
             aria-hidden="true"
           />
         )}
 
         {/* Grilled lemongrass pork slices layered inside */}
-        {board.porkSlices.length >= 1 && (
+        {!isFullyLoaded && board.porkSlices.length >= 1 && (
           <img
             src={
               board.porkSlices[0].appearance === 'under'
@@ -253,7 +260,7 @@ export function PaintedLiveBoardDish({
             draggable={false}
           />
         )}
-        {board.porkSlices.length >= 2 && (
+        {!isFullyLoaded && board.porkSlices.length >= 2 && (
           <img
             src={
               board.porkSlices[1].appearance === 'under'
@@ -313,57 +320,57 @@ export function PaintedLiveBoardDish({
 
             {herbs > 0 && (
               <g>
-                {/* Layered crisp cucumber coins with dark rind, pale flesh & seed center */}
+                {/* Layered crisp cucumber coins aligned horizontally along the baguette */}
                 {[
-                  { cx: 78, cy: 96, r: -14 },
-                  { cx: 128, cy: 86, r: -16 },
-                  { cx: 168, cy: 73, r: -14 },
+                  { cx: 70, cy: 78, r: -6 },
+                  { cx: 120, cy: 76, r: -4 },
+                  { cx: 170, cy: 78, r: -6 },
                 ].map((c, i) => (
                   <g key={i} transform={`translate(${c.cx} ${c.cy}) rotate(${c.r})`}>
-                    <ellipse cx="1" cy="2.2" rx="15.5" ry="7.6" fill="rgba(20,9,3,0.34)" />
-                    <ellipse cx="0" cy="0" rx="15" ry="7.2" fill="url(#npCuke)" stroke="#14532d" strokeWidth="1.9" />
-                    <ellipse cx="0" cy="-0.4" rx="8.5" ry="3.6" fill="#ecfccb" opacity="0.82" />
-                    <circle cx="-3.5" cy="-0.5" r="0.9" fill="#a3e635" />
-                    <circle cx="0" cy="0.4" r="0.9" fill="#a3e635" />
-                    <circle cx="3.8" cy="-0.4" r="0.9" fill="#a3e635" />
+                    <ellipse cx="1" cy="2.5" rx="17" ry="8.5" fill="rgba(20,9,3,0.34)" />
+                    <ellipse cx="0" cy="0" rx="16.5" ry="8" fill="url(#npCuke)" stroke="#14532d" strokeWidth="2" />
+                    <ellipse cx="0" cy="-0.4" rx="9.4" ry="4" fill="#ecfccb" opacity="0.84" />
+                    <circle cx="-3.8" cy="-0.5" r="1" fill="#a3e635" />
+                    <circle cx="0" cy="0.4" r="1" fill="#a3e635" />
+                    <circle cx="4" cy="-0.4" r="1" fill="#a3e635" />
                   </g>
                 ))}
                 {/* Veined fresh cilantro sprigs */}
                 <path
-                  d="M90 66 C95 51 113 51 115 62 C125 56 132 66 121 73 C109 76 94 74 90 66 Z"
+                  d="M84 68 C90 52 110 52 112 64 C122 57 130 68 118 75 C105 78 88 76 84 68 Z"
                   fill="url(#npHerb)"
                   stroke="#14532d"
-                  strokeWidth="1"
+                  strokeWidth="1.1"
                 />
-                <path d="M95 67 Q108 63 119 67" stroke="#bbf7d0" strokeWidth="0.9" fill="none" opacity="0.7" />
+                <path d="M90 69 Q104 64 116 69" stroke="#bbf7d0" strokeWidth="1" fill="none" opacity="0.72" />
                 <path
-                  d="M141 59 C148 46 164 46 165 57 C174 52 181 62 170 69 C158 72 144 67 141 59 Z"
+                  d="M138 66 C145 51 163 51 164 63 C174 58 182 68 170 75 C156 78 141 73 138 66 Z"
                   fill="url(#npHerb)"
                   stroke="#14532d"
-                  strokeWidth="1"
+                  strokeWidth="1.1"
                 />
-                <path d="M147 61 Q159 57 169 62" stroke="#bbf7d0" strokeWidth="0.9" fill="none" opacity="0.7" />
+                <path d="M144 67 Q157 63 168 68" stroke="#bbf7d0" strokeWidth="1" fill="none" opacity="0.72" />
               </g>
             )}
 
             {pickles > 0 && (
               <g>
-                {/* Glossy pickled carrot & papaya julienne ribbons with warm under-shadow */}
-                <path d="M55 84 Q92 68 134 78" stroke="rgba(34,14,4,0.34)" strokeWidth="6" strokeLinecap="round" fill="none" />
-                <path d="M55 82 Q92 66 134 76" stroke="url(#npCarrot)" strokeWidth="4.6" strokeLinecap="round" fill="none" />
-                <path d="M62 80 Q93 66 126 73" stroke="#ffedd5" strokeWidth="1.2" strokeLinecap="round" fill="none" opacity="0.75" />
+                {/* Glossy pickled carrot & papaya julienne ribbons along the horizontal pocket */}
+                <path d="M48 80 Q94 64 140 76" stroke="rgba(34,14,4,0.36)" strokeWidth="6.8" strokeLinecap="round" fill="none" />
+                <path d="M48 78 Q94 62 140 74" stroke="url(#npCarrot)" strokeWidth="5.2" strokeLinecap="round" fill="none" />
+                <path d="M56 76 Q94 63 132 72" stroke="#ffedd5" strokeWidth="1.3" strokeLinecap="round" fill="none" opacity="0.78" />
 
-                <path d="M72 91 Q114 75 162 81" stroke="rgba(34,14,4,0.3)" strokeWidth="5.2" strokeLinecap="round" fill="none" />
-                <path d="M72 89 Q114 73 162 79" stroke="url(#npDaikon)" strokeWidth="3.8" strokeLinecap="round" fill="none" />
+                <path d="M68 86 Q116 72 172 82" stroke="rgba(34,14,4,0.32)" strokeWidth="5.8" strokeLinecap="round" fill="none" />
+                <path d="M68 84 Q116 70 172 80" stroke="url(#npDaikon)" strokeWidth="4.4" strokeLinecap="round" fill="none" />
 
-                <path d="M95 69 Q138 56 179 66" stroke="rgba(34,14,4,0.3)" strokeWidth="5.6" strokeLinecap="round" fill="none" />
-                <path d="M95 67 Q138 54 179 64" stroke="url(#npCarrot)" strokeWidth="4.2" strokeLinecap="round" fill="none" />
-                <path d="M104 64 Q138 54 170 61" stroke="#ffedd5" strokeWidth="1.1" strokeLinecap="round" fill="none" opacity="0.7" />
+                <path d="M98 73 Q144 60 192 74" stroke="rgba(34,14,4,0.32)" strokeWidth="6.2" strokeLinecap="round" fill="none" />
+                <path d="M98 71 Q144 58 192 72" stroke="url(#npCarrot)" strokeWidth="4.8" strokeLinecap="round" fill="none" />
+                <path d="M106 68 Q144 58 182 69" stroke="#ffedd5" strokeWidth="1.2" strokeLinecap="round" fill="none" opacity="0.72" />
 
                 {pickles >= 2 && (
                   <>
-                    <path d="M62 72 Q108 58 150 66" stroke="url(#npDaikon)" strokeWidth="3.5" strokeLinecap="round" fill="none" />
-                    <path d="M112 88 Q154 74 190 76" stroke="url(#npCarrot)" strokeWidth="4.1" strokeLinecap="round" fill="none" />
+                    <path d="M58 72 Q108 58 158 68" stroke="url(#npDaikon)" strokeWidth="4" strokeLinecap="round" fill="none" />
+                    <path d="M108 86 Q152 72 194 78" stroke="url(#npCarrot)" strokeWidth="4.6" strokeLinecap="round" fill="none" />
                   </>
                 )}
               </g>
@@ -372,21 +379,21 @@ export function PaintedLiveBoardDish({
             {chili > 0 && (
               <g>
                 {[
-                  { cx: 98, cy: 76, r: 5 },
-                  { cx: 146, cy: 68, r: 5 },
-                  { cx: 122, cy: 84, r: 4.5 },
+                  { cx: 92, cy: 76, r: 5.5 },
+                  { cx: 148, cy: 74, r: 5.5 },
+                  { cx: 120, cy: 82, r: 5 },
                   ...(chili >= 2
                     ? [
-                        { cx: 76, cy: 86, r: 4.6 },
-                        { cx: 166, cy: 62, r: 4.6 },
+                        { cx: 68, cy: 80, r: 5 },
+                        { cx: 172, cy: 76, r: 5 },
                       ]
                     : []),
                 ].map((ch, i) => (
                   <g key={i}>
-                    <circle cx={ch.cx + 1} cy={ch.cy + 1.6} r={ch.r} fill="rgba(20,8,3,0.42)" />
-                    <circle cx={ch.cx} cy={ch.cy} r={ch.r} fill="url(#npChili)" stroke="#7f1d1d" strokeWidth="1.1" />
+                    <circle cx={ch.cx + 1} cy={ch.cy + 1.6} r={ch.r} fill="rgba(20,8,3,0.44)" />
+                    <circle cx={ch.cx} cy={ch.cy} r={ch.r} fill="url(#npChili)" stroke="#7f1d1d" strokeWidth="1.2" />
                     <circle cx={ch.cx} cy={ch.cy} r={ch.r * 0.42} fill="#fef08a" />
-                    <circle cx={ch.cx - 1.4} cy={ch.cy - 1.5} r={1.1} fill="#ffffff" opacity="0.72" />
+                    <circle cx={ch.cx - 1.5} cy={ch.cy - 1.6} r={1.2} fill="#ffffff" opacity="0.76" />
                   </g>
                 ))}
               </g>
@@ -395,27 +402,27 @@ export function PaintedLiveBoardDish({
             {board.sauceDrizzled && (
               <g>
                 <path
-                  d="M65 88 C88 70, 106 96, 128 76 C148 60, 166 84, 187 66"
-                  stroke="rgba(42,14,4,0.42)"
-                  strokeWidth="5.4"
+                  d="M54 84 C82 68, 102 92, 126 76 C148 62, 168 88, 192 74"
+                  stroke="rgba(42,14,4,0.44)"
+                  strokeWidth="6"
                   strokeLinecap="round"
                   fill="none"
                 />
                 <path
-                  d="M65 86 C88 68, 106 94, 128 74 C148 58, 166 82, 187 64"
+                  d="M54 82 C82 66, 102 90, 126 74 C148 60, 168 86, 192 72"
                   stroke="#d97706"
-                  strokeWidth="4.0"
+                  strokeWidth="4.6"
                   strokeLinecap="round"
                   fill="none"
-                  opacity="0.92"
+                  opacity="0.94"
                 />
                 <path
-                  d="M68 84 C88 68, 106 92, 128 73 C148 57, 165 80, 184 63"
+                  d="M58 80 C82 66, 102 88, 126 73 C148 59, 167 84, 189 71"
                   stroke="#fef3c7"
-                  strokeWidth="1.2"
+                  strokeWidth="1.4"
                   strokeLinecap="round"
                   fill="none"
-                  opacity="0.78"
+                  opacity="0.82"
                 />
               </g>
             )}

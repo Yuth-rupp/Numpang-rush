@@ -1,17 +1,17 @@
-import custBora from '../assets/images/cust_bora.webp';
-import custChenda from '../assets/images/cust_chenda.webp';
-import custDara from '../assets/images/cust_dara.webp';
-import custLina from '../assets/images/cust_lina.webp';
-import custMaly from '../assets/images/cust_maly.webp';
-import custRithy from '../assets/images/cust_rithy.webp';
-import custSok from '../assets/images/cust_sok.webp';
-import custSovann from '../assets/images/cust_sovann.webp';
-import custSreymom from '../assets/images/cust_sreymom.webp';
-import custVannak from '../assets/images/cust_vannak.webp';
+import custBora from '../assets/images/glossy/cust_bora.webp';
+import custChenda from '../assets/images/glossy/cust_chenda.webp';
+import custDara from '../assets/images/glossy/cust_dara.webp';
+import custLina from '../assets/images/glossy/cust_lina.webp';
+import custMaly from '../assets/images/glossy/cust_maly.webp';
+import custRithy from '../assets/images/glossy/cust_rithy.webp';
+import custSok from '../assets/images/glossy/cust_sok.webp';
+import custSovann from '../assets/images/glossy/cust_sovann.webp';
+import custSreymom from '../assets/images/glossy/cust_sreymom.webp';
+import custVannak from '../assets/images/glossy/cust_vannak.webp';
 
 /**
- * Hand-painted transparent waist-up WebP portraits for all 10 Phnom Penh regulars.
- * Lighting matches title_cart_hero (upper-left warm golden-hour sun & lantern rim light).
+ * Bright, glossy, hand-painted 2.5D waist-up transparent WebP portraits
+ * for all 10 Phnom Penh street-food regulars.
  */
 export const CUSTOMER_PORTRAITS: Record<string, string> = {
   sovann: custSovann,

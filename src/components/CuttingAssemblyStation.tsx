@@ -250,23 +250,26 @@ export function CuttingAssemblyStation({
       aria-label={ui.groupToppings}
       onContextMenu={(e) => e.preventDefault()}
     >
-      {/* Row 1: Unlocked Ingredient Pans (Cozy: Pâté + Veggies [+ Mango]; Chef: Pâté, Pickles, Herbs, Chili [+ Mango]) */}
+      {/* Row 1: Unlocked Ingredient Props (Cozy: Pâté Bowl + Veggie Tray [+ Mango]; Chef: Pâté, Pickles, Herbs, Chili [+ Mango]) */}
       {isCozy ? (
         <div className={`wb-row wb-grid cols-${cozyPanCount}`}>
           <button
             type="button"
             id="obj-pan-pate"
             data-debug-label="pan-pate"
-            className={`wb-tile wb-pan-tile pan-pate ${
+            className={`wb-tile wb-pan-tile wb-prop-btn pan-pate ${
               guideTargetId === 'obj-pan-pate' ? 'rim-guide' : ''
             }`}
             onClick={() => onUsePrepPan('pate')}
             title="One tap spreads house liver pâté"
             aria-label={ui.pateShort}
           >
-            <span className="wb-pan-icon" aria-hidden="true">
-              <DishStepIconSvg iconKey="pate" />
-            </span>
+            <img
+              src={FOOD_ART.pateBowl}
+              alt=""
+              className="wb-art-img wb-prop-img"
+              draggable={false}
+            />
             <span className="wb-label">{ui.pateShort}</span>
           </button>
 
@@ -274,18 +277,24 @@ export function CuttingAssemblyStation({
             type="button"
             id="obj-pan-veggies"
             data-debug-label="pan-veggies"
-            className={`wb-tile wb-pan-tile pan-veggies ${
+            className={`wb-tile wb-pan-tile wb-prop-btn pan-veggies ${
               guideTargetId === 'obj-pan-veggies' ? 'rim-guide' : ''
             }`}
             onClick={onUseCozyVeggies}
             title="One tap adds pickles, herbs, and ticket-matched chili"
             aria-label={ui.cozyVeggiesShort}
           >
-            <span className="wb-pan-icon" aria-hidden="true">
-              <DishStepIconSvg
-                iconKey={activeVeggieNoChili ? 'veggies_no_chili' : 'veggies'}
-              />
-            </span>
+            <img
+              src={FOOD_ART.veggieTray}
+              alt=""
+              className="wb-art-img wb-prop-img"
+              draggable={false}
+            />
+            {activeVeggieNoChili && (
+              <span className="veggie-mild-dot" title="No Chili" aria-hidden="true">
+                {language === 'km' ? 'គ្មានម្ទេស' : 'Mild'}
+              </span>
+            )}
             <span className="wb-label">{ui.cozyVeggiesShort}</span>
           </button>
 
@@ -294,7 +303,7 @@ export function CuttingAssemblyStation({
               type="button"
               id="obj-pan-mango"
               data-debug-label="pan-mango"
-              className={`wb-tile wb-pan-tile pan-mango ${
+              className={`wb-tile wb-pan-tile wb-prop-btn pan-mango ${
                 guideTargetId === 'obj-pan-mango' ? 'rim-guide' : ''
               }`}
               onClick={() => onUsePrepPan('mango')}
@@ -321,21 +330,25 @@ export function CuttingAssemblyStation({
                 type="button"
                 id={`obj-pan-${bin.id}`}
                 data-debug-label={`pan-${bin.id}`}
-                className={`wb-tile wb-pan-tile pan-${bin.id} ${
+                className={`wb-tile wb-pan-tile wb-prop-btn pan-${bin.id} ${
                   isEmpty ? 'pan-empty' : ''
                 } ${isGuided ? 'rim-guide' : ''}`}
                 onClick={() => onUsePrepPan(bin.id)}
                 title={`One tap adds ready ${meta.label}`}
                 aria-label={`Add ${meta.label}`}
               >
-                <span
-                  className="wb-pan-dot"
-                  style={{ backgroundColor: meta.accent }}
-                  aria-hidden="true"
-                />
-                <span className="wb-pan-icon" aria-hidden="true">
-                  <DishStepIconSvg iconKey={getPanIconKey(bin.id)} />
-                </span>
+                {bin.id === 'pate' ? (
+                  <img
+                    src={FOOD_ART.pateBowl}
+                    alt=""
+                    className="wb-art-img wb-prop-img"
+                    draggable={false}
+                  />
+                ) : (
+                  <span className="wb-pan-icon" aria-hidden="true">
+                    <DishStepIconSvg iconKey={getPanIconKey(bin.id)} />
+                  </span>
+                )}
                 <span className="wb-label">{getPanLabel(bin.id)}</span>
               </button>
             );
@@ -343,8 +356,14 @@ export function CuttingAssemblyStation({
         </div>
       )}
 
-      {/* Row 2: Teak Cutting Board Workspace (enlarges automatically when fewer rows/starters exist) */}
+      {/* Row 2: Painted Wooden Cutting Board Workspace */}
       <div className="wb-row wb-board-stage" data-debug-label="cutting-board">
+        <img
+          src={FOOD_ART.cuttingBoard}
+          alt=""
+          className="wb-board-bg-art"
+          draggable={false}
+        />
         {choppingTask ? (
           <button
             type="button"

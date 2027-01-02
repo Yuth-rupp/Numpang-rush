@@ -19,10 +19,9 @@ import { DrinkSteamerStation } from './components/DrinkSteamerStation';
 import { GrillStation } from './components/GrillStation';
 import { Modals } from './components/Modals';
 import { PaintedDishPreview } from './components/PaintedFoodArt';
-import streetGoldenHourImg from './assets/images/street_golden_hour.webp';
 import titleHeroImg from './assets/images/title_cart_hero.webp';
 import { ALL_CUSTOMER_PORTRAIT_URLS } from './data/customerPortraits';
-import { ALL_FOOD_ART_URLS } from './data/foodArtAssets';
+import { ALL_FOOD_ART_URLS, FOOD_ART, GLOSSY_ASSETS } from './data/foodArtAssets';
 import {
   DAILY_SPECIAL_BONUS,
   DISH_SPECS,
@@ -57,6 +56,7 @@ import type {
   ActiveCustomer,
   DishId,
   DragPayload,
+  FlyingIngredient,
   GameMode,
   LanguageCode,
   ModalType,
@@ -95,6 +95,7 @@ export default function App(): React.ReactElement {
   // Pointer drag state (optional extra alongside 100% tap-to-play)
   const [activeDrag, setActiveDrag] = useState<DragPayload | null>(null);
   const [dragPos, setDragPos] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [flyingIngredients, setFlyingIngredients] = useState<FlyingIngredient[]>([]);
   const dragOriginRef = useRef<{ x: number; y: number; payload: DragPayload } | null>(null);
 
   const nextUidRef = useRef(1);
@@ -103,6 +104,7 @@ export default function App(): React.ReactElement {
   const autoServeTimersRef = useRef<Map<string, number>>(new Map());
   const autoWrapTimersRef = useRef<Map<number, number>>(new Map());
   const shakeTimersRef = useRef<WeakMap<HTMLElement, number>>(new WeakMap());
+  const bounceTimersRef = useRef<WeakMap<HTMLElement, number>>(new WeakMap());
 
   const saveRef = useRef(save);
   saveRef.current = save;
@@ -152,11 +154,12 @@ export default function App(): React.ReactElement {
     };
   }, []);
 
-  // Preload title hero, golden-hour street, customers, and food art
+  // Preload title hero, sunny glossy street, worktop, customers, and food art
   useEffect(() => {
     [
       titleHeroImg,
-      streetGoldenHourImg,
+      GLOSSY_ASSETS.streetBackdrop,
+      GLOSSY_ASSETS.woodWorktop,
       ...ALL_CUSTOMER_PORTRAIT_URLS,
       ...ALL_FOOD_ART_URLS,
     ].forEach((src) => {
@@ -219,6 +222,98 @@ export default function App(): React.ReactElement {
     }, 340);
     shakeTimersRef.current.set(el, tid);
   }, []);
+
+  // Squash-and-bounce every tapped prop + arc a juicy sprite straight into the active dish
+  const handleWorkbenchTapCapture = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      const btn = (e.target as HTMLElement | null)?.closest('button') as HTMLButtonElement | null;
+      if (!btn || btn.disabled) return;
+
+      // 1) Tactile squash-and-bounce on the tapped prop
+      const prevBounce = bounceTimersRef.current.get(btn);
+      if (prevBounce) window.clearTimeout(prevBounce);
+      btn.classList.remove('prop-tap-bounce');
+      void btn.offsetWidth;
+      btn.classList.add('prop-tap-bounce');
+      const bTid = window.setTimeout(() => {
+        btn.classList.remove('prop-tap-bounce');
+      }, 340);
+      bounceTimersRef.current.set(btn, bTid);
+
+      if (
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      ) {
+        return;
+      }
+
+      // 2) Fly ingredient image to the central dish (board) or drink glass (coaster)
+      const id = btn.id || '';
+      const FOOD_FLY_MAP: Record<string, string> = {
+        'obj-grill-baguette': FOOD_ART.breadBasket,
+        'obj-pork-tray': FOOD_ART.porkGrill,
+        'obj-egg-carton': FOOD_ART.eggSkillet,
+        'obj-pan-pate': FOOD_ART.pateBowl,
+        'obj-pan-veggies': FOOD_ART.veggieTray,
+        'obj-pan-pickles': FOOD_ART.veggieTray,
+        'obj-pan-herbs': FOOD_ART.veggieTray,
+        'obj-pan-chili': FOOD_ART.veggieTray,
+        'obj-pan-mango': FOOD_ART.mangoFinished,
+        'obj-nbc-noodles': FOOD_ART.nbcNoodlesBasket,
+        'obj-nbc-veggies': FOOD_ART.nbcVeggiesTray,
+        'obj-gravy-pot': FOOD_ART.gravyPot,
+        'obj-steamer-scoop': FOOD_ART.ricePlate,
+      };
+      const DRINK_FLY_MAP: Record<string, string> = {
+        'obj-glass-stack': FOOD_ART.glassesRow,
+        'obj-milk-pour': FOOD_ART.milkCan,
+        'obj-ice-bucket': FOOD_ART.iceBucket,
+        'obj-pour-espresso': FOOD_ART.coffeePot,
+        'obj-pour-tea': FOOD_ART.drinkTea,
+        'obj-lime-basket': FOOD_ART.drinkTea,
+      };
+
+      let targetEl: Element | null = null;
+      let imgSrc: string | undefined;
+
+      if (id in FOOD_FLY_MAP) {
+        imgSrc = FOOD_FLY_MAP[id];
+        targetEl =
+          document.querySelector('.wb-board-slot.active') ||
+          document.getElementById('obj-board-0');
+      } else if (id in DRINK_FLY_MAP) {
+        imgSrc = DRINK_FLY_MAP[id];
+        targetEl = document.querySelector('.wb-coaster-wrap');
+      }
+
+      if (!imgSrc || !targetEl) return;
+      const fromRect = btn.getBoundingClientRect();
+      const toRect = targetEl.getBoundingClientRect();
+      if (fromRect.width < 10 || toRect.width < 10) return;
+
+      const fromX = fromRect.left + fromRect.width * 0.5;
+      const fromY = fromRect.top + fromRect.height * 0.42;
+      const toX = toRect.left + toRect.width * 0.5;
+      const toY = toRect.top + toRect.height * 0.5;
+
+      const flyId = nextUidRef.current++;
+      setFlyingIngredients((prev) => [
+        ...prev,
+        {
+          id: flyId,
+          imgSrc: imgSrc!,
+          fromX,
+          fromY,
+          dx: toX - fromX,
+          dy: toY - fromY,
+        },
+      ]);
+      window.setTimeout(() => {
+        setFlyingIngredients((prev) => prev.filter((item) => item.id !== flyId));
+      }, 330);
+    },
+    []
+  );
 
   // Modular station hooks
   const assembly = useAssembly({
@@ -1218,11 +1313,16 @@ export default function App(): React.ReactElement {
           onShowToast={showToast}
           showTutorialSkip={isCozyTutorialActive}
           onSkipTutorial={handleSkipTutorial}
+          counterCoins={customers.counterCoins}
+          onCollectCounterCoin={customers.collectCounterCoin}
         />
 
-        {/* Day-Unlocked Warm Teak Street-Cart Workbench: Bread/Grill · Toppings · Drinks */}
+        {/* Open 3/4 Honey-Teak Wooden Worktop: Direct-Tap Props & Large Central Dish */}
         <div className={`cart-counter-surface mobile-active-${mobileTab}`}>
-          <div className={`counter-workbench ${debugHotspots ? 'debug-hotspots' : ''}`}>
+          <div
+            className={`counter-workbench ${debugHotspots ? 'debug-hotspots' : ''}`}
+            onClickCapture={handleWorkbenchTapCapture}
+          >
             <div
               className={`station-overlay-layer col-grill ${
                 activeStation
@@ -1400,6 +1500,28 @@ export default function App(): React.ReactElement {
           {drinksNeedsAttention && mobileTab !== 'drinks' && <span className="attn-dot" />}
         </button>
       </nav>
+
+      {/* Flying Ingredient-to-Dish Arc Particle Layer */}
+      {flyingIngredients.length > 0 && (
+        <div className="flying-ingredient-layer" aria-hidden="true">
+          {flyingIngredients.map((item) => (
+            <div
+              key={item.id}
+              className="flying-ingredient-sprite"
+              style={
+                {
+                  left: `${item.fromX}px`,
+                  top: `${item.fromY}px`,
+                  '--fly-dx': `${item.dx}px`,
+                  '--fly-dy': `${item.dy}px`,
+                } as React.CSSProperties
+              }
+            >
+              <img src={item.imgSrc} alt="" draggable={false} />
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Served Dish Slide-to-Customer Layer */}
       {customers.dishFlights.length > 0 && (

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles } from 'lucide-react';
+import { Heart, Sparkles } from 'lucide-react';
 import { CUSTOMER_PORTRAITS } from '../data/customerPortraits';
 import type { CustomerMood, RegularCharacter } from '../types/game';
 
@@ -10,8 +10,8 @@ interface CustomerPortraitProps {
 }
 
 /**
- * Painted waist-up regular portrait with subtle, GPU-composited breathing,
- * arrival entrance, happy service bounce, and warm golden-hour lighting integration.
+ * Bright, glossy 2.5D waist-up regular portrait with playful breathing,
+ * joyful heart + sparkle reactions on serve, and warm sunlit depth.
  */
 export function CustomerPortrait({
   char,
@@ -35,11 +35,13 @@ export function CustomerPortrait({
 
   return (
     <div className={`painted-portrait-frame mood-${mood}`}>
-      {/* Subtle warm golden lantern glow behind delighted customer */}
+      {/* Joyful hearts & golden sparkles bursting around delighted customer */}
       {mood === 'happy' && (
         <div className="portrait-delight-aura" aria-hidden="true">
-          <Sparkles size={15} className="delight-spark s1" />
-          <Sparkles size={12} className="delight-spark s2" />
+          <Heart size={16} fill="#ff4d6d" className="delight-heart h1" />
+          <Sparkles size={16} className="delight-spark s1" />
+          <Sparkles size={14} className="delight-spark s2" />
+          <Heart size={13} fill="#ff85a1" className="delight-heart h2" />
         </div>
       )}
 

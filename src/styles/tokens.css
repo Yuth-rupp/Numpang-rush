@@ -1,31 +1,31 @@
 /* ==========================================================================
-   NUM PANG RUSH — Golden-Hour Street Cart Design Tokens & GPU Keyframes
+   NUM PANG RUSH — Bright 2.5D Hand-Painted Phnom Penh Design Tokens & Keyframes
    ========================================================================== */
 
 :root {
-  /* Core Phnom Penh golden-hour palette matching title_cart_hero */
-  --teak: #7a4a28;
-  --teak-light: #a26736;
-  --teak-dark: #492610;
-  --wood-plank-top: #6b3b1a;
-  --wood-plank-mid: #542c13;
-  --wood-plank-deep: #391c0b;
-  --cream: #fff4de;
-  --cream-soft: #f6e7c8;
-  --ember: #e4572e;
-  --ember-deep: #b83a16;
-  --gold: #f2b134;
-  --gold-bright: #ffd36e;
-  --pandan: #2e9e6b;
-  --pandan-bright: #43c287;
-  --night: #172033;
-  --night-deep: #140d09;
+  /* Bright, sunny, juicy Phnom Penh 2.5D street-cart palette */
+  --teak: #b3672b;
+  --teak-light: #d98d45;
+  --teak-dark: #6d3812;
+  --wood-plank-top: #d68e46;
+  --wood-plank-mid: #b66c2b;
+  --wood-plank-deep: #7a4217;
+  --cream: #fffdf6;
+  --cream-soft: #ffefd0;
+  --ember: #ff5b28;
+  --ember-deep: #d4380c;
+  --gold: #ffbe24;
+  --gold-bright: #ffe66d;
+  --pandan: #22b56b;
+  --pandan-bright: #3ce08c;
+  --night: #2c1e16;
+  --night-deep: #4e2a10;
 
-  /* Ink & readability */
-  --ink-light: #fff4de;
-  --ink-muted: #e2d1b6;
-  --ink-dark: #261910;
-  --ink-dark-soft: #5c4330;
+  /* Ink & crisp readability */
+  --ink-light: #fffdf6;
+  --ink-muted: #ffefd0;
+  --ink-dark: #331908;
+  --ink-dark-soft: #6b3d1e;
 
   /* Fonts */
   --font-display: 'Fraunces', Georgia, serif;
@@ -33,21 +33,21 @@
   --font-mono: 'JetBrains Mono', monospace;
   --font-khmer: 'Noto Sans Khmer', sans-serif;
 
-  /* Warm upper-left sun & lantern directional shadows */
-  --shadow-contact: 2px 6px 14px rgba(24, 12, 5, 0.44), 1px 2px 5px rgba(24, 12, 5, 0.32);
-  --shadow-lift: 0 14px 28px rgba(18, 9, 4, 0.56);
-  --lantern-rim: inset 1.5px 1.5px 0 rgba(255, 240, 198, 0.42);
+  /* Sunlit 2.5D directional shadows */
+  --shadow-contact: 0 5px 12px rgba(68, 28, 6, 0.34), 0 2px 4px rgba(68, 28, 6, 0.24);
+  --shadow-lift: 0 12px 26px rgba(56, 22, 4, 0.42);
+  --lantern-rim: inset 0 2px 0 rgba(255, 252, 238, 0.65);
 
-  /* Unified surface, border & radius tokens for cohesive cards and buttons */
-  --surface-paper: #fffaf0;
-  --surface-paper-warm: #f5e6c8;
-  --surface-ink: rgba(28, 15, 7, 0.86);
-  --border-subtle: rgba(242, 177, 52, 0.16);
-  --border-warm: rgba(242, 177, 52, 0.34);
-  --border-paper: rgba(122, 74, 40, 0.24);
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
+  /* Unified bright glossy surface tokens */
+  --surface-paper: #ffffff;
+  --surface-paper-warm: #fff8ea;
+  --surface-ink: rgba(74, 34, 10, 0.9);
+  --border-subtle: rgba(255, 228, 168, 0.45);
+  --border-warm: rgba(255, 190, 36, 0.72);
+  --border-paper: rgba(217, 141, 69, 0.46);
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
 }
 
 *,
@@ -68,7 +68,7 @@ body,
   height: 100dvh;
   overflow: hidden;
   overscroll-behavior: none;
-  background: var(--night-deep);
+  background: var(--wood-plank-mid);
   color: var(--ink-light);
   font-family: var(--font-ui);
   font-size: 14px;
@@ -102,7 +102,7 @@ button {
 
 button:focus-visible,
 [role='button']:focus-visible {
-  outline: 2px solid var(--gold-bright);
+  outline: 2.5px solid var(--gold-bright);
   outline-offset: 2px;
 }
 
@@ -111,7 +111,7 @@ button:focus-visible,
 }
 
 /* ==========================================================================
-   WARM LANTERN RIM LIGHT & NEXT-STEP GUIDE (No harsh yellow square boxes)
+   SUNLIT GOLDEN SPOTLIGHT GUIDE (Organic glow under object — no square boxes!)
    GPU-composited transform + opacity only
    ========================================================================== */
 
@@ -122,19 +122,20 @@ button:focus-visible,
 .rim-guide::before {
   content: '▼';
   position: absolute;
-  top: 2px;
+  top: -2px;
   right: 4px;
   left: auto;
   transform: translate3d(0, 0, 0);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1;
-  color: #ffe07d;
+  color: #fff07a;
   text-shadow:
-    0 1px 4px rgba(18, 9, 4, 0.95),
-    0 0 8px rgba(242, 177, 52, 0.9);
+    0 1.5px 0 #7a3406,
+    0 2px 6px rgba(64, 24, 4, 0.72),
+    0 0 10px rgba(255, 214, 70, 0.95);
   pointer-events: none;
   z-index: 16;
-  animation: guideArrowBounce 0.95s ease-in-out infinite;
+  animation: guideArrowBounce 0.88s ease-in-out infinite;
 }
 
 /* Avoid double arrows when the dedicated Day 1 Cozy tutorial SVG pointer is active */
@@ -145,48 +146,44 @@ button:focus-visible,
 
 @media (orientation: landscape) and (max-height: 520px) {
   .rim-guide::before {
-    top: 1px;
-    right: 3px;
-    font-size: 10px;
+    top: -1px;
+    right: 2px;
+    font-size: 11px;
   }
 }
 
+/* Soft sunlit radial spotlight halo resting directly on the wooden counter */
 .rim-guide::after {
   content: '';
   position: absolute;
   inset: -4px;
-  border-radius: inherit;
-  border: 2px solid rgba(255, 224, 125, 0.88);
+  border-radius: 50%;
   background: radial-gradient(
-    ellipse 86% 80% at 40% 35%,
-    rgba(255, 232, 152, 0.3) 0%,
-    rgba(242, 177, 52, 0.12) 55%,
-    transparent 82%
+    ellipse 86% 78% at 50% 54%,
+    rgba(255, 244, 152, 0.62) 0%,
+    rgba(255, 200, 48, 0.36) 46%,
+    rgba(255, 174, 24, 0) 76%
   );
-  box-shadow:
-    inset 2px 2px 6px rgba(255, 245, 206, 0.65),
-    0 0 18px rgba(255, 211, 110, 0.72),
-    0 0 32px rgba(242, 177, 52, 0.36);
   pointer-events: none;
-  animation: rimLightPulse 1.45s ease-in-out infinite;
+  z-index: 0;
+  animation: rimLightPulse 1.15s ease-in-out infinite;
+}
+
+.wb-prop-btn.rim-guide .wb-prop-img,
+.wb-prop-btn.rim-guide .wb-pan-icon {
+  animation: propGuideHover 1.15s ease-in-out infinite;
 }
 
 .rim-warm {
-  box-shadow:
-    inset 1.5px 1.5px 4px rgba(255, 242, 198, 0.45),
-    0 0 14px rgba(242, 177, 52, 0.32);
+  filter: drop-shadow(0 0 12px rgba(255, 208, 72, 0.58));
 }
 
 .rim-ember {
-  box-shadow:
-    inset 1.5px 1.5px 5px rgba(255, 218, 150, 0.56),
-    0 0 18px rgba(228, 87, 46, 0.52);
+  filter: drop-shadow(0 0 14px rgba(255, 96, 40, 0.65));
 }
 
 .applied-glow {
-  box-shadow:
-    inset 1.5px 1.5px 4px rgba(187, 247, 208, 0.42),
-    0 0 12px rgba(46, 158, 107, 0.32);
+  filter: drop-shadow(0 0 10px rgba(60, 224, 140, 0.52));
 }
 
 /* Order speech bubble next-step highlight */
@@ -201,11 +198,162 @@ button:focus-visible,
   inset: -4px;
   border-radius: inherit;
   box-shadow:
-    inset 1.5px 1.5px 0 rgba(255, 244, 204, 0.75),
-    0 0 18px rgba(242, 177, 52, 0.65),
-    0 0 28px rgba(46, 158, 107, 0.38);
+    0 0 18px rgba(255, 214, 70, 0.8),
+    0 0 28px rgba(34, 181, 107, 0.55);
   pointer-events: none;
-  animation: rimLightPulse 1.4s ease-in-out infinite;
+  animation: rimLightPulse 1.2s ease-in-out infinite;
+}
+
+/* ==========================================================================
+   JUICY MOBILE-GAME FEEL KEYFRAMES (GPU transform & opacity only)
+   ========================================================================== */
+
+/* Tactile cartoon squash-and-bounce when tapping any ingredient or kitchen prop */
+@keyframes propSquashBounce {
+  0% {
+    transform: scale3d(1, 1, 1);
+  }
+  24% {
+    transform: scale3d(1.18, 0.82, 1) translate3d(0, 2px, 0);
+  }
+  58% {
+    transform: scale3d(0.92, 1.11, 1) translate3d(0, -4px, 0);
+  }
+  82% {
+    transform: scale3d(1.04, 0.97, 1);
+  }
+  100% {
+    transform: scale3d(1, 1, 1);
+  }
+}
+
+.prop-tap-bounce {
+  animation: propSquashBounce 0.34s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+/* Parabolic arc of tapped ingredient flying directly to center dish or drink glass */
+@keyframes ingredientFlyArc {
+  0% {
+    opacity: 0.95;
+    transform: translate3d(-50%, -50%, 0) scale(0.96) rotate(-6deg);
+  }
+  44% {
+    opacity: 1;
+    transform: translate3d(
+        calc(-50% + var(--fly-dx, 0px) * 0.48),
+        calc(-50% + var(--fly-dy, -60px) * 0.48 - 38px),
+        0
+      )
+      scale(1.18) rotate(8deg);
+  }
+  100% {
+    opacity: 0.15;
+    transform: translate3d(
+        calc(-50% + var(--fly-dx, 0px)),
+        calc(-50% + var(--fly-dy, -60px)),
+        0
+      )
+      scale(0.56) rotate(14deg);
+  }
+}
+
+@keyframes propGuideHover {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: drop-shadow(0 5px 7px rgba(68, 28, 6, 0.44)) drop-shadow(0 0 10px rgba(255, 224, 96, 0.72));
+  }
+  50% {
+    transform: translate3d(0, -4px, 0) scale(1.06);
+    filter: drop-shadow(0 9px 10px rgba(68, 28, 6, 0.34)) drop-shadow(0 0 16px rgba(255, 232, 112, 0.95));
+  }
+}
+
+@keyframes propSteamRise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0) scale(0.65);
+  }
+  28% {
+    opacity: 0.74;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(4px, -24px, 0) scale(1.38);
+  }
+}
+
+@keyframes propSizzlePop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 2px, 0) scale(0.5);
+  }
+  30% {
+    opacity: 0.96;
+    transform: translate3d(-3px, -7px, 0) scale(1.18);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(4px, -18px, 0) scale(0.35);
+  }
+}
+
+@keyframes coinPilePop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0) scale(0.45);
+  }
+  58% {
+    opacity: 1;
+    transform: translate3d(0, 2px, 0) scale(1.12);
+  }
+  80% {
+    transform: translate3d(0, -2px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes coinPileFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -3px, 0) scale(1.04);
+  }
+}
+
+@keyframes heartPopFloat {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.55) rotate(-10deg);
+  }
+  35% {
+    opacity: 1;
+    transform: translate3d(-3px, -6px, 0) scale(1.16) rotate(8deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(4px, -24px, 0) scale(0.85) rotate(-6deg);
+  }
+}
+
+@keyframes comboPopBurst {
+  0% {
+    opacity: 0;
+    transform: scale(0.55) rotate(-6deg);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.16) rotate(3deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
 }
 
 @keyframes rimGuideFloat {
@@ -221,10 +369,12 @@ button:focus-visible,
 @keyframes rimLightPulse {
   0%,
   100% {
-    opacity: 0.96;
+    opacity: 0.98;
+    transform: scale(1);
   }
   50% {
-    opacity: 0.52;
+    opacity: 0.56;
+    transform: scale(1.06);
   }
 }
 
@@ -234,7 +384,7 @@ button:focus-visible,
     transform: translate3d(0, 0, 0);
   }
   50% {
-    transform: translate3d(0, 3px, 0);
+    transform: translate3d(0, 4px, 0);
   }
 }
 
@@ -251,20 +401,23 @@ button:focus-visible,
 
 @keyframes boardPop {
   0% {
-    transform: scale(0.92);
+    transform: scale3d(0.92, 0.92, 1);
   }
-  58% {
-    transform: scale(1.06);
+  50% {
+    transform: scale3d(1.07, 0.95, 1);
+  }
+  78% {
+    transform: scale3d(0.98, 1.03, 1);
   }
   100% {
-    transform: scale(1);
+    transform: scale3d(1, 1, 1);
   }
 }
 
 @keyframes guidePillIn {
   0% {
-    opacity: 0.35;
-    transform: translate3d(0, 4px, 0) scale(0.98);
+    opacity: 0.45;
+    transform: translate3d(0, 4px, 0) scale(0.97);
   }
   100% {
     opacity: 1;
@@ -277,34 +430,18 @@ button:focus-visible,
   100% {
     transform: translate3d(0, 0, 0) scale(1);
     box-shadow:
-      0 0 14px rgba(67, 194, 135, 0.68),
-      0 0 22px rgba(242, 177, 52, 0.58),
-      0 3px 8px rgba(0, 0, 0, 0.44);
+      0 0 14px rgba(60, 224, 140, 0.72),
+      0 0 22px rgba(255, 200, 48, 0.65),
+      0 3px 8px rgba(72, 30, 6, 0.36);
   }
   50% {
-    transform: translate3d(0, -3px, 0) scale(1.06);
+    transform: translate3d(0, -3px, 0) scale(1.07);
     box-shadow:
-      0 0 22px rgba(67, 194, 135, 0.9),
-      0 0 30px rgba(255, 211, 110, 0.8),
-      0 5px 12px rgba(0, 0, 0, 0.48);
+      0 0 22px rgba(60, 224, 140, 0.94),
+      0 0 30px rgba(255, 230, 109, 0.88),
+      0 5px 12px rgba(72, 30, 6, 0.42);
   }
 }
-
-@keyframes heatShimmerWave {
-  0%,
-  100% {
-    opacity: 0.28;
-    transform: translate3d(0, 4px, 0) scaleX(0.92);
-  }
-  50% {
-    opacity: 0.72;
-    transform: translate3d(3px, -18px, 0) scaleX(1.1);
-  }
-}
-
-/* ==========================================================================
-   GAME-FEEL KEYFRAMES (transform & opacity only for 60fps)
-   ========================================================================== */
 
 @keyframes lanternSway {
   0%,
@@ -322,22 +459,7 @@ button:focus-visible,
     transform: translate3d(0, 0, 0) scale(1);
   }
   50% {
-    transform: translate3d(0, -2.5px, 0) scale(1.007);
-  }
-}
-
-@keyframes custArriveIn {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 18px, 0) scale(0.95);
-  }
-  70% {
-    opacity: 1;
-    transform: translate3d(0, -2px, 0) scale(1.01);
-  }
-  100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: translate3d(0, -2.5px, 0) scale(1.01);
   }
 }
 
@@ -347,23 +469,10 @@ button:focus-visible,
     transform: translate3d(0, 0, 0) rotate(0deg);
   }
   30% {
-    transform: translate3d(-2px, -1px, 0) rotate(-1.1deg);
+    transform: translate3d(-2px, -1px, 0) rotate(-1.2deg);
   }
   70% {
-    transform: translate3d(2px, -1px, 0) rotate(1.1deg);
-  }
-}
-
-@keyframes custHappyBounce {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  40% {
-    transform: translate3d(0, -9px, 0) scale(1.035);
-  }
-  70% {
-    transform: translate3d(0, -2px, 0) scale(1.01);
+    transform: translate3d(2px, -1px, 0) rotate(1.2deg);
   }
 }
 
@@ -374,11 +483,11 @@ button:focus-visible,
   }
   45% {
     opacity: 1;
-    transform: translate3d(0, -6px, 0) scale(1.08);
+    transform: translate3d(0, -7px, 0) scale(1.12);
   }
   100% {
     opacity: 0;
-    transform: translate3d(0, -16px, 0) scale(0.8);
+    transform: translate3d(0, -18px, 0) scale(0.8);
   }
 }
 
@@ -388,11 +497,11 @@ button:focus-visible,
     transform: translate3d(0, 6px, 0) scale(0.7);
   }
   30% {
-    opacity: 0.54;
+    opacity: 0.58;
   }
   100% {
     opacity: 0;
-    transform: translate3d(4px, -26px, 0) scale(1.35);
+    transform: translate3d(4px, -26px, 0) scale(1.38);
   }
 }
 
@@ -402,11 +511,11 @@ button:focus-visible,
     transform: translate3d(0, 6px, 0) scale(0.75);
   }
   35% {
-    opacity: 0.62;
+    opacity: 0.68;
   }
   100% {
     opacity: 0;
-    transform: translate3d(3px, -24px, 0) scale(1.3);
+    transform: translate3d(3px, -24px, 0) scale(1.32);
   }
 }
 
@@ -416,11 +525,11 @@ button:focus-visible,
     transform: translate3d(0, 4px, 0) scale(0.65);
   }
   30% {
-    opacity: 0.68;
+    opacity: 0.78;
   }
   100% {
     opacity: 0;
-    transform: translate3d(4px, -22px, 0) scale(1.38);
+    transform: translate3d(4px, -24px, 0) scale(1.42);
   }
 }
 
@@ -430,23 +539,23 @@ button:focus-visible,
     transform: translate3d(0, 2px, 0) scale(0.5);
   }
   25% {
-    opacity: 0.95;
-    transform: translate3d(-2px, -6px, 0) scale(1.1);
+    opacity: 0.98;
+    transform: translate3d(-2px, -7px, 0) scale(1.15);
   }
   100% {
     opacity: 0;
-    transform: translate3d(3px, -18px, 0) scale(0.4);
+    transform: translate3d(3px, -20px, 0) scale(0.4);
   }
 }
 
 @keyframes emberFlicker {
   0%,
   100% {
-    opacity: 0.52;
+    opacity: 0.62;
     transform: scale(0.98);
   }
   50% {
-    opacity: 0.92;
+    opacity: 0.98;
     transform: scale(1.03);
   }
 }
@@ -456,7 +565,7 @@ button:focus-visible,
     transform: scale(1) rotate(0deg);
   }
   45% {
-    transform: scale(1.18) rotate(-14deg) translate3d(0, -8px, 0);
+    transform: scale(1.2) rotate(-14deg) translate3d(0, -8px, 0);
   }
   100% {
     transform: scale(1) rotate(0deg);
@@ -465,12 +574,12 @@ button:focus-visible,
 
 @keyframes wrapPop {
   0% {
-    opacity: 0.6;
-    transform: scale(0.86) rotate(-4deg);
+    opacity: 0.65;
+    transform: scale(0.84) rotate(-4deg);
   }
-  65% {
+  60% {
     opacity: 1;
-    transform: scale(1.06) rotate(1.5deg);
+    transform: scale(1.08) rotate(2deg);
   }
   100% {
     opacity: 1;
@@ -485,7 +594,7 @@ button:focus-visible,
   }
   20% {
     opacity: 1;
-    transform: translate3d(-50%, -6px, 0) scale(1.08);
+    transform: translate3d(-50%, -6px, 0) scale(1.1);
   }
   80% {
     opacity: 1;
@@ -505,12 +614,12 @@ button:focus-visible,
   16% {
     opacity: 1;
     transform: translate3d(calc(var(--coin-dx, 140px) * 0.14), calc(var(--coin-dy, -140px) * 0.14 - 24px), 0)
-      scale(1.16);
+      scale(1.22);
   }
   85% {
     opacity: 1;
     transform: translate3d(calc(var(--coin-dx, 140px) * 0.94), calc(var(--coin-dy, -140px) * 0.94), 0)
-      scale(0.92);
+      scale(0.95);
   }
   100% {
     opacity: 0;
@@ -520,17 +629,17 @@ button:focus-visible,
 
 @keyframes dishSlideToCustomer {
   0% {
-    opacity: 0.92;
+    opacity: 0.95;
     transform: translate3d(-50%, -50%, 0) scale(0.92);
   }
   48% {
     opacity: 1;
     transform: translate3d(
         calc(-50% + var(--dish-dx, 0px) * 0.52),
-        calc(-50% + var(--dish-dy, -180px) * 0.52 - 34px),
+        calc(-50% + var(--dish-dy, -180px) * 0.52 - 36px),
         0
       )
-      scale(1.12);
+      scale(1.16);
   }
   100% {
     opacity: 0.96;
@@ -542,11 +651,11 @@ button:focus-visible,
 @keyframes receivedDishPop {
   0% {
     opacity: 0;
-    transform: translate3d(-50%, 10px, 0) scale(0.65);
+    transform: translate3d(-50%, 10px, 0) scale(0.62);
   }
   55% {
     opacity: 1;
-    transform: translate3d(-50%, -3px, 0) scale(1.08);
+    transform: translate3d(-50%, -4px, 0) scale(1.1);
   }
   100% {
     opacity: 1;
@@ -557,15 +666,12 @@ button:focus-visible,
 @keyframes hudCoinPop {
   0% {
     transform: scale(1);
-    box-shadow: inset 0 1px 0 rgba(255, 240, 198, 0.22);
   }
   45% {
-    transform: scale(1.14);
-    box-shadow: 0 0 16px rgba(242, 177, 52, 0.78), inset 0 1px 0 rgba(255, 248, 224, 0.5);
+    transform: scale(1.16);
   }
   100% {
     transform: scale(1);
-    box-shadow: inset 0 1px 0 rgba(255, 240, 198, 0.22);
   }
 }
 
@@ -573,14 +679,14 @@ button:focus-visible,
   0%,
   100% {
     box-shadow:
-      0 0 14px rgba(67, 194, 135, 0.48),
-      inset 0 0 10px rgba(167, 243, 208, 0.3);
+      0 0 14px rgba(60, 224, 140, 0.58),
+      inset 0 0 10px rgba(167, 243, 208, 0.36);
   }
   50% {
     box-shadow:
-      0 0 26px rgba(67, 194, 135, 0.85),
-      0 0 12px rgba(242, 177, 52, 0.48),
-      inset 0 0 16px rgba(167, 243, 208, 0.52);
+      0 0 26px rgba(60, 224, 140, 0.92),
+      0 0 14px rgba(255, 214, 70, 0.62),
+      inset 0 0 16px rgba(167, 243, 208, 0.58);
   }
 }
 
@@ -588,33 +694,20 @@ button:focus-visible,
   0%,
   100% {
     box-shadow:
-      0 0 14px rgba(239, 68, 68, 0.55),
-      inset 0 0 10px rgba(254, 202, 202, 0.32);
+      0 0 14px rgba(239, 68, 68, 0.62),
+      inset 0 0 10px rgba(254, 202, 202, 0.38);
   }
   50% {
     box-shadow:
-      0 0 28px rgba(239, 68, 68, 0.95),
-      inset 0 0 18px rgba(254, 226, 226, 0.62);
-  }
-}
-
-@keyframes grillBurnShake {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) rotate(0deg);
-  }
-  25% {
-    transform: translate3d(-2px, -1px, 0) rotate(-1.5deg);
-  }
-  75% {
-    transform: translate3d(2px, 1px, 0) rotate(1.5deg);
+      0 0 28px rgba(239, 68, 68, 0.96),
+      inset 0 0 18px rgba(254, 226, 226, 0.66);
   }
 }
 
 @keyframes speechPopIn {
   0% {
     opacity: 0;
-    transform: translate3d(0, 5px, 0) scale(0.92);
+    transform: translate3d(0, 6px, 0) scale(0.9);
   }
   100% {
     opacity: 1;
@@ -646,19 +739,7 @@ button:focus-visible,
   }
   50% {
     transform: scale(1.05);
-    opacity: 0.78;
-  }
-}
-
-@keyframes lanternOrbDrift {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-    opacity: 0.62;
-  }
-  50% {
-    transform: translate3d(0, -10px, 0) scale(1.08);
-    opacity: 0.9;
+    opacity: 0.82;
   }
 }
 
@@ -666,11 +747,11 @@ button:focus-visible,
   0% {
     transform: translate3d(0, 0, 0) scale(1);
   }
-  35% {
-    transform: translate3d(0, -12px, 0) scale(1.05);
+  32% {
+    transform: translate3d(0, -11px, 0) scale(1.07, 0.96);
   }
-  68% {
-    transform: translate3d(0, -3px, 0) scale(1.015);
+  65% {
+    transform: translate3d(0, -2px, 0) scale(0.98, 1.03);
   }
   100% {
     transform: translate3d(0, 0, 0) scale(1);

@@ -33,6 +33,7 @@ import {
 import type {
   ActiveCustomer,
   ActiveShiftSave,
+  CounterCoinPile,
   DayShiftStats,
   DishId,
   DrinkGlassState,
@@ -124,9 +125,13 @@ export function useCustomers({
   const [dishFlights, setDishFlights] = useState<ServedDishFlight[]>([]);
   const [hudCoinsPopping, setHudCoinsPopping] = useState(false);
   const [serveCoinFloats, setServeCoinFloats] = useState<ServeCoinFloat[]>([]);
+  const [counterCoins, setCounterCoins] = useState<CounterCoinPile[]>([]);
 
   const customersRef = useRef(customers);
   customersRef.current = customers;
+  const counterCoinsRef = useRef(counterCoins);
+  counterCoinsRef.current = counterCoins;
+  const coinAutoTimersRef = useRef<Map<number, number>>(new Map());
   const streetQueueRef = useRef(streetQueue);
   streetQueueRef.current = streetQueue;
   const spawnedRef = useRef(spawnedToday);
@@ -261,6 +266,10 @@ export function useCustomers({
     setFlyingCoins([]);
     setDishFlights([]);
     setHudCoinsPopping(false);
+    coinAutoTimersRef.current.forEach((tid) => window.clearTimeout(tid));
+    coinAutoTimersRef.current.clear();
+    counterCoinsRef.current = [];
+    setCounterCoins([]);
   }, [buildInitialQueue, saveRef]);
 
   const restoreShiftCustomers = useCallback(
@@ -316,6 +325,10 @@ export function useCustomers({
       setFlyingCoins([]);
       setDishFlights([]);
       setHudCoinsPopping(false);
+      coinAutoTimersRef.current.forEach((tid) => window.clearTimeout(tid));
+      coinAutoTimersRef.current.clear();
+      counterCoinsRef.current = [];
+      setCounterCoins([]);
     },
     [buildInitialQueue]
   );
@@ -646,6 +659,10 @@ export function useCustomers({
       if (shiftFinishedRef.current) return;
       shiftFinishedRef.current = true;
       pendingShiftFinishRef.current = null;
+      coinAutoTimersRef.current.forEach((tid) => window.clearTimeout(tid));
+      coinAutoTimersRef.current.clear();
+      counterCoinsRef.current = [];
+      setCounterCoins([]);
       soundEngine.setGrillSizzleIntensity(0);
       soundEngine.playDayEnd();
       const completedDay = saveRef.current.day;
@@ -802,6 +819,73 @@ export function useCustomers({
     [nextUidRef]
   );
 
+  // Clean up any pending counter-coin auto-collect timers on unmount
+  useEffect(() => {
+    const timers = coinAutoTimersRef.current;
+    return () => {
+      timers.forEach((tid) => window.clearTimeout(tid));
+      timers.clear();
+    };
+  }, []);
+
+  const collectCounterCoin = useCallback(
+    (pileId: number, clickX?: number, clickY?: number) => {
+      const existing = counterCoinsRef.current.find((c) => c.id === pileId);
+      if (!existing) return;
+
+      const timer = coinAutoTimersRef.current.get(pileId);
+      if (timer !== undefined) {
+        window.clearTimeout(timer);
+        coinAutoTimersRef.current.delete(pileId);
+      }
+
+      const nextList = counterCoinsRef.current.filter((c) => c.id !== pileId);
+      counterCoinsRef.current = nextList;
+      setCounterCoins(nextList);
+
+      let originX = clickX;
+      let originY = clickY;
+      if (originX === undefined || originY === undefined) {
+        const el = document.querySelector(`[data-coin-pile="${pileId}"]`);
+        const rect = el?.getBoundingClientRect();
+        if (rect && rect.width > 0) {
+          originX = rect.left + rect.width * 0.5;
+          originY = rect.top + rect.height * 0.4;
+        } else {
+          originX = window.innerWidth * (0.2 + existing.seatIndex * 0.22);
+          originY = window.innerHeight * 0.42;
+        }
+      }
+
+      soundEngine.playCoinReward('A', 0);
+      launchCoinsToHud(originX, originY, existing.amount);
+    },
+    [launchCoinsToHud]
+  );
+
+  const spawnCounterCoinPile = useCallback(
+    (seatIndex: 0 | 1 | 2 | 3, amount: number) => {
+      if (amount <= 0) return;
+      const id = nextUidRef.current++;
+      const pile: CounterCoinPile = {
+        id,
+        seatIndex,
+        amount,
+        createdAt: performance.now(),
+      };
+      const nextList = [...counterCoinsRef.current, pile];
+      counterCoinsRef.current = nextList;
+      setCounterCoins(nextList);
+
+      const tid = window.setTimeout(() => {
+        coinAutoTimersRef.current.delete(id);
+        collectCounterCoin(id);
+      }, 2000);
+      coinAutoTimersRef.current.set(id, tid);
+    },
+    [collectCounterCoin, nextUidRef]
+  );
+
   /** Called by useGameLoop the exact simulation tick when the sliding dish arrives at a customer */
   const handleServeDeliveryImpact = useCallback(
     (cust: ActiveCustomer) => {
@@ -818,10 +902,10 @@ export function useCustomers({
           cust.pendingCoinCount,
           cust.pendingFloatTags
         );
-        launchCoinsToHud(cust.pendingCoinOriginX, cust.pendingCoinOriginY, cust.pendingCoinCount);
+        spawnCounterCoinPile(cust.seatIndex, cust.pendingCoinCount);
       }
     },
-    [launchCoinsToHud, launchServeCoinFloat]
+    [launchServeCoinFloat, spawnCounterCoinPile]
   );
 
   /** Called by useGameLoop once a walking-out customer exits off the street edge */
@@ -985,15 +1069,16 @@ export function useCustomers({
       setBellRinging(true);
       window.setTimeout(() => setBellRinging(false), 380);
 
+      const previewNextStreak = isPositive ? streak + 1 : 0;
       const floatTags: ServeFloatTag[] = [];
-      if (evalResult.grade === 'S') {
-        floatTags.push({ label: 'S-RANK!', tone: 'gold' });
+      if (previewNextStreak >= 2) {
+        floatTags.push({ label: `${previewNextStreak}× COMBO!`, tone: 'combo' });
       }
       if ((evalResult.comboBonus || 0) > 0) {
-        floatTags.push({ label: `COMBO +${evalResult.comboBonus}¢`, tone: 'combo' });
+        floatTags.push({ label: `SET +${evalResult.comboBonus}¢`, tone: 'gold' });
       }
       if ((evalResult.freshCutBonus || 0) > 0) {
-        floatTags.push({ label: `FRESH-CUT +${evalResult.freshCutBonus}¢`, tone: 'fresh' });
+        floatTags.push({ label: `FRESH +${evalResult.freshCutBonus}¢`, tone: 'fresh' });
       }
       if ((evalResult.specialBonus || 0) > 0) {
         floatTags.push({ label: `SPECIAL +${evalResult.specialBonus}¢`, tone: 'special' });
@@ -1001,11 +1086,9 @@ export function useCustomers({
 
       if (reducedMotion || !isFinishingOrder) {
         soundEngine.playCustomerReaction(true);
-        soundEngine.playCoinReward(evalResult.grade, streak);
+        soundEngine.playCoinReward(evalResult.grade, previewNextStreak);
         launchServeCoinFloat(floatX, floatY, evalResult.totalCoins, floatTags);
-        if (!isFinishingOrder) {
-          launchCoinsToHud(toX, toY - 14, evalResult.totalCoins);
-        }
+        spawnCounterCoinPile(cust.seatIndex, evalResult.totalCoins);
       }
 
       if (!reducedMotion) {
@@ -1225,12 +1308,13 @@ export function useCustomers({
       craftTips,
       glassRef,
       grossSales,
-      launchCoinsToHud,
+      launchServeCoinFloat,
       nextUidRef,
       perfectToday,
       saveRef,
       servedToday,
       showToast,
+      spawnCounterCoinPile,
       streak,
       streakBonusTotal,
       unlockBadge,
@@ -1480,6 +1564,8 @@ export function useCustomers({
     dishFlights,
     hudCoinsPopping,
     serveCoinFloats,
+    counterCoins,
+    collectCounterCoin,
     spawnCooldownRef,
     resetShiftCustomers,
     restoreShiftCustomers,

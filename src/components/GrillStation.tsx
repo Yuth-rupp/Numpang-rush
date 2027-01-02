@@ -202,13 +202,13 @@ export function GrillStation({
       aria-label={ui.groupGrill}
       onContextMenu={(e) => e.preventDefault()}
     >
-      {/* Row 1: Unlocked Raw Ingredients (Bread, Pork, [Glaze in Chef], + Egg Day 3+) */}
+      {/* Row 1: Unlocked Raw Ingredients (Bread Basket, Pork Grill, [Glaze in Chef], + Egg Day 3+) */}
       <div className={`wb-row wb-grid cols-${sourceCount}`}>
         <button
           type="button"
           id="obj-grill-baguette"
           data-debug-label="bread-basket"
-          className={`wb-tile wb-source ${
+          className={`wb-tile wb-source wb-prop-btn ${
             guideTargetId === 'obj-grill-baguette' ? 'rim-guide' : ''
           }`}
           onClick={() => onAddRawToGrill('baguette')}
@@ -216,9 +216,9 @@ export function GrillStation({
           aria-label={ui.breadLabel}
         >
           <img
-            src={FOOD_ART.baguetteWhole}
+            src={FOOD_ART.breadBasket}
             alt=""
-            className="wb-art-img"
+            className="wb-art-img wb-prop-img"
             draggable={false}
           />
           <span className="wb-label">{ui.breadLabel}</span>
@@ -228,17 +228,23 @@ export function GrillStation({
           type="button"
           id="obj-pork-tray"
           data-debug-label="pork-tray"
-          className={`wb-tile wb-source ${
+          className={`wb-tile wb-source wb-prop-btn is-hot-prop ${
             guideTargetId === 'obj-pork-tray' ? 'rim-guide' : ''
           }`}
           onClick={() => onAddRawToGrill('pork')}
           title="One tap places pork (flips itself, waits golden, never burns) (G)"
           aria-label={ui.porkLabel}
         >
+          <div className="prop-hot-fx" aria-hidden="true">
+            <span className="prop-steam-wisp w1" />
+            <span className="prop-steam-wisp w2" />
+            <span className="prop-sizzle-dot d1" />
+            <span className="prop-sizzle-dot d2" />
+          </div>
           <img
-            src={FOOD_ART.porkRaw}
+            src={FOOD_ART.grillPork}
             alt=""
-            className="wb-art-img"
+            className="wb-art-img wb-prop-img"
             draggable={false}
           />
           <span className="wb-label">
@@ -251,14 +257,14 @@ export function GrillStation({
             type="button"
             id="obj-glaze-jar"
             data-debug-label="glaze-pot"
-            className={`wb-tile wb-source wb-tone-glaze ${
+            className={`wb-tile wb-source wb-prop-btn wb-tone-glaze ${
               !hasGuide && hasUnglazedPork ? 'rim-warm' : ''
             } ${guideTargetId === 'obj-glaze-jar' ? 'rim-guide' : ''}`}
             onClick={onGlazePork}
             title="Brush honey-lemongrass glaze onto sizzling pork"
             aria-label={ui.glazeLabel}
           >
-            <Flame size={18} className="wb-icon-accent" aria-hidden="true" />
+            <Flame size={22} className="wb-icon-accent" aria-hidden="true" />
             <span className="wb-label">{ui.glazeLabel}</span>
           </button>
         )}
@@ -268,7 +274,7 @@ export function GrillStation({
             type="button"
             id="obj-egg-carton"
             data-debug-label="egg-bowl"
-            className={`wb-tile wb-source ${
+            className={`wb-tile wb-source wb-prop-btn is-hot-prop ${
               guideTargetId === 'obj-egg-carton' ? 'rim-guide' : ''
             }`}
             onClick={() => onAddRawToGrill('egg')}
@@ -278,7 +284,7 @@ export function GrillStation({
             <img
               src={FOOD_ART.eggSkillet}
               alt=""
-              className="wb-art-img"
+              className="wb-art-img wb-prop-img"
               draggable={false}
             />
             <span className="wb-label">{ui.eggLabel}</span>
@@ -286,13 +292,19 @@ export function GrillStation({
         )}
       </div>
 
-      {/* Row 2: Active Charcoal Brazier Grates (+ Cast-Iron Skillet when unlocked) */}
+      {/* Row 2: Painted Charcoal Brazier Grill (+ Cast-Iron Skillet when unlocked) */}
       <div
         className={`wb-row wb-brazier-bed coal-tier-${charcoalLevel} ${
           isStoked ? 'stoked' : ''
         } ${isSizzling ? 'is-sizzling' : ''} wb-grid cols-${totalSlots}`}
         data-debug-label="brazier-grate"
       >
+        <img
+          src={FOOD_ART.charcoalGrill}
+          alt=""
+          className="wb-grill-bg-art"
+          draggable={false}
+        />
         <div className="brazier-ember-glow" aria-hidden="true" />
         {isSizzling && (
           <div className="brazier-sizzle-fx" aria-hidden="true">

@@ -186,13 +186,13 @@ export function DrinkSteamerStation({
       aria-label={ui.groupDrinks}
       onContextMenu={(e) => e.preventDefault()}
     >
-      {/* Row 1: Brass Kettle, Coffee Pour, + Red Tea (when Lime Tea unlocked), + Steamer (when Rice unlocked) */}
+      {/* Row 1: Coffee Pot / Brewer, Coffee Pour, + Red Tea (when Lime Tea unlocked), + Steamer (when Rice unlocked) */}
       <div className={`wb-row wb-grid cols-${row1Count}`}>
         <button
           type="button"
           id="obj-kettle"
           data-debug-label="brass-kettle"
-          className={`wb-tile wb-appliance ${
+          className={`wb-tile wb-appliance wb-prop-btn ${
             !hasGuide && brewer.status === 'brewing' ? 'rim-warm' : ''
           } ${brassLevel >= 1 ? 'kettle-upgraded' : ''} ${
             kettleConfirmArmed ? 'confirm-armed' : ''
@@ -201,9 +201,18 @@ export function DrinkSteamerStation({
           title="Tap the brass cloth-sock kettle to brew (C)"
           aria-label="Brew brass cloth-sock kettle"
         >
-          <span className="wb-pan-icon" aria-hidden="true">
-            <DishStepIconSvg iconKey="kettle" />
-          </span>
+          {(brewer.status === 'brewing' || (brewer.shotsRemaining > 0 && !kettleIsCold)) && (
+            <div className="prop-hot-fx" aria-hidden="true">
+              <span className="prop-steam-wisp w1" />
+              <span className="prop-steam-wisp w2" />
+            </div>
+          )}
+          <img
+            src={FOOD_ART.coffeePot}
+            alt=""
+            className="wb-art-img wb-prop-img"
+            draggable={false}
+          />
           <span className={`wb-label ${kettleIsCold ? 'cold-cue' : ''}`}>
             {brewer.status === 'brewing'
               ? `${brewPct}%`
@@ -222,17 +231,23 @@ export function DrinkSteamerStation({
           type="button"
           id="obj-pour-espresso"
           data-debug-label="pour-coffee"
-          className={`wb-tile wb-pour-tile ${
+          className={`wb-tile wb-pour-tile wb-prop-btn ${
             brewer.shotsRemaining > 0 && !kettleIsCold ? 'has-brew' : ''
           } ${guideTargetId === 'obj-pour-espresso' ? 'rim-guide' : ''}`}
           onClick={onPourEspresso}
           title="Pour hot dark-roast coffee into glass (blends automatically)"
           aria-label={ui.coffeeLabel}
         >
+          {brewer.shotsRemaining > 0 && !kettleIsCold && (
+            <div className="prop-hot-fx" aria-hidden="true">
+              <span className="prop-steam-wisp w1" />
+              <span className="prop-steam-wisp w2" />
+            </div>
+          )}
           <img
-            src={FOOD_ART.pourCoffee}
+            src={FOOD_ART.drinkCoffee}
             alt=""
-            className="wb-art-img"
+            className="wb-art-img wb-prop-img"
             draggable={false}
           />
           <span className="wb-label">{ui.coffeeLabel}</span>
@@ -243,7 +258,7 @@ export function DrinkSteamerStation({
             type="button"
             id="obj-pour-tea"
             data-debug-label="pour-tea"
-            className={`wb-tile wb-pour-tile ${
+            className={`wb-tile wb-pour-tile wb-prop-btn ${
               brewer.shotsRemaining > 0 && !kettleIsCold ? 'has-brew' : ''
             } ${guideTargetId === 'obj-pour-tea' ? 'rim-guide' : ''}`}
             onClick={onPourTea}
@@ -251,9 +266,9 @@ export function DrinkSteamerStation({
             aria-label={ui.redTeaLabel}
           >
             <img
-              src={FOOD_ART.pourTea}
+              src={FOOD_ART.drinkTea}
               alt=""
-              className="wb-art-img"
+              className="wb-art-img wb-prop-img"
               draggable={false}
             />
             <span className="wb-label">{ui.redTeaLabel}</span>
@@ -265,7 +280,7 @@ export function DrinkSteamerStation({
             type="button"
             id={steamer.portionsRemaining > 0 ? 'obj-steamer-scoop' : 'obj-steamer'}
             data-debug-label="bamboo-steamer"
-            className={`wb-tile wb-appliance ${
+            className={`wb-tile wb-appliance wb-prop-btn ${
               !hasGuide &&
               (steamer.status === 'steaming' ||
                 (steamer.portionsRemaining > 0 && !steamerIsCold))
@@ -292,6 +307,12 @@ export function DrinkSteamerStation({
             }
             aria-label="Bamboo rice steamer"
           >
+            {(steamer.status === 'steaming' || (steamer.portionsRemaining > 0 && !steamerIsCold)) && (
+              <div className="prop-hot-fx" aria-hidden="true">
+                <span className="prop-steam-wisp w1" />
+                <span className="prop-steam-wisp w2" />
+              </div>
+            )}
             <span className="wb-pan-icon" aria-hidden="true">
               <DishStepIconSvg iconKey="steamer" />
             </span>
@@ -311,13 +332,13 @@ export function DrinkSteamerStation({
         )}
       </div>
 
-      {/* Row 2: Glass, Milk/Syrup, Crushed Ice, + Lime (when Lime Tea unlocked) */}
+      {/* Row 2: Row of Glasses, Milk Can / Syrup, Ice Bucket, + Lime (when Lime Tea unlocked) */}
       <div className={`wb-row wb-grid cols-${row2Count}`}>
         <button
           type="button"
           id="obj-glass-stack"
           data-debug-label="glass-stack"
-          className={`wb-tile ${
+          className={`wb-tile wb-prop-btn ${
             guideTargetId === 'obj-glass-stack' ? 'rim-guide' : ''
           }`}
           onClick={onPlaceGlass}
@@ -325,9 +346,9 @@ export function DrinkSteamerStation({
           aria-label={ui.glassLabel}
         >
           <img
-            src={FOOD_ART.glassEmpty}
+            src={FOOD_ART.glassesRow}
             alt=""
-            className="wb-art-img"
+            className="wb-art-img wb-prop-img"
             draggable={false}
           />
           <span className="wb-label">{ui.glassLabel}</span>
@@ -337,16 +358,25 @@ export function DrinkSteamerStation({
           type="button"
           id="obj-milk-pour"
           data-debug-label="milk-syrup-tin"
-          className={`wb-tile ${inBand ? 'applied-glow' : ''} ${
+          className={`wb-tile wb-prop-btn ${inBand ? 'applied-glow' : ''} ${
             guideTargetId === 'obj-milk-pour' ? 'rim-guide' : ''
           }`}
           onClick={onStartMilkPour}
           title="One tap pours the right amount"
           aria-label={isTeaMode ? ui.syrupLabel : ui.milkLabel}
         >
-          <span className="wb-pan-icon" aria-hidden="true">
-            <DishStepIconSvg iconKey={isTeaMode ? 'syrup' : 'milk'} />
-          </span>
+          {isTeaMode ? (
+            <span className="wb-pan-icon" aria-hidden="true">
+              <DishStepIconSvg iconKey="syrup" />
+            </span>
+          ) : (
+            <img
+              src={FOOD_ART.milkCan}
+              alt=""
+              className="wb-art-img wb-prop-img"
+              draggable={false}
+            />
+          )}
           <span className="wb-label">{isTeaMode ? ui.syrupLabel : ui.milkLabel}</span>
         </button>
 
@@ -354,16 +384,19 @@ export function DrinkSteamerStation({
           type="button"
           id="obj-ice-bucket"
           data-debug-label="ice-bucket"
-          className={`wb-tile ${glass.hasIce ? 'applied-glow' : ''} ${
+          className={`wb-tile wb-prop-btn ${glass.hasIce ? 'applied-glow' : ''} ${
             guideTargetId === 'obj-ice-bucket' ? 'rim-guide' : ''
           }`}
           onClick={onAddIce}
           title="Scoop glistening crushed ice into the glass"
           aria-label={ui.iceLabel}
         >
-          <span className="wb-pan-icon" aria-hidden="true">
-            <DishStepIconSvg iconKey="ice" />
-          </span>
+          <img
+            src={FOOD_ART.iceBucket}
+            alt=""
+            className="wb-art-img wb-prop-img"
+            draggable={false}
+          />
           <span className="wb-label">{ui.iceLabel}</span>
         </button>
 
@@ -372,7 +405,7 @@ export function DrinkSteamerStation({
             type="button"
             id="obj-lime-basket"
             data-debug-label="lime-basket"
-            className={`wb-tile ${glass.limeSqueezes > 0 ? 'applied-glow' : ''} ${
+            className={`wb-tile wb-prop-btn ${glass.limeSqueezes > 0 ? 'applied-glow' : ''} ${
               guideTargetId === 'obj-lime-basket' ? 'rim-guide' : ''
             }`}
             onClick={onSqueezeLime}
@@ -389,9 +422,15 @@ export function DrinkSteamerStation({
         )}
       </div>
 
-      {/* Row 3: Live Drink Coaster + Special Info + Drink Bin (Stir Spoon removed — automatic!) */}
+      {/* Row 3: Painted Woven Coaster & Glass + Special Info + Drink Bin */}
       <div className="wb-row wb-drinks-bottom">
         <div className="wb-coaster-wrap" data-debug-label="coaster-glass">
+          <img
+            src={FOOD_ART.rattanCoaster}
+            alt=""
+            className="wb-coaster-bg-art"
+            draggable={false}
+          />
           {glass.hasGlass ? (
             <div className="wb-live-glass-row">
               <div
@@ -449,6 +488,12 @@ export function DrinkSteamerStation({
               onClick={onPlaceGlass}
               aria-label={ui.setGlassLabel}
             >
+              <img
+                src={FOOD_ART.emptyGlass}
+                alt=""
+                className="wb-coaster-ghost-glass"
+                draggable={false}
+              />
               <span className="wb-label">{ui.setGlassLabel}</span>
             </button>
           )}

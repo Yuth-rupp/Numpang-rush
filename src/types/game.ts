@@ -425,3 +425,21 @@ export interface ServeCoinFloat {
   badgeTone?: 'gold' | 'combo';
   tags?: ServeFloatTag[];
 }
+
+export interface CounterCoinPile {
+  id: number;
+  seatIndex: 0 | 1 | 2 | 3;
+  amount: number;
+  createdAt: number;
+  collecting?: boolean;
+}
+
+export interface FlyingIngredient {
+  id: number;
+  imgSrc: string;
+  fromX: number;
+  fromY: number;
+  dx: number;
+  dy: number;
+}
+
