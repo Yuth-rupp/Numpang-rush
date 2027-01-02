@@ -911,6 +911,7 @@ export function useCustomers({
       const evalResult =
         source.kind === 'board'
           ? evaluateServedFood(boards[source.idx], cust, saveRef.current.upgrades, streak, {
+              mode: saveRef.current.mode,
               targetDishId,
               targetModifiers: targetMods,
               isSpecialItem,
@@ -919,6 +920,7 @@ export function useCustomers({
               orderCompleted: isFinishingOrder,
             })
           : evaluateServedDrink(glassRef.current, cust, saveRef.current.upgrades, streak, {
+              mode: saveRef.current.mode,
               targetDishId,
               targetModifiers: targetMods,
               isSpecialItem,
@@ -1316,7 +1318,14 @@ export function useCustomers({
 
       // 1) Prefer any unserved item that is 100% COMPLETE first
       for (const item of unserved) {
-        const check = evaluateSingleItemReadiness(item.dishId, item.modifiers, boards, glass);
+        const check = evaluateSingleItemReadiness(
+          item.dishId,
+          item.modifiers,
+          boards,
+          glass,
+          undefined,
+          saveRef.current.mode
+        );
         if (!check.isComplete) continue;
         if (isDrinkDish(item.dishId)) {
           executeServe(customerUid, { kind: 'drink' });
@@ -1386,7 +1395,7 @@ export function useCustomers({
 
     // Only auto-serve via bell when at least one unserved item on a ticket is 100% complete
     const completeCust = waiting.find(
-      (c) => evaluateOrderReadiness(c.order, boards, glass).isComplete
+      (c) => evaluateOrderReadiness(c.order, boards, glass, undefined, saveRef.current.mode).isComplete
     );
     if (completeCust) {
       handleServeCustomerClick(completeCust.uid);
@@ -1397,7 +1406,14 @@ export function useCustomers({
     for (const c of waiting) {
       const unserved = getUnservedOrderItems(c.order);
       for (const item of unserved) {
-        const readiness = evaluateSingleItemReadiness(item.dishId, item.modifiers, boards, glass);
+        const readiness = evaluateSingleItemReadiness(
+          item.dishId,
+          item.modifiers,
+          boards,
+          glass,
+          undefined,
+          saveRef.current.mode
+        );
         if (isDrinkDish(item.dishId) && glass.hasGlass && readiness.missingItems.length > 0) {
           showToast(
             `${DISH_SPECS[item.dishId].shortName} not done yet — missing ${formatMissingItems(readiness.missingItems)}`,

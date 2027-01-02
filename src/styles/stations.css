@@ -14,12 +14,12 @@
   padding: 6px;
   border-radius: 14px;
   background:
-    radial-gradient(ellipse 90% 48% at 50% 0%, rgba(255, 224, 152, 0.12), transparent 72%),
-    linear-gradient(180deg, rgba(58, 31, 14, 0.88) 0%, rgba(36, 18, 8, 0.94) 100%);
-  border: 1px solid rgba(242, 177, 52, 0.24);
+    radial-gradient(ellipse 90% 48% at 50% 0%, rgba(255, 224, 152, 0.14), transparent 72%),
+    linear-gradient(180deg, rgba(52, 26, 11, 0.68) 0%, rgba(30, 14, 6, 0.78) 100%);
+  border: 1px solid rgba(255, 212, 128, 0.3);
   box-shadow:
-    inset 0 1px 0 rgba(255, 240, 200, 0.14),
-    0 4px 12px rgba(14, 7, 2, 0.34);
+    inset 0 1px 0 rgba(255, 240, 200, 0.18),
+    0 4px 12px rgba(14, 7, 2, 0.36);
   overflow: visible;
 }
 
@@ -54,7 +54,7 @@
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
-/* Primary interactive workbench tile (>=44x44px, tactile lift & press) */
+/* Primary interactive workbench tile (>=44x44px, warm painted teak lift & press) */
 .wb-tile {
   position: relative;
   min-width: 44px;
@@ -64,9 +64,9 @@
   padding: 4px 3px 3px;
   border-radius: 11px;
   background:
-    radial-gradient(ellipse 90% 60% at 50% 10%, rgba(255, 232, 174, 0.14), transparent 74%),
-    linear-gradient(180deg, rgba(96, 54, 24, 0.92) 0%, rgba(62, 33, 14, 0.96) 100%);
-  border: 1px solid rgba(242, 177, 52, 0.28);
+    radial-gradient(ellipse 90% 60% at 50% 10%, rgba(255, 232, 174, 0.18), transparent 74%),
+    linear-gradient(180deg, rgba(96, 54, 22, 0.78) 0%, rgba(56, 29, 12, 0.86) 100%);
+  border: 1px solid rgba(255, 210, 118, 0.34);
   color: var(--cream);
   display: flex;
   flex-direction: column;
@@ -74,8 +74,8 @@
   justify-content: center;
   gap: 2px;
   box-shadow:
-    inset 0 1px 0 rgba(255, 244, 212, 0.18),
-    0 2px 6px rgba(14, 7, 2, 0.36);
+    inset 0 1px 0 rgba(255, 244, 212, 0.22),
+    0 2px 6px rgba(14, 7, 2, 0.38);
   transition:
     transform 120ms ease,
     border-color 140ms ease,
@@ -85,10 +85,10 @@
 }
 
 .wb-tile:hover:not(:disabled) {
-  border-color: rgba(255, 214, 118, 0.72);
+  border-color: rgba(255, 214, 118, 0.76);
   background:
-    radial-gradient(ellipse 90% 60% at 50% 10%, rgba(255, 236, 182, 0.24), transparent 74%),
-    linear-gradient(180deg, rgba(114, 65, 28, 0.96) 0%, rgba(74, 40, 17, 0.98) 100%);
+    radial-gradient(ellipse 90% 60% at 50% 10%, rgba(255, 236, 182, 0.26), transparent 74%),
+    linear-gradient(180deg, rgba(118, 67, 28, 0.88) 0%, rgba(72, 38, 16, 0.92) 100%);
   transform: translate3d(0, -1.5px, 0);
 }
 
@@ -110,34 +110,35 @@
 .wb-tone-glaze {
   background:
     radial-gradient(ellipse 90% 60% at 50% 10%, rgba(255, 214, 118, 0.22), transparent 72%),
-    linear-gradient(180deg, rgba(122, 64, 18, 0.95) 0%, rgba(78, 38, 12, 0.98) 100%);
+    linear-gradient(180deg, rgba(122, 64, 18, 0.86) 0%, rgba(78, 38, 12, 0.92) 100%);
 }
 
 .wb-art-img {
-  width: 34px;
-  height: 28px;
-  max-width: 82%;
-  max-height: 54%;
+  width: 44px;
+  height: 34px;
+  max-width: 88%;
+  max-height: 60%;
   object-fit: contain;
   display: block;
   pointer-events: none;
-  filter: drop-shadow(0 2px 4px rgba(14, 6, 2, 0.56));
+  filter: drop-shadow(0 2px 5px rgba(14, 6, 2, 0.62));
 }
 
 .wb-pan-icon {
-  width: 28px;
-  height: 26px;
+  width: 34px;
+  height: 30px;
   display: grid;
   place-items: center;
   flex-shrink: 0;
   pointer-events: none;
+  filter: drop-shadow(0 2px 4px rgba(14, 6, 2, 0.52));
 }
 
 .wb-pan-icon > svg {
-  width: 24px !important;
-  height: 24px !important;
-  max-width: 24px;
-  max-height: 24px;
+  width: 30px !important;
+  height: 30px !important;
+  max-width: 30px;
+  max-height: 30px;
 }
 
 .wb-icon-accent {
@@ -157,12 +158,32 @@
   font-weight: 800;
   line-height: 1.12;
   color: #fff8ea;
-  text-shadow: 0 1px 2px rgba(14, 6, 2, 0.85);
+  text-shadow: 0 1px 2px rgba(14, 6, 2, 0.9);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   padding: 0 2px;
   pointer-events: none;
+}
+
+.whisper-kbd {
+  display: inline-block;
+  margin-left: 3px;
+  padding: 0 3px;
+  border-radius: 3px;
+  background: rgba(24, 12, 4, 0.65);
+  border: 1px solid rgba(255, 224, 152, 0.3);
+  color: var(--gold-bright);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+@media (max-width: 1024px), (hover: none) {
+  .whisper-kbd {
+    display: none;
+  }
 }
 
 .wb-label.cold-cue {
@@ -197,6 +218,7 @@
 }
 
 .wb-brazier-bed {
+  position: relative;
   flex: 1 1 auto;
   min-height: 68px;
   display: grid;
@@ -204,18 +226,53 @@
   padding: 5px;
   border-radius: 12px;
   background:
-    radial-gradient(ellipse 80% 70% at 50% 60%, rgba(228, 87, 46, 0.34), rgba(44, 18, 8, 0.92) 72%),
+    radial-gradient(ellipse 84% 72% at 50% 62%, rgba(235, 96, 42, 0.42), rgba(44, 18, 8, 0.9) 72%),
     repeating-linear-gradient(
       90deg,
-      rgba(16, 8, 4, 0.5) 0px,
-      rgba(16, 8, 4, 0.5) 3px,
+      rgba(16, 8, 4, 0.52) 0px,
+      rgba(16, 8, 4, 0.52) 3px,
       transparent 3px,
       transparent 16px
     ),
     linear-gradient(180deg, #2d1409 0%, #1b0b05 100%);
-  border: 1.5px solid rgba(242, 134, 52, 0.42);
-  box-shadow: inset 0 4px 12px rgba(10, 4, 2, 0.68);
+  border: 1.5px solid rgba(242, 134, 52, 0.48);
+  box-shadow: inset 0 4px 12px rgba(10, 4, 2, 0.7);
+  overflow: hidden;
 }
+
+.brazier-ember-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 72%, rgba(255, 138, 48, 0.34), transparent 72%),
+    radial-gradient(ellipse 46% 36% at 28% 66%, rgba(255, 198, 92, 0.2), transparent 68%);
+  animation: emberFlicker 2.2s ease-in-out infinite;
+  z-index: 0;
+}
+
+.brazier-sizzle-fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  overflow: hidden;
+}
+
+.sizzle-spark {
+  position: absolute;
+  bottom: 24%;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff8c8 0%, #fb923c 65%, transparent 100%);
+  box-shadow: 0 0 6px rgba(255, 184, 72, 0.9);
+  animation: sizzleSparkUp 0.95s ease-out infinite;
+}
+
+.sizzle-spark.s1 { left: 26%; animation-delay: 0s; }
+.sizzle-spark.s2 { left: 52%; animation-delay: 0.32s; }
+.sizzle-spark.s3 { left: 74%; animation-delay: 0.62s; }
 
 .wb-brazier-bed.coal-tier-1 {
   border-color: rgba(255, 178, 72, 0.56);
@@ -533,19 +590,28 @@
   pointer-events: none;
 }
 
-/* Warm worn-teak cutting board stage */
+/* Warm worn-teak cutting board stage with painted wood grain */
 .wb-board-stage {
   flex: 1 1 auto;
-  min-height: 58px;
+  min-height: 62px;
   display: flex;
   flex-direction: column;
   padding: 4px;
   border-radius: 12px;
   background:
-    radial-gradient(ellipse 90% 60% at 30% 20%, rgba(255, 224, 156, 0.18), transparent 72%),
-    linear-gradient(180deg, #9a6030 0%, #7d4920 55%, #633716 100%);
-  border: 1.5px solid rgba(255, 214, 134, 0.42);
-  box-shadow: inset 0 2px 6px rgba(24, 11, 4, 0.34);
+    radial-gradient(ellipse 92% 62% at 32% 18%, rgba(255, 226, 158, 0.24), transparent 72%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(52, 24, 8, 0.08) 0px,
+      rgba(52, 24, 8, 0.08) 2px,
+      transparent 2px,
+      transparent 11px
+    ),
+    linear-gradient(180deg, #a86a34 0%, #864f22 52%, #683b17 100%);
+  border: 1.5px solid rgba(255, 218, 138, 0.48);
+  box-shadow:
+    inset 0 2px 6px rgba(24, 11, 4, 0.32),
+    inset 0 1px 0 rgba(255, 238, 196, 0.28);
   overflow: visible;
 }
 
@@ -907,6 +973,8 @@
 }
 
 .wb-special-btn {
+  flex: 0 0 56px;
+  width: 56px;
   background:
     radial-gradient(circle at 50% 25%, rgba(255, 214, 118, 0.24), transparent 72%),
     linear-gradient(180deg, rgba(96, 54, 20, 0.92) 0%, rgba(56, 30, 12, 0.96) 100%);
@@ -1107,14 +1175,19 @@
 
 .painted-board-dish {
   position: relative;
-  width: 96%;
-  height: 96%;
-  max-width: 150px;
-  max-height: 96px;
+  width: 98%;
+  height: 98%;
+  max-width: 196px;
+  max-height: 118px;
   display: flex;
   align-items: center;
   justify-content: center;
   pointer-events: none;
+}
+
+.wb-zone-toppings.has-expanded-board .painted-board-dish {
+  max-width: 230px;
+  max-height: 138px;
 }
 
 .board-dish-img {
@@ -1123,7 +1196,46 @@
   object-fit: contain;
   display: block;
   pointer-events: none;
+  filter: drop-shadow(0 5px 10px rgba(20, 8, 2, 0.56));
 }
+
+/* Rising warm steam wisps & pork sizzle sparks directly on the building dish */
+.dish-steam-layer {
+  position: absolute;
+  inset: -6% 8% 12% 8%;
+  pointer-events: none;
+  z-index: 6;
+  overflow: visible;
+}
+
+.dish-steam-wisp {
+  position: absolute;
+  bottom: 42%;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 250, 236, 0.58) 0%, rgba(255, 244, 218, 0.2) 52%, transparent 75%);
+  animation: dishSteamWisp 2s ease-out infinite;
+}
+
+.dish-steam-wisp.w1 { left: 26%; animation-delay: 0s; }
+.dish-steam-wisp.w2 { left: 48%; animation-delay: 0.65s; }
+.dish-steam-wisp.w3 { left: 68%; animation-delay: 1.3s; }
+
+.dish-sizzle-spark {
+  position: absolute;
+  bottom: 44%;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fffbeb 0%, #fbbf24 58%, transparent 100%);
+  box-shadow: 0 0 6px rgba(251, 146, 60, 0.9);
+  animation: sizzleSparkUp 1.05s ease-out infinite;
+}
+
+.dish-sizzle-spark.s1 { left: 32%; animation-delay: 0.1s; }
+.dish-sizzle-spark.s2 { left: 54%; animation-delay: 0.48s; }
+.dish-sizzle-spark.s3 { left: 66%; animation-delay: 0.82s; }
 
 .dish-pate-smear {
   position: absolute;
@@ -1412,31 +1524,36 @@
   .wb-tile {
     min-width: 44px;
     min-height: 44px;
-    padding: 2px 2px;
+    padding: 2px 1px;
     border-radius: 9px;
     gap: 1px;
   }
 
   .wb-art-img {
-    width: 24px;
-    height: 20px;
+    width: 30px;
+    height: 24px;
   }
 
   .wb-pan-icon {
-    width: 20px;
-    height: 18px;
+    width: 24px;
+    height: 22px;
   }
 
   .wb-pan-icon > svg {
-    width: 18px !important;
-    height: 18px !important;
-    max-width: 18px;
-    max-height: 18px;
+    width: 22px !important;
+    height: 22px !important;
+    max-width: 22px;
+    max-height: 22px;
   }
 
   .wb-label {
     font-size: 12px;
-    line-height: 1.1;
+    line-height: 1.08;
+    padding: 0 1px;
+  }
+
+  .whisper-kbd {
+    display: none;
   }
 
   .wb-zone-grill .wb-sources {
@@ -1471,6 +1588,11 @@
     min-width: 44px;
     min-height: 44px;
     height: 44px;
+  }
+
+  .wb-compact-tool.wb-special-btn {
+    flex: 0 0 54px;
+    width: 54px;
   }
 
   .wb-resting-rack {
@@ -1524,8 +1646,8 @@
   }
 
   .wb-starter-img {
-    width: 24px;
-    height: 18px;
+    width: 30px;
+    height: 22px;
   }
 
   .wb-nbc-tile,
@@ -1549,11 +1671,17 @@
   }
 
   .painted-board-dish {
-    max-height: 48px;
+    max-width: 168px;
+    max-height: 62px;
+  }
+
+  .wb-zone-toppings.has-expanded-board .painted-board-dish {
+    max-width: 210px;
+    max-height: 98px;
   }
 
   .painted-drink-glass {
-    max-height: 54px;
+    max-height: 62px;
   }
 
   .wb-action-btn,

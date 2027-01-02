@@ -6,6 +6,7 @@ import { getUi } from '../data/i18n';
 import {
   evaluateBoardReadinessForCustomers,
   formatMissingItems,
+  getUnservedOrderItems,
 } from '../engine/craftEvaluator';
 import { GRAVY_COLD_WARMTH } from '../hooks/useAssembly';
 import type {
@@ -32,6 +33,7 @@ interface CuttingAssemblyStationProps {
   language: LanguageCode;
   upgrades: Record<string, number>;
   customers: ActiveCustomer[];
+  selectedCustomerUid?: number | null;
   unlocked: UnlockedCounterFeatures;
   bins: PrepBinState[];
   choppingTask: ChoppingTask | null;
@@ -45,6 +47,7 @@ interface CuttingAssemblyStationProps {
   debugHotspots: boolean;
   onSelectBoard: (idx: number) => void;
   onUsePrepPan: (id: PrepIngredientId) => void;
+  onUseCozyVeggies: () => void;
   onStartChop: (id: ChoppableId) => void;
   onPerformCut: () => void;
   onPlaceBase: (base: 'baguette' | 'bowl' | 'plate' | 'noodle_bowl', idx: number) => void;
@@ -67,10 +70,14 @@ function getPanIconKey(id: PrepIngredientId): string {
   switch (id) {
     case 'pate':
       return 'pate';
+    case 'pickles':
+      return 'pickles';
+    case 'herbs':
+      return 'herbs';
+    case 'chili':
+      return 'chili';
     case 'mango':
       return 'mango';
-    default:
-      return 'toppings';
   }
 }
 
@@ -78,6 +85,7 @@ export function CuttingAssemblyStation({
   mode,
   language,
   customers,
+  selectedCustomerUid = null,
   unlocked,
   bins,
   choppingTask,
@@ -91,6 +99,7 @@ export function CuttingAssemblyStation({
   debugHotspots,
   onSelectBoard,
   onUsePrepPan,
+  onUseCozyVeggies,
   onPerformCut,
   onPlaceBase,
   onPlaceNoodles,
@@ -168,6 +177,34 @@ export function CuttingAssemblyStation({
     bin.id === 'mango' ? unlocked.hasMangoRice : true
   );
 
+  // Determine whether active Cozy Num Pang / Bai Sach Chrouk order asks for No Chili
+  const waitingCustomers = customers.filter((c) => c.status === 'waiting');
+  const orderedWaiting =
+    selectedCustomerUid !== null
+      ? [...waitingCustomers].sort((a, b) =>
+          a.uid === selectedCustomerUid ? -1 : b.uid === selectedCustomerUid ? 1 : 0
+        )
+      : waitingCustomers;
+  let activeVeggieNoChili = false;
+  for (const cust of orderedWaiting) {
+    const match = getUnservedOrderItems(cust.order).find(
+      (it) =>
+        it.dishId === 'num_pang' ||
+        it.dishId === 'num_pang_special' ||
+        it.dishId === 'bai_sach_chrouk'
+    );
+    if (match) {
+      activeVeggieNoChili = match.modifiers.includes('no_chili');
+      break;
+    }
+  }
+
+  const isCozy = mode === 'cozy';
+  const showSauceBtn = !isCozy || unlocked.hasRicePlate;
+  const showCoconutBtn = unlocked.hasMangoRice;
+  const showWrapBtn = !isCozy;
+  const showFinishRow = showSauceBtn || showCoconutBtn || showWrapBtn;
+
   const canSauce =
     Boolean(activeBoard) &&
     ((activeBoard.base === 'baguette' && activeBoard.isSplit && !activeBoard.isWrapped) ||
@@ -198,51 +235,113 @@ export function CuttingAssemblyStation({
     (unlocked.hasNumBanhChok ? 1 : 0) +
     (unlocked.hasRicePlate ? 1 : 0);
 
-  const finishCount = 3 + (unlocked.hasMangoRice ? 1 : 0);
+  const finishCount =
+    (showSauceBtn ? 1 : 0) + (showCoconutBtn ? 1 : 0) + (showWrapBtn ? 1 : 0) + 1;
+
+  const cozyPanCount = 2 + (unlocked.hasMangoRice ? 1 : 0);
 
   return (
     <section
       className={`wb-zone wb-zone-toppings ${
-        mode === 'cozy' ? 'is-cozy-mode' : ''
-      } ${unlocked.hasNumBanhChok ? 'has-nbc-row' : ''} ${
-        debugHotspots ? 'debug-hotspots' : ''
-      }`}
+        isCozy ? 'is-cozy-mode' : ''
+      } ${!showFinishRow ? 'has-expanded-board' : ''} ${
+        unlocked.hasNumBanhChok ? 'has-nbc-row' : ''
+      } ${debugHotspots ? 'debug-hotspots' : ''}`}
       aria-label={ui.groupToppings}
       onContextMenu={(e) => e.preventDefault()}
     >
-      {/* Row 1: Unlocked Ingredient Pans (4 on Day 1, 5 when Mango unlocks) */}
-      <div className={`wb-row wb-grid cols-${visibleBins.length}`}>
-        {visibleBins.map((bin) => {
-          const meta = PREP_INGREDIENTS[bin.id];
-          const isEmpty = !meta.unlimited && bin.portions <= 0;
-          const isGuided = guideTargetId === `obj-pan-${bin.id}`;
+      {/* Row 1: Unlocked Ingredient Pans (Cozy: Pâté + Veggies [+ Mango]; Chef: Pâté, Pickles, Herbs, Chili [+ Mango]) */}
+      {isCozy ? (
+        <div className={`wb-row wb-grid cols-${cozyPanCount}`}>
+          <button
+            type="button"
+            id="obj-pan-pate"
+            data-debug-label="pan-pate"
+            className={`wb-tile wb-pan-tile pan-pate ${
+              guideTargetId === 'obj-pan-pate' ? 'rim-guide' : ''
+            }`}
+            onClick={() => onUsePrepPan('pate')}
+            title="One tap spreads house liver pâté"
+            aria-label={ui.pateShort}
+          >
+            <span className="wb-pan-icon" aria-hidden="true">
+              <DishStepIconSvg iconKey="pate" />
+            </span>
+            <span className="wb-label">{ui.pateShort}</span>
+          </button>
 
-          return (
-            <button
-              key={bin.id}
-              type="button"
-              id={`obj-pan-${bin.id}`}
-              data-debug-label={`pan-${bin.id}`}
-              className={`wb-tile wb-pan-tile pan-${bin.id} ${
-                isEmpty ? 'pan-empty' : ''
-              } ${isGuided ? 'rim-guide' : ''}`}
-              onClick={() => onUsePrepPan(bin.id)}
-              title={`One tap adds ready ${meta.label}`}
-              aria-label={`Add ${meta.label}`}
-            >
-              <span
-                className="wb-pan-dot"
-                style={{ backgroundColor: meta.accent }}
-                aria-hidden="true"
+          <button
+            type="button"
+            id="obj-pan-veggies"
+            data-debug-label="pan-veggies"
+            className={`wb-tile wb-pan-tile pan-veggies ${
+              guideTargetId === 'obj-pan-veggies' ? 'rim-guide' : ''
+            }`}
+            onClick={onUseCozyVeggies}
+            title="One tap adds pickles, herbs, and ticket-matched chili"
+            aria-label={ui.cozyVeggiesShort}
+          >
+            <span className="wb-pan-icon" aria-hidden="true">
+              <DishStepIconSvg
+                iconKey={activeVeggieNoChili ? 'veggies_no_chili' : 'veggies'}
               />
+            </span>
+            <span className="wb-label">{ui.cozyVeggiesShort}</span>
+          </button>
+
+          {unlocked.hasMangoRice && (
+            <button
+              type="button"
+              id="obj-pan-mango"
+              data-debug-label="pan-mango"
+              className={`wb-tile wb-pan-tile pan-mango ${
+                guideTargetId === 'obj-pan-mango' ? 'rim-guide' : ''
+              }`}
+              onClick={() => onUsePrepPan('mango')}
+              title="One tap adds sweet Kampot mango"
+              aria-label={ui.mangoShort}
+            >
               <span className="wb-pan-icon" aria-hidden="true">
-                <DishStepIconSvg iconKey={getPanIconKey(bin.id)} />
+                <DishStepIconSvg iconKey="mango" />
               </span>
-              <span className="wb-label">{getPanLabel(bin.id)}</span>
+              <span className="wb-label">{ui.mangoShort}</span>
             </button>
-          );
-        })}
-      </div>
+          )}
+        </div>
+      ) : (
+        <div className={`wb-row wb-grid cols-${visibleBins.length}`}>
+          {visibleBins.map((bin) => {
+            const meta = PREP_INGREDIENTS[bin.id];
+            const isEmpty = !meta.unlimited && bin.portions <= 0;
+            const isGuided = guideTargetId === `obj-pan-${bin.id}`;
+
+            return (
+              <button
+                key={bin.id}
+                type="button"
+                id={`obj-pan-${bin.id}`}
+                data-debug-label={`pan-${bin.id}`}
+                className={`wb-tile wb-pan-tile pan-${bin.id} ${
+                  isEmpty ? 'pan-empty' : ''
+                } ${isGuided ? 'rim-guide' : ''}`}
+                onClick={() => onUsePrepPan(bin.id)}
+                title={`One tap adds ready ${meta.label}`}
+                aria-label={`Add ${meta.label}`}
+              >
+                <span
+                  className="wb-pan-dot"
+                  style={{ backgroundColor: meta.accent }}
+                  aria-hidden="true"
+                />
+                <span className="wb-pan-icon" aria-hidden="true">
+                  <DishStepIconSvg iconKey={getPanIconKey(bin.id)} />
+                </span>
+                <span className="wb-label">{getPanLabel(bin.id)}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Row 2: Teak Cutting Board Workspace (enlarges automatically when fewer rows/starters exist) */}
       <div className="wb-row wb-board-stage" data-debug-label="cutting-board">
@@ -269,7 +368,7 @@ export function CuttingAssemblyStation({
           <div className={`wb-boards-grid count-${boards.length}`}>
             {boards.map((board, idx) => {
               const isActive = idx === activeBoardIndex;
-              const readiness = evaluateBoardReadinessForCustomers(board, idx, customers);
+              const readiness = evaluateBoardReadinessForCustomers(board, idx, customers, mode);
               const { isComplete, hasMainIngredients, missingItems } = readiness;
               const isConfirmArmed = confirmBoardIdx === idx;
               const canUndo = Boolean(boardHistory[idx]);
@@ -459,7 +558,7 @@ export function CuttingAssemblyStation({
                       </button>
 
                       {/* Non-overlapping sibling action buttons beside the live dish */}
-                      {(canUndo || isComplete || hasMainIngredients) && (
+                      {(canUndo || isComplete || hasMainIngredients || (!showFinishRow && board.base)) && (
                         <div className="wb-board-actions">
                           {canUndo && (
                             <button
@@ -475,7 +574,26 @@ export function CuttingAssemblyStation({
                               <Undo2 size={15} aria-hidden="true" />
                             </button>
                           )}
-                          {isComplete ? (
+                          {!showFinishRow && board.base && (
+                            <button
+                              type="button"
+                              id={idx === activeBoardIndex ? 'obj-board-trash' : undefined}
+                              className={`wb-action-btn wb-bin-btn ${
+                                idx === activeBoardIndex && guideTargetId === 'obj-board-trash'
+                                  ? 'rim-guide'
+                                  : ''
+                              }`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onClearBoard(idx);
+                              }}
+                              title="Clear active cutting board"
+                              aria-label="Clear cutting board"
+                            >
+                              <Trash2 size={15} aria-hidden="true" />
+                            </button>
+                          )}
+                          {!isCozy && isComplete ? (
                             <button
                               type="button"
                               className="wb-serve-btn"
@@ -487,7 +605,7 @@ export function CuttingAssemblyStation({
                               <HandPlatter size={15} aria-hidden="true" />
                               <span>{ui.serveBtn}</span>
                             </button>
-                          ) : hasMainIngredients ? (
+                          ) : !isCozy && hasMainIngredients ? (
                             <button
                               type="button"
                               className={`wb-serve-btn serve-anyway ${
@@ -595,91 +713,97 @@ export function CuttingAssemblyStation({
         </div>
       )}
 
-      {/* Row 4: Finish & Tools (Sauce, Coconut [when Mango Rice unlocked], Wrap, Board Bin) */}
-      <div className={`wb-row wb-grid cols-${finishCount}`}>
-        <button
-          type="button"
-          id={`obj-sauce-bottle-${activeBoardIndex}`}
-          data-debug-label="sauce-bottle"
-          className={`wb-tile wb-finish-tile ${
-            !hasGuide && canSauce ? 'rim-warm' : ''
-          } ${activeBoard?.sauceDrizzled ? 'applied-glow' : ''} ${
-            sauceGuided ? 'rim-guide' : ''
-          }`}
-          onClick={() => {
-            if (canSauce) onDrizzleSauce(activeBoardIndex);
-          }}
-          title="Drizzle house Tuk Trey garlic-chili sauce"
-          aria-label="Drizzle Tuk Trey sauce"
-        >
-          <span className="wb-pan-icon" aria-hidden="true">
-            <DishStepIconSvg iconKey="sauce" />
-          </span>
-          <span className="wb-label">
-            {activeBoard?.sauceDrizzled ? ui.saucedLabel : ui.sauceLabel}
-          </span>
-        </button>
+      {/* Row 4: Finish & Tools (only shown when unlocked/needed for current mode & day) */}
+      {showFinishRow && (
+        <div className={`wb-row wb-grid cols-${finishCount}`}>
+          {showSauceBtn && (
+            <button
+              type="button"
+              id={`obj-sauce-bottle-${activeBoardIndex}`}
+              data-debug-label="sauce-bottle"
+              className={`wb-tile wb-finish-tile ${
+                !hasGuide && canSauce ? 'rim-warm' : ''
+              } ${activeBoard?.sauceDrizzled ? 'applied-glow' : ''} ${
+                sauceGuided ? 'rim-guide' : ''
+              }`}
+              onClick={() => {
+                if (canSauce) onDrizzleSauce(activeBoardIndex);
+              }}
+              title="Drizzle house Tuk Trey garlic-chili sauce"
+              aria-label="Drizzle Tuk Trey sauce"
+            >
+              <span className="wb-pan-icon" aria-hidden="true">
+                <DishStepIconSvg iconKey="sauce" />
+              </span>
+              <span className="wb-label">
+                {activeBoard?.sauceDrizzled ? ui.saucedLabel : ui.sauceLabel}
+              </span>
+            </button>
+          )}
 
-        {unlocked.hasMangoRice && (
+          {showCoconutBtn && (
+            <button
+              type="button"
+              id={`obj-coconut-pitcher-${activeBoardIndex}`}
+              data-debug-label="coconut-pitcher"
+              className={`wb-tile wb-finish-tile ${
+                !hasGuide && canCoconut ? 'rim-warm' : ''
+              } ${activeBoard?.coconutDrizzled ? 'applied-glow' : ''} ${
+                cocoGuided ? 'rim-guide' : ''
+              }`}
+              onClick={() => {
+                if (canCoconut) onDrizzleCoconut(activeBoardIndex);
+              }}
+              title="Drizzle salted coconut cream onto Mango Sticky Rice"
+              aria-label="Drizzle coconut cream"
+            >
+              <span className="wb-pan-icon" aria-hidden="true">
+                <DishStepIconSvg iconKey="coconut" />
+              </span>
+              <span className="wb-label">
+                {activeBoard?.coconutDrizzled ? ui.creamedLabel : ui.coconutLabel}
+              </span>
+            </button>
+          )}
+
+          {showWrapBtn && (
+            <button
+              type="button"
+              id={`obj-wrap-paper-${activeBoardIndex}`}
+              data-debug-label="kraft-paper"
+              className={`wb-tile wb-finish-tile ${
+                !hasGuide && canWrap ? 'rim-warm' : ''
+              } ${wrapGuided ? 'rim-guide' : ''}`}
+              onClick={() => {
+                if (canWrap) onWrapSandwich(activeBoardIndex);
+              }}
+              title="Wrap finished Num Pang in Phnom Penh kraft paper"
+              aria-label="Wrap sandwich in kraft paper"
+            >
+              <span className="wb-pan-icon" aria-hidden="true">
+                <DishStepIconSvg iconKey="wrap" />
+              </span>
+              <span className="wb-label">{ui.wrapLabel}</span>
+            </button>
+          )}
+
           <button
             type="button"
-            id={`obj-coconut-pitcher-${activeBoardIndex}`}
-            data-debug-label="coconut-pitcher"
-            className={`wb-tile wb-finish-tile ${
-              !hasGuide && canCoconut ? 'rim-warm' : ''
-            } ${activeBoard?.coconutDrizzled ? 'applied-glow' : ''} ${
-              cocoGuided ? 'rim-guide' : ''
+            id="obj-board-trash"
+            data-debug-label="board-bin"
+            className={`wb-tile wb-bin-btn ${
+              guideTargetId === 'obj-board-trash' ? 'rim-guide' : ''
             }`}
-            onClick={() => {
-              if (canCoconut) onDrizzleCoconut(activeBoardIndex);
-            }}
-            title="Drizzle salted coconut cream onto Mango Sticky Rice"
-            aria-label="Drizzle coconut cream"
+            disabled={!activeBoard?.base}
+            onClick={() => onClearBoard(activeBoardIndex)}
+            title="Clear active cutting board"
+            aria-label="Clear cutting board"
           >
-            <span className="wb-pan-icon" aria-hidden="true">
-              <DishStepIconSvg iconKey="coconut" />
-            </span>
-            <span className="wb-label">
-              {activeBoard?.coconutDrizzled ? ui.creamedLabel : ui.coconutLabel}
-            </span>
+            <Trash2 size={16} aria-hidden="true" />
+            <span className="wb-label">{ui.binLabel}</span>
           </button>
-        )}
-
-        <button
-          type="button"
-          id={`obj-wrap-paper-${activeBoardIndex}`}
-          data-debug-label="kraft-paper"
-          className={`wb-tile wb-finish-tile ${
-            !hasGuide && canWrap ? 'rim-warm' : ''
-          } ${wrapGuided ? 'rim-guide' : ''}`}
-          onClick={() => {
-            if (canWrap) onWrapSandwich(activeBoardIndex);
-          }}
-          title="Wrap finished Num Pang in Phnom Penh kraft paper"
-          aria-label="Wrap sandwich in kraft paper"
-        >
-          <span className="wb-pan-icon" aria-hidden="true">
-            <DishStepIconSvg iconKey="wrap" />
-          </span>
-          <span className="wb-label">{ui.wrapLabel}</span>
-        </button>
-
-        <button
-          type="button"
-          id="obj-board-trash"
-          data-debug-label="board-bin"
-          className={`wb-tile wb-bin-btn ${
-            guideTargetId === 'obj-board-trash' ? 'rim-guide' : ''
-          }`}
-          disabled={!activeBoard?.base}
-          onClick={() => onClearBoard(activeBoardIndex)}
-          title="Clear active cutting board"
-          aria-label="Clear cutting board"
-        >
-          <Trash2 size={16} aria-hidden="true" />
-          <span className="wb-label">{ui.binLabel}</span>
-        </button>
-      </div>
+        </div>
+      )}
     </section>
   );
 }

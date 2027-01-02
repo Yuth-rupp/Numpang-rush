@@ -16,6 +16,8 @@ interface UseGrillOptions {
   nextUidRef: React.MutableRefObject<number>;
   customersRef?: React.MutableRefObject<ActiveCustomer[]>;
   placeCookedOntoBoard: (item: RestingItem, preferredBoardIdx?: number) => boolean;
+  placeCozyBread?: () => boolean;
+  placeCozyPork?: () => 'plated' | 'full' | 'none';
   chargeWaste: (reason: string) => void;
   showToast: (msg: string, ms?: number) => void;
   onSoftShake?: (targetId?: string) => void;
@@ -27,6 +29,8 @@ export function useGrill({
   nextUidRef,
   customersRef,
   placeCookedOntoBoard,
+  placeCozyBread,
+  placeCozyPork,
   chargeWaste,
   showToast,
   onSoftShake,
@@ -34,6 +38,7 @@ export function useGrill({
   const [grillItems, setGrillItems] = useState<GrillSlotItem[]>([]);
   const [restingItems, setRestingItems] = useState<RestingItem[]>([]);
   const [stokedRemainingMs, setStokedRemainingMs] = useState(0);
+  const [sizzleBurstAt, setSizzleBurstAt] = useState(0);
   const lastTapRef = useRef<Record<string, number>>({});
 
   const allowTap = useCallback((key: string, ms = GRILL_TAP_GUARD_MS): boolean => {
@@ -56,12 +61,31 @@ export function useGrill({
       soundEngine.unlock();
       if (!allowTap(`add-${type}`)) return;
 
+      // Cozy Mode Num Pang 4-tap magic: Bread & Pork auto-toast/slice/sear/glaze straight onto the board!
+      if (mode === 'cozy' && type === 'baguette' && placeCozyBread) {
+        if (placeCozyBread()) {
+          setSizzleBurstAt(performance.now());
+        }
+        return;
+      }
+      if (mode === 'cozy' && type === 'pork' && placeCozyPork) {
+        const res = placeCozyPork();
+        if (res === 'plated') {
+          setSizzleBurstAt(performance.now());
+          return;
+        }
+        if (res === 'full') {
+          return;
+        }
+      }
+
       if (type === 'egg') {
         if (grillItems.some((g) => g.slotIndex === 3)) {
           showToast('Cast-iron skillet already has an egg frying.');
           return;
         }
         soundEngine.playPorkDrop();
+        setSizzleBurstAt(performance.now());
         setGrillItems((prev) => [
           ...prev,
           {
@@ -109,6 +133,7 @@ export function useGrill({
 
       if (type === 'pork') soundEngine.playPorkDrop();
       else soundEngine.playBreadCrunch();
+      setSizzleBurstAt(performance.now());
 
       const additions: GrillSlotItem[] = [];
       for (let i = 0; i < wantCount; i++) {
@@ -120,6 +145,7 @@ export function useGrill({
           side1Progress: 0,
           side2Progress: 0,
           flipped: false,
+          glazed: mode === 'cozy' && type === 'pork' ? true : undefined,
         });
       }
 
@@ -128,7 +154,7 @@ export function useGrill({
         showToast('2× lemongrass pork placed — flips itself!', 1300);
       }
     },
-    [allowTap, customersRef, grillItems, nextUidRef, restingItems, showToast, upgrades]
+    [allowTap, customersRef, grillItems, mode, nextUidRef, placeCozyBread, placeCozyPork, restingItems, showToast, upgrades]
   );
 
   const handleGlazePork = useCallback(() => {
@@ -280,6 +306,7 @@ export function useGrill({
     setRestingItems,
     stokedRemainingMs,
     setStokedRemainingMs,
+    sizzleBurstAt,
     resetGrill,
     handleAddRawToGrill,
     handleGlazePork,

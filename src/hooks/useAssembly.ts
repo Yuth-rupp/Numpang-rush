@@ -66,6 +66,7 @@ interface UseAssemblyOptions {
   upgrades: Record<string, number>;
   saveRef: React.MutableRefObject<SaveData>;
   customersRef?: React.MutableRefObject<ActiveCustomer[]>;
+  selectedCustomerUidRef?: React.MutableRefObject<number | null>;
   updateSave: (mutator: (prev: SaveData) => SaveData) => void;
   unlockBadge: (id: string) => void;
   chargeWaste: (reason: string) => void;
@@ -89,6 +90,7 @@ export function useAssembly({
   upgrades,
   saveRef,
   customersRef,
+  selectedCustomerUidRef,
   updateSave,
   unlockBadge,
   chargeWaste,
@@ -478,15 +480,197 @@ export function useAssembly({
   const handlePlaceBase = useCallback(
     (base: 'baguette' | 'bowl' | 'plate' | 'noodle_bowl', idx: number) => {
       if (!allowTap(`base-${idx}-${base}`)) return;
-      soundEngine.playClick();
+      const isCozyBag = saveRef.current.mode === 'cozy' && base === 'baguette';
+      if (isCozyBag) soundEngine.playBreadCrunch();
+      else soundEngine.playClick();
       setBoardHistory((prev) => prev.map((h, i) => (i === idx ? null : h)));
       setBoards((prev) =>
-        prev.map((b, i) => (i === idx ? { ...createEmptyBoard(idx), base, lastActionAt: performance.now() } : b))
+        prev.map((b, i) =>
+          i === idx
+            ? {
+                ...createEmptyBoard(idx),
+                base,
+                ...(isCozyBag ? { baseToasted: true, baseToastScore: 1, isSplit: true } : {}),
+                lastActionAt: performance.now(),
+              }
+            : b
+        )
       );
       setActiveBoardIndex(idx);
     },
-    [allowTap]
+    [allowTap, saveRef]
   );
+
+  // Cozy Mode Tap 1 (Bread): 1 tap places a golden toasted, pre-sliced baguette onto the cutting board
+  const placeCozyBread = useCallback((): boolean => {
+    const emptyIdx = boards.findIndex((b) => b.base === null);
+    if (emptyIdx === -1) {
+      onSoftShake?.('obj-grill-baguette');
+      return false;
+    }
+    soundEngine.playBreadCrunch();
+    setBoardHistory((prev) => prev.map((h, i) => (i === emptyIdx ? null : h)));
+    setBoards((prev) =>
+      prev.map((b, i) =>
+        i === emptyIdx
+          ? {
+              ...createEmptyBoard(emptyIdx),
+              base: 'baguette',
+              baseToasted: true,
+              baseToastScore: 1,
+              isSplit: true,
+              lastActionAt: performance.now(),
+            }
+          : b
+      )
+    );
+    setActiveBoardIndex(emptyIdx);
+    return true;
+  }, [boards, onSoftShake]);
+
+  // Cozy Mode Tap 3 (Pork): if a baguette is open on the board, 1 tap grills, glazes & plates the exact pork amount!
+  const placeCozyPork = useCallback((): 'plated' | 'full' | 'none' => {
+    const active = boards[activeBoardIndex];
+    const targetIdx =
+      active?.base === 'baguette' && !active.isWrapped
+        ? activeBoardIndex
+        : boards.findIndex((b) => b.base === 'baguette' && !b.isWrapped);
+    if (targetIdx === -1) return 'none';
+
+    const board = boards[targetIdx];
+    const custs = (customersRef?.current || []).filter((c) => c.status === 'waiting');
+    const selUid = selectedCustomerUidRef?.current;
+    const ordered =
+      selUid != null
+        ? [...custs].sort((a, b) => (a.uid === selUid ? -1 : b.uid === selUid ? 1 : 0))
+        : custs;
+
+    let reqPork = 1;
+    for (const c of ordered) {
+      const npItem = getUnservedOrderItems(c.order).find(
+        (it) => it.dishId === 'num_pang' || it.dishId === 'num_pang_special'
+      );
+      if (npItem) {
+        reqPork = npItem.dishId === 'num_pang_special' || npItem.modifiers.includes('double_pork') ? 2 : 1;
+        break;
+      }
+    }
+
+    const needed = reqPork - board.porkSlices.length;
+    if (needed <= 0) {
+      onSoftShake?.('obj-pork-tray');
+      return 'full';
+    }
+
+    soundEngine.playPorkDrop();
+    soundEngine.playGlazeBaste();
+    snapshotBoard(targetIdx, board);
+    const now = performance.now();
+    const newSlices = Array.from({ length: needed }, () => ({
+      searScore: 1,
+      appearance: 'golden' as const,
+      temp: 100,
+      glazed: true,
+    }));
+    setBoards((prev) =>
+      prev.map((x, i) =>
+        i === targetIdx
+          ? {
+              ...x,
+              isSplit: true,
+              porkSlices: [...x.porkSlices, ...newSlices],
+              lastActionAt: now,
+            }
+          : x
+      )
+    );
+    setActiveBoardIndex(targetIdx);
+    return 'plated';
+  }, [activeBoardIndex, boards, customersRef, onSoftShake, selectedCustomerUidRef, snapshotBoard]);
+
+  // Cozy Mode Tap 4 (Veggies): 1 tap adds pickles, herbs, and ticket-matched chili (skips chili on No Chili!) + auto-sauces Num Pang
+  const handleUseCozyVeggies = useCallback(() => {
+    soundEngine.unlock();
+    if (!allowTap('pan-cozy-veggies')) return;
+    const active = boards[activeBoardIndex];
+    const targetIdx =
+      active && (active.base === 'baguette' || active.base === 'plate') && !active.isWrapped
+        ? activeBoardIndex
+        : boards.findIndex((b) => (b.base === 'baguette' || b.base === 'plate') && !b.isWrapped);
+
+    if (targetIdx === -1) {
+      onSoftShake?.('obj-pan-veggies');
+      return;
+    }
+
+    const board = boards[targetIdx];
+    if (board.base === 'baguette' && !board.isSplit) {
+      onSoftShake?.('obj-pan-veggies');
+      return;
+    }
+
+    const waiting = (customersRef?.current || []).filter((c) => c.status === 'waiting');
+    const selUid = selectedCustomerUidRef?.current;
+    const ordered =
+      selUid != null
+        ? [...waiting].sort((a, b) => (a.uid === selUid ? -1 : b.uid === selUid ? 1 : 0))
+        : waiting;
+
+    let reqPickles = 1;
+    let reqChili = 1;
+    for (const c of ordered) {
+      const match = getUnservedOrderItems(c.order).find((it) =>
+        board.base === 'baguette'
+          ? it.dishId === 'num_pang' || it.dishId === 'num_pang_special'
+          : it.dishId === 'bai_sach_chrouk'
+      );
+      if (match) {
+        reqPickles = match.modifiers.includes('extra_pickles') ? 2 : 1;
+        reqChili = match.modifiers.includes('no_chili')
+          ? 0
+          : match.modifiers.includes('extra_spicy')
+          ? 2
+          : 1;
+        break;
+      }
+    }
+
+    const curPickles = board.counts.pickles || 0;
+    const curHerbs = board.counts.herbs || 0;
+    const curChili = board.counts.chili || 0;
+    const alreadyDone =
+      curPickles >= reqPickles && curHerbs >= 1 && (reqChili === 0 ? curChili === 0 : curChili >= reqChili);
+
+    if (alreadyDone) {
+      onSoftShake?.('obj-pan-veggies');
+      return;
+    }
+
+    soundEngine.playClick();
+    if (board.base === 'baguette') {
+      soundEngine.playSauceDrizzle();
+    }
+    snapshotBoard(targetIdx, board);
+    const now = performance.now();
+    setBoards((prev) =>
+      prev.map((b, i) =>
+        i === targetIdx
+          ? {
+              ...b,
+              counts: {
+                ...b.counts,
+                pickles: Math.max(curPickles, reqPickles),
+                herbs: Math.max(curHerbs, 1),
+                chili: reqChili === 0 ? 0 : Math.max(curChili, reqChili),
+              },
+              sauceDrizzled: b.base === 'baguette' ? true : b.sauceDrizzled,
+              lastActionAt: now,
+            }
+          : b
+      )
+    );
+    setActiveBoardIndex(targetIdx);
+  }, [activeBoardIndex, allowTap, boards, customersRef, onSoftShake, selectedCustomerUidRef, snapshotBoard]);
 
   const handlePlaceNoodles = useCallback(() => {
     soundEngine.unlock();
@@ -764,7 +948,10 @@ export function useAssembly({
     handleStartChop,
     handlePerformCut,
     placeCookedOntoBoard,
+    placeCozyBread,
+    placeCozyPork,
     handleUsePrepPan,
+    handleUseCozyVeggies,
     handlePlaceBase,
     handlePlaceNoodles,
     handleAddNbcVeggies,

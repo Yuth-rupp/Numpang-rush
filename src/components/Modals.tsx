@@ -115,6 +115,27 @@ export function Modals({
 
   const ui = getUi(save.language);
   const unlockedDishes = getUnlockedDishes(save.day, save.mode);
+
+  const getVisualStepsForMode = (dishId: DishId) => {
+    if (save.mode === 'cozy' && dishId === 'num_pang') {
+      return [
+        { iconKey: 'bread', label: ui.breadLabel },
+        { iconKey: 'pate', label: ui.pateShort },
+        { iconKey: 'pork', label: ui.porkLabel },
+        { iconKey: 'veggies', label: ui.cozyVeggiesShort },
+      ];
+    }
+    if (save.mode === 'cozy' && dishId === 'num_pang_special') {
+      return [
+        { iconKey: 'bread', label: ui.breadLabel },
+        { iconKey: 'pate', label: ui.pateShort },
+        { iconKey: 'pork', label: ui.porkLabel },
+        { iconKey: 'egg', label: ui.eggLabel },
+        { iconKey: 'veggies', label: ui.cozyVeggiesShort },
+      ];
+    }
+    return DISH_SPECS[dishId].visualSteps;
+  };
   const earnedBadges = BADGES.filter((b) => save.badges[b.id]).length;
   const totalUpgradeLevels = UPGRADES.reduce((sum, u) => sum + u.costs.length, 0);
   const installedUpgradeLevels = UPGRADES.reduce(
@@ -406,7 +427,7 @@ export function Modals({
             </div>
 
             <div className="intro-steps-strip">
-              {DISH_SPECS[introDish].visualSteps.map((step, i) => (
+              {getVisualStepsForMode(introDish).map((step, i) => (
                 <div key={step.label} className="intro-step-tile">
                   <span className="intro-step-num">{i + 1}</span>
                   <div className="intro-step-icon">
@@ -986,17 +1007,20 @@ export function Modals({
                         </span>
                       </div>
                       <div className="codex-visual-row" aria-label="Preparation steps">
-                        {spec.visualSteps.map((st, idx) => (
-                          <React.Fragment key={st.label}>
-                            <span className="codex-step-mini">
-                              <span className="mini-idx">{idx + 1}.</span>
-                              <span>{st.label}</span>
-                            </span>
-                            {idx < spec.visualSteps.length - 1 && (
-                              <span className="codex-step-arrow" aria-hidden="true">›</span>
-                            )}
-                          </React.Fragment>
-                        ))}
+                        {(() => {
+                          const steps = getVisualStepsForMode(dishId);
+                          return steps.map((st, idx) => (
+                            <React.Fragment key={st.label}>
+                              <span className="codex-step-mini">
+                                <span className="mini-idx">{idx + 1}.</span>
+                                <span>{st.label}</span>
+                              </span>
+                              {idx < steps.length - 1 && (
+                                <span className="codex-step-arrow" aria-hidden="true">›</span>
+                              )}
+                            </React.Fragment>
+                          ));
+                        })()}
                       </div>
                       <p className="codex-tip">{spec.proTip}</p>
                     </div>

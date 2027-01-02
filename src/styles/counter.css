@@ -2356,7 +2356,8 @@ button.order-bubble-main:hover {
     font-size: 12px;
     padding: 1px 6px;
     bottom: 2px;
-    max-width: 96%;
+    max-width: none;
+    overflow: visible;
   }
 
   .customer-nameplate .friend-lv-pill {
@@ -2729,10 +2730,10 @@ button.order-bubble-main:hover {
 @keyframes tutorialArrowBounce {
   0%,
   100% {
-    transform: translate3d(-50%, -100%, 0);
+    transform: translate3d(-50%, 0, 0);
   }
   50% {
-    transform: translate3d(-50%, calc(-100% - 9px), 0);
+    transform: translate3d(-50%, 3px, 0);
   }
 }
 
@@ -2740,8 +2741,8 @@ button.order-bubble-main:hover {
   position: fixed;
   z-index: 64;
   pointer-events: none;
-  transform: translate3d(-50%, -100%, 0);
-  filter: drop-shadow(0 4px 10px rgba(18, 9, 4, 0.72));
+  transform: translate3d(-50%, 0, 0);
+  filter: drop-shadow(0 2px 6px rgba(18, 9, 4, 0.8));
   animation: tutorialArrowBounce 0.95s ease-in-out infinite;
 }
 

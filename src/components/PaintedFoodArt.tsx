@@ -136,6 +136,35 @@ export function PaintedRestingChip({
   );
 }
 
+/** Rising steam wisps + crisp sizzle sparks on hot dishes building on the board */
+function DishSteamSizzle({
+  showSteam,
+  showSizzle = false,
+}: {
+  showSteam: boolean;
+  showSizzle?: boolean;
+}): React.ReactElement | null {
+  if (!showSteam && !showSizzle) return null;
+  return (
+    <div className="dish-steam-layer" aria-hidden="true">
+      {showSteam && (
+        <>
+          <span className="dish-steam-wisp w1" />
+          <span className="dish-steam-wisp w2" />
+          <span className="dish-steam-wisp w3" />
+        </>
+      )}
+      {showSizzle && (
+        <>
+          <span className="dish-sizzle-spark s1" />
+          <span className="dish-sizzle-spark s2" />
+          <span className="dish-sizzle-spark s3" />
+        </>
+      )}
+    </div>
+  );
+}
+
 /**
  * Painted live assembly dish on the worn teak cutting board.
  * Dynamically composes painted bases, grilled proteins, eggs, toppings,
@@ -161,6 +190,7 @@ export function PaintedLiveBoardDish({
             className="board-dish-img"
             draggable={false}
           />
+          <DishSteamSizzle showSteam={true} />
         </div>
       );
     }
@@ -181,6 +211,7 @@ export function PaintedLiveBoardDish({
             style={toastFilter ? { filter: toastFilter } : undefined}
             draggable={false}
           />
+          <DishSteamSizzle showSteam={board.baseToasted} />
         </div>
       );
     }
@@ -390,6 +421,10 @@ export function PaintedLiveBoardDish({
             )}
           </svg>
         )}
+        <DishSteamSizzle
+          showSteam={board.baseToasted || board.porkSlices.length > 0 || board.hasEgg}
+          showSizzle={board.porkSlices.length > 0}
+        />
       </div>
     );
   }
@@ -410,6 +445,7 @@ export function PaintedLiveBoardDish({
             className="board-dish-img"
             draggable={false}
           />
+          <DishSteamSizzle showSteam={true} />
         </div>
       );
     }
@@ -488,6 +524,7 @@ export function PaintedLiveBoardDish({
             )}
           </svg>
         )}
+        <DishSteamSizzle showSteam={board.hasRice} />
       </div>
     );
   }
@@ -550,6 +587,7 @@ export function PaintedLiveBoardDish({
               )}
             </svg>
           )}
+          <DishSteamSizzle showSteam={true} />
         </div>
       );
     }
@@ -690,6 +728,7 @@ export function PaintedLiveBoardDish({
         ) : board.gravyLadles === 0 ? (
           <span className="board-need-tag">Need Gravy</span>
         ) : null}
+        <DishSteamSizzle showSteam={board.gravyLadles > 0} />
       </div>
     );
   }
@@ -716,6 +755,7 @@ export function PaintedLiveBoardDish({
           className="board-dish-img"
           draggable={false}
         />
+        <DishSteamSizzle showSteam={true} showSizzle={true} />
       </div>
     );
   }
@@ -834,6 +874,10 @@ export function PaintedLiveBoardDish({
           )}
         </svg>
       )}
+      <DishSteamSizzle
+        showSteam={board.hasRice || board.porkSlices.length > 0 || board.hasEgg}
+        showSizzle={board.porkSlices.length > 0}
+      />
     </div>
   );
 }

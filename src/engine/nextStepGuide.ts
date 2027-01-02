@@ -17,6 +17,7 @@ import type {
   ChoppingTask,
   DrinkGlassState,
   FoodBoardState,
+  GameMode,
   GravyPotState,
   GrillSlotItem,
   NextStepHint,
@@ -27,6 +28,7 @@ import type {
 } from '../types/game';
 
 interface GuideInput {
+  mode?: GameMode;
   customers: ActiveCustomer[];
   grillItems: GrillSlotItem[];
   restingItems: RestingItem[];
@@ -60,6 +62,7 @@ function panHintOrChop(
  */
 export function computeNextStepHint(input: GuideInput): NextStepHint | null {
   const {
+    mode = 'chef',
     customers,
     grillItems,
     restingItems,
@@ -75,6 +78,7 @@ export function computeNextStepHint(input: GuideInput): NextStepHint | null {
     selectedCustomerUid,
   } = input;
 
+  const isCozy = mode === 'cozy';
   const waiting = customers.filter((c) => c.status === 'waiting');
   if (waiting.length === 0) return null;
 
@@ -295,6 +299,82 @@ export function computeNextStepHint(input: GuideInput): NextStepHint | null {
     }
     if (boardIdx === -1) boardIdx = activeBoardIndex;
     const board = boards[boardIdx];
+
+    // Cozy Mode: crisp 4-tap flow — Bread → Pâté → Pork → [Egg if ordered] → Veggies (auto-slice, auto-grill, auto-glaze, auto-sauce, auto-wrap & auto-serve!)
+    if (isCozy) {
+      if (!board || board.base !== 'baguette') {
+        return {
+          targetId: 'obj-grill-baguette',
+          station: 'grill',
+          instruction: 'Tap Bread',
+          customerUid: targetCust.uid,
+        };
+      }
+      if (boardIdx !== activeBoardIndex) {
+        return {
+          targetId: `obj-board-${boardIdx}`,
+          station: 'board',
+          instruction: `Tap Board ${boardIdx + 1} to continue`,
+          customerUid: targetCust.uid,
+        };
+      }
+      if (board.pateSpread < 85) {
+        return {
+          targetId: 'obj-pan-pate',
+          station: 'board',
+          instruction: 'Tap Pâté',
+          customerUid: targetCust.uid,
+        };
+      }
+      if (board.porkSlices.length < reqPork) {
+        return {
+          targetId: 'obj-pork-tray',
+          station: 'grill',
+          instruction: 'Tap Pork',
+          customerUid: targetCust.uid,
+        };
+      }
+      if (reqEgg && !board.hasEgg) {
+        const restingEgg = restingItems.find((r) => r.type === 'egg');
+        if (restingEgg) {
+          return {
+            targetId: `obj-resting-${restingEgg.uid}`,
+            station: 'grill',
+            instruction: 'Tap egg on rack to add',
+            customerUid: targetCust.uid,
+          };
+        }
+        const fryingEgg = grillItems.find((g) => g.type === 'egg');
+        if (!fryingEgg) {
+          return {
+            targetId: 'obj-egg-carton',
+            station: 'grill',
+            instruction: 'Tap Egg to fry on grill',
+            customerUid: targetCust.uid,
+          };
+        }
+        return {
+          targetId: `obj-grill-slot-${fryingEgg.slotIndex}`,
+          station: 'grill',
+          instruction: 'Cooking to golden…',
+          customerUid: targetCust.uid,
+        };
+      }
+      const vegDone =
+        (board.counts.pickles || 0) >= reqPickles &&
+        (board.counts.herbs || 0) >= 1 &&
+        (reqChili === 0 ? (board.counts.chili || 0) === 0 : (board.counts.chili || 0) >= reqChili);
+      if (!vegDone) {
+        return {
+          targetId: 'obj-pan-veggies',
+          station: 'board',
+          instruction: 'Tap Veggies',
+          customerUid: targetCust.uid,
+        };
+      }
+      // All 4 taps done — auto-sauce, auto-wrap, and auto-serve take over cleanly!
+      return null;
+    }
 
     // Need bread first (prefer toasting on grill!)
     if (!board || board.base !== 'baguette') {
@@ -729,14 +809,16 @@ export function computeNextStepHint(input: GuideInput): NextStepHint | null {
         customerUid: targetCust.uid,
       };
     }
-    const unglazedPork = grillItems.find((g) => g.type === 'pork' && !g.glazed);
-    if (unglazedPork) {
-      return {
-        targetId: 'obj-glaze-jar',
-        station: 'grill',
-        instruction: 'Tap Glaze to brush the pork',
-        customerUid: targetCust.uid,
-      };
+    if (!isCozy) {
+      const unglazedPork = grillItems.find((g) => g.type === 'pork' && !g.glazed);
+      if (unglazedPork) {
+        return {
+          targetId: 'obj-glaze-jar',
+          station: 'grill',
+          instruction: 'Tap Glaze to brush the pork',
+          customerUid: targetCust.uid,
+        };
+      }
     }
     const porkOnGrill = grillItems.filter((g) => g.type === 'pork');
     if (porkOnGrill.length < neededPork) {
@@ -791,14 +873,29 @@ export function computeNextStepHint(input: GuideInput): NextStepHint | null {
     };
   }
 
-  if ((board.counts.pickles || 0) < reqPickles) {
-    return panHintOrChop('pickles', bins, 'Tap Pickles to add');
-  }
-  if ((board.counts.herbs || 0) < 1) {
-    return panHintOrChop('herbs', bins, 'Tap Herbs to add greens');
-  }
-  if ((board.counts.chili || 0) < reqChili) {
-    return panHintOrChop('chili', bins, 'Tap Chili to add');
+  if (isCozy) {
+    const vegDone =
+      (board.counts.pickles || 0) >= reqPickles &&
+      (board.counts.herbs || 0) >= 1 &&
+      (reqChili === 0 ? (board.counts.chili || 0) === 0 : (board.counts.chili || 0) >= reqChili);
+    if (!vegDone) {
+      return {
+        targetId: 'obj-pan-veggies',
+        station: 'board',
+        instruction: 'Tap Veggies',
+        customerUid: targetCust.uid,
+      };
+    }
+  } else {
+    if ((board.counts.pickles || 0) < reqPickles) {
+      return panHintOrChop('pickles', bins, 'Tap Pickles to add');
+    }
+    if ((board.counts.herbs || 0) < 1) {
+      return panHintOrChop('herbs', bins, 'Tap Herbs to add greens');
+    }
+    if ((board.counts.chili || 0) < reqChili) {
+      return panHintOrChop('chili', bins, 'Tap Chili to add');
+    }
   }
   if (!board.sauceDrizzled) {
     return {

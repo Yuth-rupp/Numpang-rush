@@ -19,6 +19,7 @@ import type {
   DishId,
   DrinkGlassState,
   FoodBoardState,
+  GameMode,
   OrderModifier,
   SearAppearance,
 } from '../types/game';
@@ -88,6 +89,7 @@ interface LossItem {
 }
 
 export interface ServeEvalContext {
+  mode?: GameMode;
   targetDishId?: DishId;
   targetModifiers?: OrderModifier[];
   isSpecialItem?: boolean;
@@ -409,12 +411,14 @@ export function canServeDrink(glass: DrinkGlassState, targetDishId?: 'coffee' | 
 function evaluateSingleBoardAgainstOrder(
   order: CustomerOrder,
   board: FoodBoardState | undefined,
-  boardIdx?: number
+  boardIdx?: number,
+  mode: GameMode = 'chef'
 ): OrderReadiness {
   const { dishId, modifiers } = order;
 
   if (dishId === 'num_pang' || dishId === 'num_pang_special') {
     const isSpecial = dishId === 'num_pang_special';
+    const isCozy = mode === 'cozy';
     const reqPork = isSpecial || modifiers.includes('double_pork') ? 2 : 1;
     const reqPickles = modifiers.includes('extra_pickles') ? 2 : 1;
     const reqChili = modifiers.includes('no_chili') ? 0 : modifiers.includes('extra_spicy') ? 2 : 1;
@@ -442,21 +446,32 @@ function evaluateSingleBoardAgainstOrder(
     if (reqEgg) {
       steps.push({ key: 'egg', label: 'Egg', done: eggDone });
     }
-    steps.push({ key: 'veg', label: 'Veg', done: vegDone });
-    steps.push({ key: 'sauce', label: 'Sauce', done: sauceDone });
-    steps.push({ key: 'wrap', label: 'Wrap', done: wrapDone });
+    steps.push({
+      key: isCozy ? 'veggies' : 'veg',
+      label: isCozy ? 'Veggies' : 'Veg',
+      done: vegDone,
+    });
+    if (!isCozy) {
+      steps.push({ key: 'sauce', label: 'Sauce', done: sauceDone });
+      steps.push({ key: 'wrap', label: 'Wrap', done: wrapDone });
+    }
 
     const missingItems: string[] = [];
-    if (!breadDone) missingItems.push(b ? 'Slice Bread' : 'Bread');
+    if (!breadDone) missingItems.push(b && !isCozy ? 'Slice Bread' : 'Bread');
     if (!pateDone) missingItems.push('Pâté');
     if (!porkDone) missingItems.push(reqPork > 1 ? '2× Pork' : 'Pork');
     if (reqEgg && !eggDone) missingItems.push('Egg');
-    if (!picklesOk) missingItems.push(reqPickles > 1 ? '2× Pickles' : 'Pickles');
-    if (!herbsOk) missingItems.push('Herbs');
-    if (forbiddenChili) missingItems.push('Remove Chili (asked No Chili)');
-    else if (!chiliOk) missingItems.push(reqChili > 1 ? '2× Chili' : 'Chili');
-    if (!sauceDone) missingItems.push('Sauce');
-    if (!wrapDone) missingItems.push('Wrap');
+    if (isCozy) {
+      if (forbiddenChili) missingItems.push('Remove Chili (asked No Chili)');
+      else if (!vegDone) missingItems.push('Veggies');
+    } else {
+      if (!picklesOk) missingItems.push(reqPickles > 1 ? '2× Pickles' : 'Pickles');
+      if (!herbsOk) missingItems.push('Herbs');
+      if (forbiddenChili) missingItems.push('Remove Chili (asked No Chili)');
+      else if (!chiliOk) missingItems.push(reqChili > 1 ? '2× Chili' : 'Chili');
+      if (!sauceDone) missingItems.push('Sauce');
+      if (!wrapDone) missingItems.push('Wrap');
+    }
 
     const hasMainIngredients = Boolean(b && canServeBoard(b));
     const isComplete = hasMainIngredients && steps.every((s) => s.done) && !forbiddenChili;
@@ -591,7 +606,8 @@ export function evaluateSingleItemReadiness(
   modifiers: OrderModifier[],
   boards: FoodBoardState[],
   glass: DrinkGlassState,
-  specificBoard?: { board: FoodBoardState; idx: number }
+  specificBoard?: { board: FoodBoardState; idx: number },
+  mode: GameMode = 'chef'
 ): OrderReadiness {
   const syntheticOrder: CustomerOrder = {
     dishId,
@@ -664,7 +680,12 @@ export function evaluateSingleItemReadiness(
   }
 
   if (specificBoard) {
-    return evaluateSingleBoardAgainstOrder(syntheticOrder, specificBoard.board, specificBoard.idx);
+    return evaluateSingleBoardAgainstOrder(
+      syntheticOrder,
+      specificBoard.board,
+      specificBoard.idx,
+      mode
+    );
   }
 
   // Evaluate across all matching boards (important when Double Cutting Board upgrade is active)
@@ -672,7 +693,7 @@ export function evaluateSingleItemReadiness(
   let bestRank = -1;
   boards.forEach((b, idx) => {
     if (!boardMatchesDish(b, dishId)) return;
-    const res = evaluateSingleBoardAgainstOrder(syntheticOrder, b, idx);
+    const res = evaluateSingleBoardAgainstOrder(syntheticOrder, b, idx, mode);
     const doneCount = res.steps.filter((s) => s.done).length;
     const rank = (res.isComplete ? 1000 : 0) + (res.hasMainIngredients ? 100 : 0) + doneCount;
     if (rank > bestRank) {
@@ -681,7 +702,7 @@ export function evaluateSingleItemReadiness(
     }
   });
 
-  return best || evaluateSingleBoardAgainstOrder(syntheticOrder, undefined);
+  return best || evaluateSingleBoardAgainstOrder(syntheticOrder, undefined, undefined, mode);
 }
 
 /**
@@ -694,7 +715,8 @@ export function evaluateOrderReadiness(
   order: CustomerOrder,
   boards: FoodBoardState[],
   glass: DrinkGlassState,
-  specificBoard?: { board: FoodBoardState; idx: number }
+  specificBoard?: { board: FoodBoardState; idx: number },
+  mode: GameMode = 'chef'
 ): OrderReadiness {
   const unserved = getUnservedOrderItems(order);
   if (unserved.length === 0) {
@@ -706,7 +728,8 @@ export function evaluateOrderReadiness(
       unserved[0].modifiers,
       boards,
       glass,
-      specificBoard
+      specificBoard,
+      mode
     );
   }
   // 2 unserved items (combo): prefer whichever is complete, else main-ready, else most steps done
@@ -718,7 +741,8 @@ export function evaluateOrderReadiness(
       item.modifiers,
       boards,
       glass,
-      specificBoard
+      specificBoard,
+      mode
     );
     const doneCount = res.steps.filter((s) => s.done).length;
     const score = (res.isComplete ? 1000 : 0) + (res.hasMainIngredients ? 100 : 0) + doneCount;
@@ -738,7 +762,8 @@ export function evaluateOrderReadiness(
 export function evaluateBoardReadinessForCustomers(
   board: FoodBoardState,
   boardIdx: number,
-  customers: ActiveCustomer[]
+  customers: ActiveCustomer[],
+  mode: GameMode = 'chef'
 ): {
   isComplete: boolean;
   hasMainIngredients: boolean;
@@ -758,18 +783,25 @@ export function evaluateBoardReadinessForCustomers(
 
   if (candidates.length > 0) {
     let best = candidates[0];
-    let bestRes = evaluateSingleItemReadiness(best.item.dishId, best.item.modifiers, [board], {
-      hasGlass: false,
-      milkPct: 0,
-      isPouringMilk: false,
-      hasIce: false,
-      drinkBase: null,
-      espressoShots: 0,
-      limeSqueezes: 0,
-      stirPct: 0,
-      espressoWarmth: 0,
-      lastActionAt: 0,
-    }, { board, idx: boardIdx });
+    let bestRes = evaluateSingleItemReadiness(
+      best.item.dishId,
+      best.item.modifiers,
+      [board],
+      {
+        hasGlass: false,
+        milkPct: 0,
+        isPouringMilk: false,
+        hasIce: false,
+        drinkBase: null,
+        espressoShots: 0,
+        limeSqueezes: 0,
+        stirPct: 0,
+        espressoWarmth: 0,
+        lastActionAt: 0,
+      },
+      { board, idx: boardIdx },
+      mode
+    );
     let bestScore = (bestRes.isComplete ? 1000 : 0) - bestRes.missingItems.length;
 
     for (let i = 1; i < candidates.length; i++) {
@@ -782,7 +814,8 @@ export function evaluateBoardReadinessForCustomers(
           ticketNumber: cand.cust.order.ticketNumber,
         },
         board,
-        boardIdx
+        boardIdx,
+        mode
       );
       const score = (res.isComplete ? 1000 : 0) - res.missingItems.length;
       if (score > bestScore) {
@@ -812,7 +845,7 @@ export function evaluateBoardReadinessForCustomers(
     ticketNumber: 0,
     isUsual: false,
   };
-  const res = evaluateSingleBoardAgainstOrder(fallbackOrder, board, boardIdx);
+  const res = evaluateSingleBoardAgainstOrder(fallbackOrder, board, boardIdx, mode);
   return {
     isComplete: false,
     hasMainIngredients: hasMain,
@@ -1017,17 +1050,20 @@ export function evaluateServedFood(
     }
 
     // Technique (15 pts — pâté spread + kraft wrap + bonus polish for house sauce drizzle)
+    const isCozyServe = ctx?.mode === 'cozy';
+    const effectiveWrapped = board.isWrapped || isCozyServe;
+    const effectiveSauce = board.sauceDrizzled || isCozyServe;
     const patePts = Math.min(1, board.pateSpread / 85) * 8;
-    const wrapPts = board.isWrapped ? 5 : 3;
-    const saucePts = board.sauceDrizzled ? 2 : 0.8;
+    const wrapPts = effectiveWrapped ? 5 : 3;
+    const saucePts = effectiveSauce ? 2 : 0.8;
     technique = Math.min(15, patePts + wrapPts + saucePts);
     if (board.pateSpread >= 45 && board.pateSpread < 80) {
       addLoss(8 - patePts, 'Pâté spread unevenly');
     }
-    if (!board.sauceDrizzled) {
+    if (!effectiveSauce) {
       addLoss(1.2, 'Missing house Tuk Trey sauce');
     }
-    if (!board.isWrapped) {
+    if (!effectiveWrapped) {
       addLoss(2, 'Not wrapped in kraft paper');
     }
   } else if (order.dishId === 'num_banh_chok') {

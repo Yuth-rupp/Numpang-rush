@@ -101,6 +101,7 @@ export default function App(): React.ReactElement {
   const toastTimerRef = useRef<number | null>(null);
   const autoServedKeysRef = useRef<Set<string>>(new Set());
   const autoServeTimersRef = useRef<Map<string, number>>(new Map());
+  const autoWrapTimersRef = useRef<Map<number, number>>(new Map());
   const shakeTimersRef = useRef<WeakMap<HTMLElement, number>>(new WeakMap());
 
   const saveRef = useRef(save);
@@ -111,6 +112,8 @@ export default function App(): React.ReactElement {
   modalRef.current = modal;
   const introDishRef = useRef(introDish);
   introDishRef.current = introDish;
+  const selectedCustomerUidRef = useRef<number | null>(selectedCustomerUid);
+  selectedCustomerUidRef.current = selectedCustomerUid;
   const sharedCustomersRef = useRef<ActiveCustomer[]>([]);
   const forcePausedRef = useRef(false);
   forcePausedRef.current = isPhonePortrait && screen === 'playing';
@@ -223,6 +226,7 @@ export default function App(): React.ReactElement {
     upgrades: save.upgrades,
     saveRef,
     customersRef: sharedCustomersRef,
+    selectedCustomerUidRef,
     updateSave,
     unlockBadge,
     chargeWaste,
@@ -236,6 +240,8 @@ export default function App(): React.ReactElement {
     nextUidRef,
     customersRef: sharedCustomersRef,
     placeCookedOntoBoard: assembly.placeCookedOntoBoard,
+    placeCozyBread: assembly.placeCozyBread,
+    placeCozyPork: assembly.placeCozyPork,
     chargeWaste,
     showToast,
     onSoftShake: softShake,
@@ -412,6 +418,7 @@ export default function App(): React.ReactElement {
   const nextStepHint = useMemo(() => {
     if (screen !== 'playing' || !effectiveHints || modal || introDish) return null;
     const rawHint = computeNextStepHint({
+      mode: save.mode,
       customers: customers.customers,
       selectedCustomerUid,
       grillItems: grill.grillItems,
@@ -447,6 +454,7 @@ export default function App(): React.ReactElement {
     introDish,
     modal,
     save.language,
+    save.mode,
     save.upgrades,
     screen,
     selectedCustomerUid,
@@ -464,14 +472,98 @@ export default function App(): React.ReactElement {
     }
   }, [effectiveHints, nextStepHint]);
 
-  // Clean up pending auto-serve timers on unmount
+  // Clean up pending auto-serve and auto-wrap timers on unmount
   useEffect(() => {
     const timers = autoServeTimersRef.current;
+    const wrapTimers = autoWrapTimersRef.current;
     return () => {
       timers.forEach((tid) => window.clearTimeout(tid));
       timers.clear();
+      wrapTimers.forEach((tid) => window.clearTimeout(tid));
+      wrapTimers.clear();
     };
   }, []);
+
+  // Cozy mode: auto-sauce & auto-wrap finished Num Pang after the 4th tap (Veggies)
+  useEffect(() => {
+    if (save.mode !== 'cozy' || screen !== 'playing' || modal || introDish || isPhonePortrait) {
+      return;
+    }
+    const waiting = customers.customers.filter((c) => c.status === 'waiting');
+    if (waiting.length === 0) return;
+
+    const orderedWaiting =
+      selectedCustomerUid !== null
+        ? [...waiting].sort((a, b) =>
+            a.uid === selectedCustomerUid ? -1 : b.uid === selectedCustomerUid ? 1 : 0
+          )
+        : waiting;
+
+    for (const cust of orderedWaiting) {
+      const unserved = getUnservedOrderItems(cust.order);
+      for (const item of unserved) {
+        if (item.dishId !== 'num_pang' && item.dishId !== 'num_pang_special') continue;
+        const check = evaluateSingleItemReadiness(
+          item.dishId,
+          item.modifiers,
+          assembly.boards,
+          drinks.glass,
+          undefined,
+          'cozy'
+        );
+        if (!check.isComplete || check.matchedBoardIdx === undefined) continue;
+        const idx = check.matchedBoardIdx;
+        const board = assembly.boards[idx];
+        if (!board || board.base !== 'baguette' || board.isWrapped) continue;
+        if (autoWrapTimersRef.current.has(idx)) continue;
+
+        const tid = window.setTimeout(() => {
+          autoWrapTimersRef.current.delete(idx);
+          if (
+            saveRef.current.mode !== 'cozy' ||
+            screenRef.current !== 'playing' ||
+            modalRef.current ||
+            introDishRef.current ||
+            forcePausedRef.current
+          ) {
+            return;
+          }
+          let wrapped = false;
+          assembly.setBoards((prev) => {
+            const cur = prev[idx];
+            if (!cur || cur.base !== 'baguette' || cur.isWrapped) return prev;
+            wrapped = true;
+            const now = performance.now();
+            return prev.map((b, i) =>
+              i === idx
+                ? {
+                    ...b,
+                    sauceDrizzled: true,
+                    isWrapped: true,
+                    wrappedAt: now,
+                    lastActionAt: now,
+                  }
+                : b
+            );
+          });
+          if (wrapped) {
+            soundEngine.playWrapPaper();
+          }
+        }, 200);
+        autoWrapTimersRef.current.set(idx, tid);
+      }
+    }
+  }, [
+    assembly,
+    customers.customers,
+    drinks.glass,
+    introDish,
+    isPhonePortrait,
+    modal,
+    save.mode,
+    screen,
+    selectedCustomerUid,
+  ]);
 
   // Cozy mode: auto-serve any finished dish to its matching waiting customer
   const executeServeRef = useRef(customers.executeServe);
@@ -502,9 +594,17 @@ export default function App(): React.ReactElement {
           item.dishId,
           item.modifiers,
           assembly.boards,
-          drinks.glass
+          drinks.glass,
+          undefined,
+          save.mode
         );
         if (!check.isComplete) continue;
+
+        // Let Cozy Num Pang visibly auto-wrap in kraft paper first before sliding to the guest
+        if (item.dishId === 'num_pang' || item.dishId === 'num_pang_special') {
+          const matchedBoard = assembly.boards[check.matchedBoardIdx ?? 0];
+          if (!matchedBoard?.isWrapped) continue;
+        }
 
         const source = isDrinkDish(item.dishId)
           ? ({ kind: 'drink' } as const)
@@ -524,7 +624,7 @@ export default function App(): React.ReactElement {
             return;
           }
           executeServeRef.current(cust.uid, source);
-        }, 420);
+        }, 340);
         autoServeTimersRef.current.set(key, tid);
         return;
       }
@@ -651,6 +751,8 @@ export default function App(): React.ReactElement {
 
     autoServeTimersRef.current.forEach((tid) => window.clearTimeout(tid));
     autoServeTimersRef.current.clear();
+    autoWrapTimersRef.current.forEach((tid) => window.clearTimeout(tid));
+    autoWrapTimersRef.current.clear();
     autoServedKeysRef.current.clear();
     setSelectedCustomerUid(null);
 
@@ -760,6 +862,8 @@ export default function App(): React.ReactElement {
   const handleResetSave = useCallback(() => {
     autoServeTimersRef.current.forEach((tid) => window.clearTimeout(tid));
     autoServeTimersRef.current.clear();
+    autoWrapTimersRef.current.forEach((tid) => window.clearTimeout(tid));
+    autoWrapTimersRef.current.clear();
     autoServedKeysRef.current.clear();
     setSelectedCustomerUid(null);
     setTutorialReplayForced(false);
@@ -1131,6 +1235,7 @@ export default function App(): React.ReactElement {
             >
               <GrillStation
                 day={save.day}
+                mode={save.mode}
                 language={save.language}
                 upgrades={save.upgrades}
                 customers={customers.customers}
@@ -1138,6 +1243,7 @@ export default function App(): React.ReactElement {
                 grillItems={grill.grillItems}
                 restingItems={grill.restingItems}
                 stokedRemainingMs={grill.stokedRemainingMs}
+                sizzleBurstAt={grill.sizzleBurstAt}
                 guideTargetId={guideTargetId}
                 debugHotspots={debugHotspots}
                 onAddRawToGrill={grill.handleAddRawToGrill}
@@ -1167,6 +1273,7 @@ export default function App(): React.ReactElement {
                 language={save.language}
                 upgrades={save.upgrades}
                 customers={customers.customers}
+                selectedCustomerUid={selectedCustomerUid}
                 unlocked={unlockedFeatures}
                 bins={assembly.bins}
                 choppingTask={assembly.choppingTask}
@@ -1180,6 +1287,7 @@ export default function App(): React.ReactElement {
                 debugHotspots={debugHotspots}
                 onSelectBoard={assembly.setActiveBoardIndex}
                 onUsePrepPan={assembly.handleUsePrepPan}
+                onUseCozyVeggies={assembly.handleUseCozyVeggies}
                 onStartChop={assembly.handleStartChop}
                 onPerformCut={assembly.handlePerformCut}
                 onPlaceBase={assembly.handlePlaceBase}
@@ -1369,31 +1477,31 @@ export default function App(): React.ReactElement {
         </div>
       )}
 
-      {/* Day 1 Cozy Pointing-Arrow Tutorial (single pointer over active target; skip button lives in teak ledge) */}
+      {/* Day 1 Cozy Pointing-Arrow Tutorial (anchored inside top-right icon corner so it NEVER covers labels) */}
       {isCozyTutorialActive && tutorialRect && (
         <div
           className="cozy-tutorial-pointer"
           aria-hidden="true"
           style={{
             left: `${Math.min(
-              Math.max(24, tutorialRect.left + tutorialRect.width / 2),
-              window.innerWidth - 24
+              Math.max(18, tutorialRect.left + tutorialRect.width - 13),
+              window.innerWidth - 16
             )}px`,
-            top: `${Math.max(54, tutorialRect.top - 10)}px`,
+            top: `${Math.max(46, tutorialRect.top + 1)}px`,
           }}
         >
-          <svg viewBox="0 0 40 40" width="38" height="38" fill="none">
+          <svg viewBox="0 0 28 28" width="22" height="22" fill="none">
             <path
-              d="M20 4v24m0 0-9-9m9 9 9-9"
+              d="M14 3v16m0 0-6-6m6 6 6-6"
               stroke="#211207"
-              strokeWidth="7.5"
+              strokeWidth="6.2"
               strokeLinecap="round"
               strokeLinejoin="round"
             />
             <path
-              d="M20 4v24m0 0-9-9m9 9 9-9"
+              d="M14 3v16m0 0-6-6m6 6 6-6"
               stroke="#FFD36E"
-              strokeWidth="4.2"
+              strokeWidth="3.2"
               strokeLinecap="round"
               strokeLinejoin="round"
             />

@@ -301,13 +301,13 @@ export function GnPanArtSvg({ id }: { id: PrepIngredientId }): React.ReactElemen
   if (id === 'pickles') {
     return (
       <svg viewBox="0 0 44 28" width="38" height="24" aria-hidden="true">
+        <ellipse cx="22" cy="18" rx="18" ry="8.5" fill="rgba(255,237,213,0.16)" stroke="#fb923c" strokeWidth="1.2" />
         <g strokeLinecap="round">
-          <path d="M7 18 L24 9" stroke="#fb923c" strokeWidth="3.6" />
-          <path d="M13 21 L32 11" stroke="#f8fafc" strokeWidth="3.4" opacity="0.92" />
-          <path d="M18 19 L37 10" stroke="#f97316" strokeWidth="3.4" />
-          <path d="M9 12 L27 20" stroke="#ecfccb" strokeWidth="3" opacity="0.88" />
-          <path d="M17 8 L35 17" stroke="#ea580c" strokeWidth="3" />
-          <path d="M21 22 L38 17" stroke="#fef3c7" strokeWidth="2.6" opacity="0.85" />
+          <path d="M6 19 Q15 11 25 14" stroke="#f97316" strokeWidth="4.2" fill="none" />
+          <path d="M11 22 Q21 13 33 16" stroke="#fff7ed" strokeWidth="3.8" fill="none" />
+          <path d="M16 18 Q26 9 38 13" stroke="#ea580c" strokeWidth="4.0" fill="none" />
+          <path d="M8 12 Q18 8 28 19" stroke="#fed7aa" strokeWidth="3.2" fill="none" />
+          <path d="M19 8 Q29 12 37 21" stroke="#fb923c" strokeWidth="3.6" fill="none" />
         </g>
       </svg>
     );
@@ -315,35 +315,51 @@ export function GnPanArtSvg({ id }: { id: PrepIngredientId }): React.ReactElemen
   if (id === 'herbs') {
     return (
       <svg viewBox="0 0 44 28" width="38" height="24" aria-hidden="true">
-        {/* Ridged cucumber slices */}
-        <ellipse cx="14" cy="17" rx="8" ry="6" fill="#dcfce7" stroke="#15803d" strokeWidth="2" />
-        <circle cx="14" cy="17" r="2.2" fill="#86efac" />
-        <ellipse cx="24" cy="18" rx="8" ry="6" fill="#dcfce7" stroke="#16a34a" strokeWidth="2" />
-        <circle cx="24" cy="18" r="2" fill="#86efac" />
-        {/* Fresh cilantro sprigs */}
-        <path d="M24 12 C24 5, 32 5, 32 11 C38 8, 40 16, 32 17 C27 17, 24 15, 24 12 Z" fill="#16a34a" stroke="#14532d" strokeWidth="1" />
-        <path d="M13 11 C13 6, 20 6, 20 11 C24 9, 25 14, 19 14 Z" fill="#22c55e" stroke="#14532d" strokeWidth="0.9" />
+        {/* Crisp bright-green cucumber coins with seed centers */}
+        <circle cx="13" cy="17" r="8" fill="#bef264" stroke="#15803d" strokeWidth="2.2" />
+        <circle cx="13" cy="17" r="4.2" fill="#ecfccb" />
+        <circle cx="11.5" cy="16.5" r="0.9" fill="#65a30d" />
+        <circle cx="14.5" cy="17.5" r="0.9" fill="#65a30d" />
+        {/* Lush veined cilantro / sweet basil leaves */}
+        <path
+          d="M19 16 C19 6, 30 4, 32 12 C39 9, 41 19, 32 21 C25 22, 19 20, 19 16 Z"
+          fill="#16a34a"
+          stroke="#14532d"
+          strokeWidth="1.4"
+        />
+        <path d="M22 16 Q29 13 35 16" stroke="#bbf7d0" strokeWidth="1.1" fill="none" strokeLinecap="round" />
+        <path
+          d="M14 9 C15 3, 24 3, 24 9 C20 12, 15 11, 14 9 Z"
+          fill="#22c55e"
+          stroke="#14532d"
+          strokeWidth="1.2"
+        />
       </svg>
     );
   }
   if (id === 'chili') {
     return (
       <svg viewBox="0 0 44 28" width="38" height="24" aria-hidden="true">
-        {/* Glossy sliced crimson bird's-eye chilies with seeds */}
-        {[
-          [13, 16, -10],
-          [22, 12, 15],
-          [31, 17, -14],
-          [21, 20, 8],
-        ].map(([x, y, rot], i) => (
-          <g key={i} transform={`translate(${x} ${y}) rotate(${rot})`}>
-            <ellipse cx="0" cy="0" rx="5.5" ry="4.4" fill="#dc2626" stroke="#7f1d1d" strokeWidth="1.2" />
-            <ellipse cx="0" cy="0" rx="2.6" ry="1.9" fill="#fca5a5" opacity="0.6" />
-            <circle cx="-1.2" cy="0" r="0.9" fill="#fef08a" />
-            <circle cx="1.2" cy="0.4" r="0.9" fill="#fef08a" />
-          </g>
-        ))}
-        <path d="M7 9 Q15 6 20 10" stroke="#15803d" strokeWidth="1.8" strokeLinecap="round" fill="none" />
+        {/* Bold glossy curved crimson bird's-eye chili pepper with green stem */}
+        <path
+          d="M8 21 C12 24, 24 23, 33 14 C36 11, 34 7, 30 8 C24 10, 18 17, 10 18 C7 18.5, 6 20, 8 21 Z"
+          fill="#dc2626"
+          stroke="#7f1d1d"
+          strokeWidth="1.6"
+          strokeLinejoin="round"
+        />
+        <path d="M16 19 C22 17, 27 13, 31 10" stroke="#fca5a5" strokeWidth="1.5" strokeLinecap="round" fill="none" opacity="0.85" />
+        <path d="M32 9 C35 6, 38 5, 40 7" stroke="#16a34a" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+        <circle cx="31.5" cy="9.5" r="2.1" fill="#15803d" />
+        {/* Two bright sliced chili rings with yellow seeds */}
+        <g transform="translate(14 10)">
+          <circle cx="0" cy="0" r="4.2" fill="#ef4444" stroke="#7f1d1d" strokeWidth="1.1" />
+          <circle cx="0" cy="0" r="1.7" fill="#fef08a" />
+        </g>
+        <g transform="translate(29 22)">
+          <circle cx="0" cy="0" r="3.8" fill="#dc2626" stroke="#7f1d1d" strokeWidth="1.1" />
+          <circle cx="0" cy="0" r="1.5" fill="#fef08a" />
+        </g>
       </svg>
     );
   }
@@ -1442,8 +1458,87 @@ export function DishStepIconSvg({ iconKey }: { iconKey: string }): React.ReactEl
       return <GrillItemSvg type="pork" progress={74} glazed />;
     case 'egg':
       return <GrillItemSvg type="egg" progress={70} />;
+    case 'pickles':
+      return (
+        <svg viewBox="0 0 38 38" width="38" height="38" aria-hidden="true">
+          <ellipse cx="19" cy="24" rx="14.5" ry="9" fill="#ffedd5" stroke="#c2410c" strokeWidth="1.6" />
+          <g strokeLinecap="round" fill="none">
+            <path d="M8 23 Q15 14 25 18" stroke="#f97316" strokeWidth="3.8" />
+            <path d="M11 27 Q19 18 29 22" stroke="#fff7ed" strokeWidth="3.4" />
+            <path d="M14 21 Q22 12 31 16" stroke="#ea580c" strokeWidth="3.5" />
+            <path d="M10 17 Q18 14 27 25" stroke="#fb923c" strokeWidth="3.1" />
+          </g>
+        </svg>
+      );
+    case 'herbs':
+      return (
+        <svg viewBox="0 0 38 38" width="38" height="38" aria-hidden="true">
+          <circle cx="13.5" cy="23" r="8.5" fill="#bef264" stroke="#15803d" strokeWidth="2.1" />
+          <circle cx="13.5" cy="23" r="4.5" fill="#ecfccb" />
+          <circle cx="12" cy="22.5" r="1" fill="#65a30d" />
+          <circle cx="15" cy="23.5" r="1" fill="#65a30d" />
+          <path
+            d="M17 18 C17 7, 29 6, 30 14 C36 12, 37 22, 29 24 C22 25, 17 22, 17 18 Z"
+            fill="#16a34a"
+            stroke="#14532d"
+            strokeWidth="1.5"
+          />
+          <path d="M20 18 Q26 15 31 18" stroke="#bbf7d0" strokeWidth="1.2" fill="none" strokeLinecap="round" />
+        </svg>
+      );
+    case 'chili':
+      return (
+        <svg viewBox="0 0 38 38" width="38" height="38" aria-hidden="true">
+          <path
+            d="M7 26 C11 31, 22 30, 30 19 C33 15, 31 10, 26 12 C21 14, 16 21, 9 23 C6.5 23.5, 5.5 25, 7 26 Z"
+            fill="#dc2626"
+            stroke="#7f1d1d"
+            strokeWidth="1.8"
+            strokeLinejoin="round"
+          />
+          <path d="M14 25 C20 22, 25 18, 28 14" stroke="#fca5a5" strokeWidth="1.6" strokeLinecap="round" fill="none" opacity="0.85" />
+          <path d="M29 12 C32 9, 34 7, 36 9" stroke="#16a34a" strokeWidth="2.6" strokeLinecap="round" fill="none" />
+          <circle cx="28.5" cy="12.5" r="2.2" fill="#15803d" />
+          <circle cx="13" cy="12" r="4.5" fill="#ef4444" stroke="#7f1d1d" strokeWidth="1.2" />
+          <circle cx="13" cy="12" r="1.8" fill="#fef08a" />
+        </svg>
+      );
+    case 'veggies':
     case 'toppings':
-      return <GnPanArtSvg id="pickles" />;
+      return (
+        <svg viewBox="0 0 38 38" width="38" height="38" aria-hidden="true">
+          {/* Orange carrot & ivory daikon pickles (left) */}
+          <path d="M5 23 Q12 14 20 17" stroke="#f97316" strokeWidth="3.6" strokeLinecap="round" fill="none" />
+          <path d="M7 27 Q14 19 22 22" stroke="#fff7ed" strokeWidth="3.2" strokeLinecap="round" fill="none" />
+          {/* Crisp green cucumber coin + cilantro leaf (top-right) */}
+          <circle cx="22" cy="13" r="6.4" fill="#bef264" stroke="#15803d" strokeWidth="1.8" />
+          <circle cx="22" cy="13" r="3" fill="#ecfccb" />
+          <path d="M24 14 C25 7, 34 7, 34 15 C31 19, 25 18, 24 14 Z" fill="#16a34a" stroke="#14532d" strokeWidth="1.2" />
+          {/* Glossy red chili pepper (bottom-right) */}
+          <path
+            d="M17 30 C21 32, 29 30, 33 23 C34.5 21, 32.5 19, 30 20.5 C26.5 22.5, 22.5 27, 17 28 Z"
+            fill="#dc2626"
+            stroke="#7f1d1d"
+            strokeWidth="1.3"
+          />
+          <path d="M32.5 20.5 L35.5 18" stroke="#16a34a" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      );
+    case 'veggies_no_chili':
+      return (
+        <svg viewBox="0 0 38 38" width="38" height="38" aria-hidden="true">
+          {/* Orange carrot & ivory daikon pickles (left) */}
+          <path d="M5 24 Q12 14 21 17" stroke="#f97316" strokeWidth="3.8" strokeLinecap="round" fill="none" />
+          <path d="M7 28 Q15 19 24 22" stroke="#fff7ed" strokeWidth="3.4" strokeLinecap="round" fill="none" />
+          <path d="M9 19 Q16 12 24 14" stroke="#ea580c" strokeWidth="3.2" strokeLinecap="round" fill="none" />
+          {/* Crisp green cucumber coins + cilantro leaves (right, no chili) */}
+          <circle cx="25" cy="15" r="6.8" fill="#bef264" stroke="#15803d" strokeWidth="1.9" />
+          <circle cx="25" cy="15" r="3.2" fill="#ecfccb" />
+          <circle cx="27" cy="26" r="5.8" fill="#86efac" stroke="#15803d" strokeWidth="1.7" />
+          <circle cx="27" cy="26" r="2.6" fill="#ecfccb" />
+          <path d="M18 25 C19 18, 28 18, 28 25 C25 29, 19 28, 18 25 Z" fill="#16a34a" stroke="#14532d" strokeWidth="1.2" />
+        </svg>
+      );
     case 'sauce':
       return <SauceBottleSvg />;
     case 'wrap':

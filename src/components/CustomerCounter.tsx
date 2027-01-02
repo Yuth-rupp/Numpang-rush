@@ -49,7 +49,11 @@ import { DishStepIconSvg, JasminePotSvg } from './FoodArtSvg';
 import { PaintedDishPreview } from './PaintedFoodArt';
 import { StreetBackdropCanvas } from './StreetBackdropCanvas';
 
-function getStepIconKey(stepKey: string, dishId: DishId): string {
+function getStepIconKey(
+  stepKey: string,
+  dishId: DishId,
+  modifiers?: OrderModifier[]
+): string {
   switch (stepKey) {
     case 'bread':
       return 'bread';
@@ -59,8 +63,20 @@ function getStepIconKey(stepKey: string, dishId: DishId): string {
       return 'pork';
     case 'egg':
       return 'egg';
+    case 'pickles':
+      return 'pickles';
+    case 'herbs':
+      return 'herbs';
+    case 'chili':
+      return 'chili';
+    case 'veggies':
+      return modifiers?.includes('no_chili') ? 'veggies_no_chili' : 'veggies';
     case 'veg':
-      return dishId === 'num_banh_chok' ? 'nbc_veg' : 'toppings';
+      return dishId === 'num_banh_chok'
+        ? 'nbc_veg'
+        : modifiers?.includes('no_chili')
+        ? 'veggies_no_chili'
+        : 'veggies';
     case 'sauce':
       return 'sauce';
     case 'wrap':
@@ -277,11 +293,11 @@ export function CustomerCounter({
       setExpandedUid(null);
       return;
     }
-    const readiness = evaluateOrderReadiness(cust.order, boards, glass);
+    const readiness = evaluateOrderReadiness(cust.order, boards, glass, undefined, mode);
     if (readiness.isComplete) {
       setExpandedUid(null);
     }
-  }, [boards, customers, expandedUid, glass]);
+  }, [boards, customers, expandedUid, glass, mode]);
 
   // Notify parent when the order detail drawer opens/closes so Escape dismisses it cleanly before pausing
   useEffect(() => {
@@ -309,7 +325,9 @@ export function CustomerCounter({
   const seats: Array<0 | 1 | 2 | 3> = hasSeat4 ? [0, 1, 2, 3] : [0, 1, 2];
   const activeSeatCount = Math.min(4, Math.max(1, customers.length));
   const anyComplete = customers.some(
-    (c) => c.status === 'waiting' && evaluateOrderReadiness(c.order, boards, glass).isComplete
+    (c) =>
+      c.status === 'waiting' &&
+      evaluateOrderReadiness(c.order, boards, glass, undefined, mode).isComplete
   );
   const helperPulsing = helperLevel > 0 && helperPulseAt > 0 && Date.now() - helperPulseAt < 1800;
 
@@ -363,7 +381,7 @@ export function CustomerCounter({
 
   const renderExpandedDetailPanel = () => {
     if (!expandedCust) return null;
-    const readiness = evaluateOrderReadiness(expandedCust.order, boards, glass);
+    const readiness = evaluateOrderReadiness(expandedCust.order, boards, glass, undefined, mode);
     if (readiness.isComplete) return null;
 
     const char = REGULARS.find((r) => r.id === expandedCust.charId) || REGULARS[0];
@@ -480,7 +498,9 @@ export function CustomerCounter({
                 entry.dishId,
                 entry.modifiers,
                 boards,
-                glass
+                glass,
+                undefined,
+                mode
               );
               return (
                 <div
@@ -515,7 +535,9 @@ export function CustomerCounter({
                           className={`pic-step-tile ${step.done ? 'done' : ''}`}
                         >
                           <div className="pic-step-art" aria-hidden="true">
-                            <DishStepIconSvg iconKey={getStepIconKey(step.key, entry.dishId)} />
+                            <DishStepIconSvg
+                              iconKey={getStepIconKey(step.key, entry.dishId, entry.modifiers)}
+                            />
                             {step.done && (
                               <span className="pic-step-tick">
                                 <Check size={13} strokeWidth={3} />
@@ -548,7 +570,9 @@ export function CustomerCounter({
               {readiness.steps.map((step) => (
                 <div key={step.key} className={`pic-step-tile ${step.done ? 'done' : ''}`}>
                   <div className="pic-step-art" aria-hidden="true">
-                    <DishStepIconSvg iconKey={getStepIconKey(step.key, activeItem.dishId)} />
+                    <DishStepIconSvg
+                      iconKey={getStepIconKey(step.key, activeItem.dishId, activeItem.modifiers)}
+                    />
                     {step.done && (
                       <span className="pic-step-tick">
                         <Check size={13} strokeWidth={3} />
@@ -702,7 +726,8 @@ export function CustomerCounter({
           const displayItem =
             unservedItems.find(
               (it) =>
-                evaluateSingleItemReadiness(it.dishId, it.modifiers, boards, glass).isComplete
+                evaluateSingleItemReadiness(it.dishId, it.modifiers, boards, glass, undefined, mode)
+                  .isComplete
             ) ||
             unservedItems[0] || {
               slot: 'primary' as const,
@@ -726,7 +751,7 @@ export function CustomerCounter({
           const isWalkingOut = cust.status === 'walking_out';
           const isAtCounter = cust.status === 'waiting' || cust.status === 'serving';
 
-          const readiness = evaluateOrderReadiness(cust.order, boards, glass);
+          const readiness = evaluateOrderReadiness(cust.order, boards, glass, undefined, mode);
           const isComplete = cust.status === 'waiting' && readiness.isComplete;
           const canServeAnyway =
             cust.status === 'waiting' && !isComplete && readiness.hasMainIngredients;
@@ -1026,7 +1051,11 @@ export function CustomerCounter({
                             >
                               <span className="mini-pic-icon" aria-hidden="true">
                                 <DishStepIconSvg
-                                  iconKey={getStepIconKey(step.key, displayItem.dishId)}
+                                  iconKey={getStepIconKey(
+                                    step.key,
+                                    displayItem.dishId,
+                                    displayItem.modifiers
+                                  )}
                                 />
                                 {step.done && (
                                   <span className="mini-pic-check">

@@ -6,6 +6,7 @@ import { getUi } from '../data/i18n';
 import type {
   ActiveCustomer,
   DragPayload,
+  GameMode,
   GrillItemType,
   GrillSlotItem,
   LanguageCode,
@@ -15,6 +16,7 @@ import { PaintedGrillItem, PaintedRestingChip } from './PaintedFoodArt';
 
 interface GrillStationProps {
   day: number;
+  mode: GameMode;
   language: LanguageCode;
   upgrades: Record<string, number>;
   customers: ActiveCustomer[];
@@ -22,6 +24,7 @@ interface GrillStationProps {
   grillItems: GrillSlotItem[];
   restingItems: RestingItem[];
   stokedRemainingMs: number;
+  sizzleBurstAt?: number;
   guideTargetId: string | null;
   debugHotspots: boolean;
   onAddRawToGrill: (type: GrillItemType) => void;
@@ -35,12 +38,14 @@ interface GrillStationProps {
 }
 
 export function GrillStation({
+  mode,
   language,
   upgrades,
   unlocked,
   grillItems,
   restingItems,
   stokedRemainingMs,
+  sizzleBurstAt = 0,
   guideTargetId,
   debugHotspots,
   onAddRawToGrill,
@@ -58,7 +63,12 @@ export function GrillStation({
   const searWindow = getSearWindow(upgrades);
   const isStoked = stokedRemainingMs > 0;
   const showSkillet = unlocked.hasEggSkillet;
+  const showGlaze = mode !== 'cozy';
   const hasGuide = Boolean(guideTargetId);
+  const isSizzling =
+    grillItems.length > 0 ||
+    isStoked ||
+    (sizzleBurstAt > 0 && performance.now() - sizzleBurstAt < 750);
 
   const grateIndices = Array.from({ length: grateCount }, (_, i) => i);
   const skilletItem = grillItems.find((g) => g.slotIndex === 3);
@@ -167,6 +177,11 @@ export function GrillStation({
           <PaintedGrillItem type={item.type} progress={visualProg} glazed={item.glazed} />
         </div>
 
+        <div className="grill-smoke-plume" aria-hidden="true">
+          <span />
+          <span />
+        </div>
+
         <span className={`wb-slot-badge ${isGolden ? 'ready' : 'warming'}`}>
           {badgeLabel}
         </span>
@@ -176,7 +191,7 @@ export function GrillStation({
     );
   };
 
-  const sourceCount = showSkillet ? 4 : 3;
+  const sourceCount = (showGlaze ? 3 : 2) + (showSkillet ? 1 : 0);
   const totalSlots = grateCount + (showSkillet ? 1 : 0);
 
   return (
@@ -187,7 +202,7 @@ export function GrillStation({
       aria-label={ui.groupGrill}
       onContextMenu={(e) => e.preventDefault()}
     >
-      {/* Row 1: Unlocked Raw Ingredients (Bread, Pork, Glaze, + Egg Day 3+) */}
+      {/* Row 1: Unlocked Raw Ingredients (Bread, Pork, [Glaze in Chef], + Egg Day 3+) */}
       <div className={`wb-row wb-grid cols-${sourceCount}`}>
         <button
           type="button"
@@ -231,20 +246,22 @@ export function GrillStation({
           </span>
         </button>
 
-        <button
-          type="button"
-          id="obj-glaze-jar"
-          data-debug-label="glaze-pot"
-          className={`wb-tile wb-source wb-tone-glaze ${
-            !hasGuide && hasUnglazedPork ? 'rim-warm' : ''
-          } ${guideTargetId === 'obj-glaze-jar' ? 'rim-guide' : ''}`}
-          onClick={onGlazePork}
-          title="Brush honey-lemongrass glaze onto sizzling pork"
-          aria-label={ui.glazeLabel}
-        >
-          <Flame size={18} className="wb-icon-accent" aria-hidden="true" />
-          <span className="wb-label">{ui.glazeLabel}</span>
-        </button>
+        {showGlaze && (
+          <button
+            type="button"
+            id="obj-glaze-jar"
+            data-debug-label="glaze-pot"
+            className={`wb-tile wb-source wb-tone-glaze ${
+              !hasGuide && hasUnglazedPork ? 'rim-warm' : ''
+            } ${guideTargetId === 'obj-glaze-jar' ? 'rim-guide' : ''}`}
+            onClick={onGlazePork}
+            title="Brush honey-lemongrass glaze onto sizzling pork"
+            aria-label={ui.glazeLabel}
+          >
+            <Flame size={18} className="wb-icon-accent" aria-hidden="true" />
+            <span className="wb-label">{ui.glazeLabel}</span>
+          </button>
+        )}
 
         {showSkillet && (
           <button
@@ -271,9 +288,19 @@ export function GrillStation({
 
       {/* Row 2: Active Charcoal Brazier Grates (+ Cast-Iron Skillet when unlocked) */}
       <div
-        className={`wb-row wb-brazier-bed wb-grid cols-${totalSlots}`}
+        className={`wb-row wb-brazier-bed coal-tier-${charcoalLevel} ${
+          isStoked ? 'stoked' : ''
+        } ${isSizzling ? 'is-sizzling' : ''} wb-grid cols-${totalSlots}`}
         data-debug-label="brazier-grate"
       >
+        <div className="brazier-ember-glow" aria-hidden="true" />
+        {isSizzling && (
+          <div className="brazier-sizzle-fx" aria-hidden="true">
+            <span className="sizzle-spark s1" />
+            <span className="sizzle-spark s2" />
+            <span className="sizzle-spark s3" />
+          </div>
+        )}
         {grateIndices.map((slotIdx) => {
           const item = grillItems.find((g) => g.slotIndex === slotIdx);
           return renderGrillSlot(slotIdx, item, false);
@@ -290,7 +317,7 @@ export function GrillStation({
         >
           {restingItems.length === 0 ? (
             <span className="wb-rack-empty">
-              {language === 'km' ? 'រនាំងក្តៅ' : 'Warming Rack'}
+              {language === 'km' ? 'រនាំង' : 'Rack'}
             </span>
           ) : (
             restingItems.map((item) => (
