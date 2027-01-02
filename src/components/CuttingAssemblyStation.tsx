@@ -185,7 +185,7 @@ export function CuttingAssemblyStation({
           a.uid === selectedCustomerUid ? -1 : b.uid === selectedCustomerUid ? 1 : 0
         )
       : waitingCustomers;
-  let activeVeggieNoChili = false;
+  let activeVeggieSkipLabel = '';
   for (const cust of orderedWaiting) {
     const match = getUnservedOrderItems(cust.order).find(
       (it) =>
@@ -194,7 +194,14 @@ export function CuttingAssemblyStation({
         it.dishId === 'bai_sach_chrouk'
     );
     if (match) {
-      activeVeggieNoChili = match.modifiers.includes('no_chili');
+      const skips: string[] = [];
+      if (match.modifiers.includes('no_chili')) skips.push(language === 'km' ? 'ម្ទេស' : 'Chili');
+      if (match.modifiers.includes('no_pickles')) skips.push(language === 'km' ? 'ជ្រក់' : 'Pickles');
+      if (match.modifiers.includes('no_herbs')) skips.push(language === 'km' ? 'ជី' : 'Herbs');
+      if (skips.length > 0) {
+        activeVeggieSkipLabel =
+          language === 'km' ? `គ្មាន ${skips.join('/')}` : `No ${skips.join('/')}`;
+      }
       break;
     }
   }
@@ -290,9 +297,9 @@ export function CuttingAssemblyStation({
               className="wb-art-img wb-prop-img"
               draggable={false}
             />
-            {activeVeggieNoChili && (
-              <span className="veggie-mild-dot" title="No Chili" aria-hidden="true">
-                {language === 'km' ? 'គ្មានម្ទេស' : 'Mild'}
+            {activeVeggieSkipLabel && (
+              <span className="veggie-mild-dot" title={activeVeggieSkipLabel} aria-hidden="true">
+                {activeVeggieSkipLabel}
               </span>
             )}
             <span className="wb-label">{ui.cozyVeggiesShort}</span>
@@ -323,6 +330,11 @@ export function CuttingAssemblyStation({
             const meta = PREP_INGREDIENTS[bin.id];
             const isEmpty = !meta.unlimited && bin.portions <= 0;
             const isGuided = guideTargetId === `obj-pan-${bin.id}`;
+            const isToggleable =
+              bin.id === 'pickles' || bin.id === 'herbs' || bin.id === 'chili';
+            const addedCount =
+              isToggleable && activeBoard?.base ? activeBoard.counts[bin.id] || 0 : 0;
+            const isAdded = addedCount > 0;
 
             return (
               <button
@@ -332,11 +344,21 @@ export function CuttingAssemblyStation({
                 data-debug-label={`pan-${bin.id}`}
                 className={`wb-tile wb-pan-tile wb-prop-btn pan-${bin.id} ${
                   isEmpty ? 'pan-empty' : ''
-                } ${isGuided ? 'rim-guide' : ''}`}
+                } ${isAdded ? 'is-added' : ''} ${isGuided ? 'rim-guide' : ''}`}
                 onClick={() => onUsePrepPan(bin.id)}
-                title={`One tap adds ready ${meta.label}`}
-                aria-label={`Add ${meta.label}`}
+                title={
+                  isAdded
+                    ? `Tap again to remove ${meta.label}`
+                    : `One tap adds ready ${meta.label}`
+                }
+                aria-label={isAdded ? `Remove ${meta.label}` : `Add ${meta.label}`}
+                aria-pressed={isToggleable ? isAdded : undefined}
               >
+                {isAdded && (
+                  <span className="wb-added-pill" aria-hidden="true">
+                    {addedCount > 1 ? `×${addedCount}` : '✓'}
+                  </span>
+                )}
                 {bin.id === 'pate' ? (
                   <img
                     src={FOOD_ART.pateBowl}
@@ -521,6 +543,8 @@ export function CuttingAssemblyStation({
                           onSelectBoard(idx);
                           if (board.base === 'baguette' && !board.isSplit) {
                             onSplitBread(idx);
+                          } else if (isComplete) {
+                            onQuickServeBoard(idx);
                           }
                         }}
                         onPointerDown={(e) => {
@@ -671,6 +695,13 @@ export function CuttingAssemblyStation({
             title="Simmer and ladle hot fish curry gravy onto Num Banh Chok"
             aria-label={ui.gravyPotLabel}
           >
+            {((gravyPot.status === 'simmering') ||
+              (gravyPot.ladlesRemaining > 0 && !gravyIsCold)) && (
+              <div className="prop-hot-fx" aria-hidden="true">
+                <span className="prop-steam-wisp w1" />
+                <span className="prop-steam-wisp w2" />
+              </div>
+            )}
             <img
               src={FOOD_ART.gravyPot}
               alt=""

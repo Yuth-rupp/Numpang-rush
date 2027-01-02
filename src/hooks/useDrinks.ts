@@ -6,6 +6,7 @@ import {
   SYRUP_TARGET_LIGHT,
   SYRUP_TARGET_REGULAR,
   getBrewerSpecs,
+  getCoasterCount,
 } from '../data/culinaryCatalog';
 import { getUi } from '../data/i18n';
 import { getUnservedOrderItems } from '../engine/craftEvaluator';
@@ -75,7 +76,11 @@ export function useDrinks({
       warmth: 100,
     };
   });
-  const [glass, setGlass] = useState<DrinkGlassState>(() => createEmptyGlass());
+  const [glasses, setGlasses] = useState<DrinkGlassState[]>(() => [
+    createEmptyGlass(),
+    createEmptyGlass(),
+  ]);
+  const [activeGlassIndex, setActiveGlassIndex] = useState<0 | 1>(0);
   const [steamer, setSteamer] = useState<SteamerState>({
     status: 'idle',
     elapsed: 0,
@@ -89,8 +94,33 @@ export function useDrinks({
   const [steamerConfirmArmed, setSteamerConfirmArmed] = useState(false);
 
   const pourTickRef = useRef(0);
+  const coasterCount = getCoasterCount(upgrades);
+  const safeActiveIdx: 0 | 1 = coasterCount === 2 ? activeGlassIndex : 0;
+  const glass = glasses[safeActiveIdx];
+  const glassesRef = useRef(glasses);
+  glassesRef.current = glasses;
+  const activeGlassIdxRef = useRef<0 | 1>(safeActiveIdx);
+  activeGlassIdxRef.current = safeActiveIdx;
   const glassRef = useRef(glass);
   glassRef.current = glass;
+
+  const setGlass = useCallback<React.Dispatch<React.SetStateAction<DrinkGlassState>>>(
+    (action) => {
+      const idx = activeGlassIdxRef.current;
+      setGlasses((prev) => {
+        const cur = prev[idx];
+        const nextVal =
+          typeof action === 'function'
+            ? (action as (p: DrinkGlassState) => DrinkGlassState)(cur)
+            : action;
+        if (nextVal === cur) return prev;
+        const copy = [...prev];
+        copy[idx] = nextVal;
+        return copy;
+      });
+    },
+    []
+  );
   const brewerRef = useRef(brewer);
   brewerRef.current = brewer;
   const steamerRef = useRef(steamer);
@@ -189,7 +219,8 @@ export function useDrinks({
         maxShots: spec.maxShots,
         warmth: 100,
       });
-      setGlass(createEmptyGlass());
+      setGlasses([createEmptyGlass(), createEmptyGlass()]);
+      setActiveGlassIndex(0);
       setSteamer({
         status: 'idle',
         elapsed: 0,
@@ -248,10 +279,30 @@ export function useDrinks({
     });
   }, [clearKettleConfirm, showToast, upgrades]);
 
+  const selectGlassSlot = useCallback((idx: 0 | 1) => {
+    setActiveGlassIndex(idx);
+    activeGlassIdxRef.current = idx;
+  }, []);
+
   const handlePlaceGlass = useCallback(() => {
     soundEngine.playClick();
-    setGlass({ ...createEmptyGlass(), hasGlass: true, lastActionAt: performance.now() });
-  }, []);
+    const maxSlots = getCoasterCount(upgrades);
+    const curGlasses = glassesRef.current;
+    let targetIdx: 0 | 1 = activeGlassIdxRef.current;
+    if (maxSlots === 2 && curGlasses[targetIdx].hasGlass) {
+      const otherIdx: 0 | 1 = targetIdx === 0 ? 1 : 0;
+      if (!curGlasses[otherIdx].hasGlass) {
+        targetIdx = otherIdx;
+        setActiveGlassIndex(otherIdx);
+        activeGlassIdxRef.current = otherIdx;
+      }
+    }
+    setGlasses((prev) => {
+      const copy = [...prev];
+      copy[targetIdx] = { ...createEmptyGlass(), hasGlass: true, lastActionAt: performance.now() };
+      return copy;
+    });
+  }, [upgrades]);
 
   const handleStartMilkPour = useCallback(() => {
     soundEngine.unlock();
@@ -389,6 +440,79 @@ export function useDrinks({
     }));
   }, [allowTap, clearKettleConfirm, onSoftShake, showToast]);
 
+  const handlePressSugarcane = useCallback(() => {
+    if (!allowTap('sugarcane')) return;
+    const curGlass = glassRef.current;
+    if (!curGlass.hasGlass) {
+      // One-tap convenience: set glass automatically if active coaster is empty, or switch to empty coaster
+      const maxSlots = getCoasterCount(upgrades);
+      const targetIdx: 0 | 1 =
+        maxSlots === 2 && glassesRef.current[activeGlassIdxRef.current].hasGlass
+          ? activeGlassIdxRef.current === 0
+            ? 1
+            : 0
+          : activeGlassIdxRef.current;
+      soundEngine.playLiquidPourTick(0.85);
+      setActiveGlassIndex(targetIdx);
+      activeGlassIdxRef.current = targetIdx;
+      setGlasses((prev) => {
+        const copy = [...prev];
+        copy[targetIdx] = {
+          ...createEmptyGlass(),
+          hasGlass: true,
+          drinkBase: 'sugarcane',
+          espressoShots: 1,
+          stirPct: 100,
+          espressoWarmth: 100,
+          lastActionAt: performance.now(),
+        };
+        return copy;
+      });
+      showToast('Fresh sugarcane pressed!', 1100);
+      return;
+    }
+    if (curGlass.drinkBase === 'coffee' || curGlass.drinkBase === 'tea') {
+      const maxSlots = getCoasterCount(upgrades);
+      if (maxSlots === 2) {
+        const otherIdx: 0 | 1 = activeGlassIdxRef.current === 0 ? 1 : 0;
+        if (!glassesRef.current[otherIdx].hasGlass) {
+          soundEngine.playLiquidPourTick(0.85);
+          setActiveGlassIndex(otherIdx);
+          activeGlassIdxRef.current = otherIdx;
+          setGlasses((prev) => {
+            const copy = [...prev];
+            copy[otherIdx] = {
+              ...createEmptyGlass(),
+              hasGlass: true,
+              drinkBase: 'sugarcane',
+              espressoShots: 1,
+              stirPct: 100,
+              espressoWarmth: 100,
+              lastActionAt: performance.now(),
+            };
+            return copy;
+          });
+          showToast('Fresh sugarcane pressed!', 1100);
+          return;
+        }
+      }
+      onSoftShake?.('obj-press-cane');
+      showToast('Dump glass first to press sugarcane juice.');
+      return;
+    }
+    if (curGlass.drinkBase === 'sugarcane' && curGlass.espressoShots >= 1) return;
+    soundEngine.playLiquidPourTick(0.85);
+    setGlass((prev) => ({
+      ...prev,
+      drinkBase: 'sugarcane',
+      espressoShots: 1,
+      stirPct: 100,
+      espressoWarmth: 100,
+      lastActionAt: performance.now(),
+    }));
+    showToast('Fresh sugarcane pressed!', 1100);
+  }, [allowTap, onSoftShake, setGlass, showToast, upgrades]);
+
   const handleSqueezeLime = useCallback(() => {
     if (!allowTap('lime')) return;
     if (!glassRef.current.hasGlass) {
@@ -424,14 +548,25 @@ export function useDrinks({
     [allowTap, onSoftShake, showToast]
   );
 
+  const handleClearDrinkAt = useCallback(
+    (idx: 0 | 1) => {
+      if (modeRef.current === 'cozy') {
+        onSoftShake?.('obj-glass');
+        return;
+      }
+      setGlasses((prev) => {
+        const copy = [...prev];
+        copy[idx] = createEmptyGlass();
+        return copy;
+      });
+      chargeWaste('Drink poured out');
+    },
+    [chargeWaste, onSoftShake]
+  );
+
   const handleClearDrink = useCallback(() => {
-    if (modeRef.current === 'cozy') {
-      onSoftShake?.('obj-glass');
-      return;
-    }
-    setGlass(createEmptyGlass());
-    chargeWaste('Drink poured out');
-  }, [chargeWaste, onSoftShake]);
+    handleClearDrinkAt(activeGlassIdxRef.current);
+  }, [handleClearDrinkAt]);
 
   const handleStartSteam = useCallback(() => {
     const cur = steamerRef.current;
@@ -517,6 +652,11 @@ export function useDrinks({
     brewer,
     setBrewer,
     glass,
+    glasses,
+    setGlasses,
+    glassesRef,
+    activeGlassIndex: safeActiveIdx,
+    selectGlassSlot,
     setGlass,
     glassRef,
     steamer,
@@ -533,9 +673,11 @@ export function useDrinks({
     handleAddIce,
     handlePourEspresso,
     handlePourTea,
+    handlePressSugarcane,
     handleSqueezeLime,
     handleStirCoffee,
     handleClearDrink,
+    handleClearDrinkAt,
     handleStartSteam,
     handleScoopRice,
   };

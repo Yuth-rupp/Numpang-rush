@@ -235,13 +235,13 @@ export function PaintedLiveBoardDish({
 
         {/* Visible warm split-bread pocket before full stuffing */}
         {!isFullyLoaded && (
-          <div className="dish-split-cleft" aria-hidden="true" />
+          <div className="dish-split-cleft dish-layer-pop" aria-hidden="true" />
         )}
 
         {/* Pork liver pâté brushstroke spread inside the split baguette */}
         {!isFullyLoaded && board.pateSpread > 0 && (
           <div
-            className="dish-pate-smear"
+            className="dish-pate-smear dish-layer-pop"
             style={{ opacity: 0.48 + pateOpacity * 0.52 }}
             aria-hidden="true"
           />
@@ -256,7 +256,7 @@ export function PaintedLiveBoardDish({
                 : FOOD_ART.porkGrill
             }
             alt=""
-            className="dish-topping-pork slot-1"
+            className="dish-topping-pork slot-1 dish-layer-pop"
             draggable={false}
           />
         )}
@@ -268,7 +268,7 @@ export function PaintedLiveBoardDish({
                 : FOOD_ART.porkGrill
             }
             alt=""
-            className="dish-topping-pork slot-2"
+            className="dish-topping-pork slot-2 dish-layer-pop"
             draggable={false}
           />
         )}
@@ -278,7 +278,7 @@ export function PaintedLiveBoardDish({
           <img
             src={FOOD_ART.eggSkillet}
             alt=""
-            className="dish-topping-egg on-bread"
+            className="dish-topping-egg on-bread dish-layer-pop"
             draggable={false}
           />
         )}
@@ -286,7 +286,7 @@ export function PaintedLiveBoardDish({
         {/* Painterly shaded garnish overlays (pickles, cucumber & herbs, chili, amber sauce) */}
         {(pickles > 0 || herbs > 0 || chili > 0 || board.sauceDrizzled) && (
           <svg
-            className="dish-garnish-svg"
+            className="dish-garnish-svg dish-layer-pop"
             viewBox="0 0 240 160"
             aria-hidden="true"
           >
@@ -787,7 +787,7 @@ export function PaintedLiveBoardDish({
               : FOOD_ART.porkGrill
           }
           alt=""
-          className="dish-plate-pork p1"
+          className="dish-plate-pork p1 dish-layer-pop"
           draggable={false}
         />
       )}
@@ -799,7 +799,7 @@ export function PaintedLiveBoardDish({
               : FOOD_ART.porkGrill
           }
           alt=""
-          className="dish-plate-pork p2"
+          className="dish-plate-pork p2 dish-layer-pop"
           draggable={false}
         />
       )}
@@ -808,13 +808,13 @@ export function PaintedLiveBoardDish({
         <img
           src={FOOD_ART.eggSkillet}
           alt=""
-          className="dish-plate-egg"
+          className="dish-plate-egg dish-layer-pop"
           draggable={false}
         />
       )}
 
       {(pickles > 0 || herbs > 0 || chili > 0 || board.sauceDrizzled) && (
-        <svg className="dish-garnish-svg" viewBox="0 0 240 160" aria-hidden="true">
+        <svg className="dish-garnish-svg dish-layer-pop" viewBox="0 0 240 160" aria-hidden="true">
           <defs>
             <linearGradient id="bsCarrot" x1="0" y1="0" x2="1" y2="1">
               <stop offset="0%" stopColor="#ffb347" />
@@ -904,7 +904,39 @@ export function PaintedDrinkGlass({
   isTeaMode: boolean;
 }): React.ReactElement {
   const milkPct = Math.max(0, Math.min(55, glass.milkPct));
-  const isTea = glass.drinkBase === 'tea' || (glass.drinkBase === null && isTeaMode);
+  const isCane = glass.drinkBase === 'sugarcane';
+  const isTea = !isCane && (glass.drinkBase === 'tea' || (glass.drinkBase === null && isTeaMode));
+
+  if (isCane) {
+    return (
+      <div className="painted-drink-glass is-sugarcane">
+        <svg viewBox="0 0 92 120" className="glass-sugarcane-svg" aria-label="Fresh Sugarcane Juice">
+          <defs>
+            <linearGradient id="caneJuiceGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#d9f99d" />
+              <stop offset="45%" stopColor="#a3e635" />
+              <stop offset="100%" stopColor="#65a30d" />
+            </linearGradient>
+          </defs>
+          <polygon points="18,22 74,22 65,108 27,108" fill="url(#caneJuiceGrad)" stroke="#f8fafc" strokeWidth="2.6" strokeLinejoin="round" />
+          <ellipse cx="46" cy="24" rx="26" ry="6" fill="#ecfccb" />
+          <circle cx="34" cy="24" r="2.2" fill="#ffffff" opacity="0.85" />
+          <circle cx="48" cy="22" r="1.8" fill="#ffffff" opacity="0.8" />
+          <circle cx="58" cy="25" r="2" fill="#ffffff" opacity="0.8" />
+          {glass.hasIce && (
+            <g fill="#f0f9ff" stroke="#bae6fd" strokeWidth="1.2" opacity="0.86">
+              <rect x="27" y="34" width="15" height="14" rx="3" transform="rotate(-12 34 41)" />
+              <rect x="46" y="37" width="15" height="14" rx="3" transform="rotate(14 53 44)" />
+              <rect x="37" y="54" width="14" height="13" rx="3" transform="rotate(8 44 60)" />
+            </g>
+          )}
+          <line x1="25" y1="28" x2="31" y2="100" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" opacity="0.38" />
+          <line x1="54" y1="92" x2="72" y2="4" stroke="#4d7c0f" strokeWidth="4.6" strokeLinecap="round" />
+          <line x1="54" y1="92" x2="72" y2="4" stroke="#fef08a" strokeWidth="1.6" strokeDasharray="4 5" strokeLinecap="round" opacity="0.55" />
+        </svg>
+      </div>
+    );
+  }
 
   // Map 0..55% milkPct onto the glass interior vertical span (bottom=86% down to top=20%)
   const interiorSpan = 64;
@@ -972,6 +1004,31 @@ export function PaintedDishPreview({
   dishId: DishId;
   size?: number;
 }): React.ReactElement {
+  if (dishId === 'sugarcane') {
+    return (
+      <span
+        className="painted-dish-thumb dish-sugarcane"
+        style={{ width: size, height: size }}
+      >
+        <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden="true">
+          <defs>
+            <linearGradient id="caneThumbGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#d9f99d" />
+              <stop offset="52%" stopColor="#84cc16" />
+              <stop offset="100%" stopColor="#4d7c0f" />
+            </linearGradient>
+          </defs>
+          <polygon points="12,11 36,11 32,43 16,43" fill="url(#caneThumbGrad)" stroke="#f8fafc" strokeWidth="2.2" strokeLinejoin="round" />
+          <ellipse cx="24" cy="12" rx="11.5" ry="3.4" fill="#ecfccb" />
+          <rect x="16" y="17" width="6.5" height="6.5" rx="1.4" fill="#f0f9ff" opacity="0.88" />
+          <rect x="25" y="21" width="6" height="6" rx="1.4" fill="#e0f2fe" opacity="0.82" />
+          <line x1="27" y1="14" x2="36" y2="3" stroke="#3f6212" strokeWidth="3.4" strokeLinecap="round" />
+          <line x1="16" y1="14" x2="19" y2="39" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" opacity="0.45" />
+        </svg>
+      </span>
+    );
+  }
+
   const src =
     dishId === 'coffee'
       ? FOOD_ART.drinkCoffee

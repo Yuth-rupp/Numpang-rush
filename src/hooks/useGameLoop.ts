@@ -6,9 +6,13 @@ import {
   getMaxConcurrentCustomers,
   getOrdersForDay,
   getSearWindow,
+  getSpawnPacingMs,
   getStationSpeedMultiplier,
+  getToastRackSpeedMultiplier,
   getWarmthDecayMultiplier,
-  isOrderInRushHour,
+  hasHeatLamp,
+  PORK_BURN_GRACE_MS,
+  PORK_BURN_WARN_MS,
 } from '../data/culinaryCatalog';
 import type {
   ActiveCustomer,
@@ -53,7 +57,13 @@ interface UseGameLoopOptions {
   spawnCustomer: (seatIndex: 0 | 1 | 2 | 3, forceDish?: DishId) => void;
   onServeDeliveryImpact: (cust: ActiveCustomer) => void;
   onCustomerWalkedOut: (remainingActiveCount: number) => void;
+  onCustomerPatienceExpired?: (cust: ActiveCustomer) => void;
+  onPorkBurnWarning?: () => void;
   onHelperRestock?: () => void;
+  feverRemainingRef?: React.MutableRefObject<number>;
+  setFeverRemainingMs?: React.Dispatch<React.SetStateAction<number>>;
+  isEndlessRef?: React.MutableRefObject<boolean>;
+  isMonsoonRef?: React.MutableRefObject<boolean>;
 }
 
 export function useGameLoop({
@@ -83,7 +93,13 @@ export function useGameLoop({
   spawnCustomer,
   onServeDeliveryImpact,
   onCustomerWalkedOut,
+  onCustomerPatienceExpired,
+  onPorkBurnWarning,
   onHelperRestock,
+  feverRemainingRef,
+  setFeverRemainingMs,
+  isEndlessRef,
+  isMonsoonRef,
 }: UseGameLoopOptions): void {
   useEffect(() => {
     let rafId = 0;
@@ -126,13 +142,28 @@ export function useGameLoop({
           // Stoke cooldown
           setStokedRemainingMs((prev) => (prev <= 0 ? prev : Math.max(0, prev - dt)));
 
-          // Charcoal Grill cooking physics (auto-flip pork, wait golden, never burn)
+          // Tuk-Tuk Fever 15s countdown (pause-safe via dt)
+          if (feverRemainingRef && setFeverRemainingMs && feverRemainingRef.current > 0) {
+            const nextFever = Math.max(0, feverRemainingRef.current - dt);
+            feverRemainingRef.current = nextFever;
+            setFeverRemainingMs(nextFever);
+            if (nextFever === 0) {
+              soundEngine.setFeverMode(false);
+            }
+          }
+
+          // Charcoal Grill cooking physics:
+          // - Auto-flips pork on side 1 smoothly at golden midpoint
+          // - Cozy mode & Day 1-2 Street Rush: waits peacefully golden, never burns
+          // - Day 3+ Street Rush: 5.5s golden grace -> 4.8s clear visual+audio warning -> burnt (0¢ toss)
+          const canBurnPork = !isCozy && day >= 3;
+          let triggerBurnWarn = false;
           setGrillItems((prev) => {
             if (prev.length === 0) {
               soundEngine.setGrillSizzleIntensity(0);
               return prev;
             }
-            const activeCount = prev.filter((it) => it.type !== 'baguette').length;
+            const activeCount = prev.filter((it) => it.type !== 'baguette' && !it.burnt).length;
             soundEngine.setGrillSizzleIntensity(
               Math.min(1, 0.25 + activeCount * 0.35 + (stokedRef.current > 0 ? 0.25 : 0))
             );
@@ -140,14 +171,56 @@ export function useGameLoop({
 
             let changed = false;
             const next = prev.map((it) => {
+              if (it.burnt) return it;
               const prog = it.side === 1 ? it.side1Progress : it.side2Progress;
-              // Final side already resting at golden sweet spot — wait peacefully, never burn!
+
+              // Already resting at golden sweet spot on final side
               if (prog >= goldenMid && (it.type !== 'pork' || it.side === 2)) {
-                return it;
+                if (!canBurnPork || it.type !== 'pork') {
+                  return it;
+                }
+                const prevOver = it.overcookMs || 0;
+                const nextOver = prevOver + dt;
+                const warnStart = PORK_BURN_GRACE_MS;
+                const burnAt = PORK_BURN_GRACE_MS + PORK_BURN_WARN_MS;
+                changed = true;
+
+                if (nextOver >= burnAt) {
+                  soundEngine.playGrillChar();
+                  return {
+                    ...it,
+                    overcookMs: burnAt,
+                    burnWarned: false,
+                    burnt: true,
+                    side2Progress: Math.max(it.side2Progress, 128),
+                  };
+                }
+                if (nextOver >= warnStart) {
+                  if (!it.burnWarned) {
+                    soundEngine.playGrillBurnWarning();
+                    triggerBurnWarn = true;
+                  } else if (
+                    prevOver < warnStart + PORK_BURN_WARN_MS * 0.5 &&
+                    nextOver >= warnStart + PORK_BURN_WARN_MS * 0.5
+                  ) {
+                    soundEngine.playGrillBurnWarning();
+                  }
+                  const warnFrac = (nextOver - warnStart) / PORK_BURN_WARN_MS;
+                  const visualS2 = Math.round(goldenMid + warnFrac * (118 - goldenMid));
+                  return {
+                    ...it,
+                    overcookMs: nextOver,
+                    burnWarned: true,
+                    side2Progress: visualS2,
+                  };
+                }
+                return { ...it, overcookMs: nextOver };
               }
+
               changed = true;
               const rate = it.type === 'baguette' ? 26 : it.type === 'egg' ? 23 : 24;
-              const nextProg = Math.min(goldenMid, prog + (dt / 1000) * rate * speedMult);
+              const rackBoost = it.slotIndex === 4 ? getToastRackSpeedMultiplier(up) : 1;
+              const nextProg = Math.min(goldenMid, prog + (dt / 1000) * rate * speedMult * rackBoost);
 
               // Auto-flip pork smoothly at golden midpoint on side 1
               if (it.type === 'pork' && it.side === 1 && nextProg >= goldenMid) {
@@ -172,18 +245,23 @@ export function useGameLoop({
             });
             return changed ? next : prev;
           });
+          if (triggerBurnWarn && onPorkBurnWarning) {
+            onPorkBurnWarning();
+          }
 
-          // Resting rack thermal cooldown (disabled in Cozy mode — cooked food stays ready & hot!)
+          // Resting rack thermal cooldown (disabled in Cozy mode OR when Warming Heat Lamp is owned!)
           if (!isCozy) {
-            setRestingItems((prev) => {
-              if (prev.length === 0) return prev;
-              if (!prev.some((r) => r.temperature > 20)) return prev;
-              return prev.map((r) =>
-                r.temperature <= 20
-                  ? r
-                  : { ...r, temperature: Math.max(20, r.temperature - (dt / 1000) * 2.2 * warmthDecay) }
-              );
-            });
+            if (!hasHeatLamp(up)) {
+              setRestingItems((prev) => {
+                if (prev.length === 0) return prev;
+                if (!prev.some((r) => r.temperature > 20)) return prev;
+                return prev.map((r) =>
+                  r.temperature <= 20
+                    ? r
+                    : { ...r, temperature: Math.max(20, r.temperature - (dt / 1000) * 2.2 * warmthDecay) }
+                );
+              });
+            }
 
             // Board warmth decay
             setBoards((prev) => {
@@ -299,6 +377,8 @@ export function useGameLoop({
 
           // Customer walking, serving, thank-you bag, walk-out & patience (all pause-safe via dt!)
           const patienceFrozen = isCozy || (day === 1 && servedRef.current < 3);
+          const canLeaveEarly = !isCozy && day >= 4;
+          const expiredEvents: ActiveCustomer[] = [];
           const curCustomers = customersRef.current;
           if (curCustomers.length > 0) {
             let changed = false;
@@ -327,7 +407,22 @@ export function useGameLoop({
                   !patienceFrozen && c.elapsedMs < c.patienceMs
                     ? Math.min(c.patienceMs, c.elapsedMs + dt)
                     : c.elapsedMs;
-                if (nextGreet !== c.greetRemainingMs || nextElapsed !== c.elapsedMs) {
+                if (canLeaveEarly && !patienceFrozen && nextElapsed >= c.patienceMs) {
+                  changed = true;
+                  const leaving: ActiveCustomer = {
+                    ...c,
+                    elapsedMs: c.patienceMs,
+                    greetRemainingMs: 0,
+                    greetUntil: 0,
+                    status: 'walking_out',
+                    walkProgress: 0,
+                    leftEarly: true,
+                    reactionKind: 'critique',
+                    reactionLine: 'Catch you next time!',
+                  };
+                  expiredEvents.push(leaving);
+                  nextCustomers.push(leaving);
+                } else if (nextGreet !== c.greetRemainingMs || nextElapsed !== c.elapsedMs) {
                   changed = true;
                   nextCustomers.push({
                     ...c,
@@ -382,6 +477,9 @@ export function useGameLoop({
             if (deliveredEvents.length > 0) {
               deliveredEvents.forEach((cust) => onServeDeliveryImpact(cust));
             }
+            if (expiredEvents.length > 0 && onCustomerPatienceExpired) {
+              expiredEvents.forEach((cust) => onCustomerPatienceExpired(cust));
+            }
             if (exitedCount > 0) {
               onCustomerWalkedOut(nextCustomers.length);
             }
@@ -405,10 +503,12 @@ export function useGameLoop({
           }
 
           // Pull next customer from the front of the street queue into an open, non-overlapping seat
+          const endless = Boolean(isEndlessRef?.current);
+          const monsoon = Boolean(isMonsoonRef?.current);
           const targetOrders = getOrdersForDay(day);
           const maxConcurrent = getMaxConcurrentCustomers(day, up, saveRef.current.mode);
           const activeCount = customersRef.current.length;
-          if (activeCount < maxConcurrent && spawnedRef.current < targetOrders) {
+          if (activeCount < maxConcurrent && (endless || spawnedRef.current < targetOrders)) {
             spawnCooldownRef.current -= dt;
             if (spawnCooldownRef.current <= 0) {
               const taken = new Set(customersRef.current.map((c) => c.seatIndex));
@@ -422,7 +522,15 @@ export function useGameLoop({
               if (openSeat !== undefined) {
                 spawnCustomer(openSeat);
               }
-              spawnCooldownRef.current = day === 1 ? 650 : 2100;
+              const baseCooldown = endless
+                ? Math.max(850, 1750 - spawnedRef.current * 24)
+                : getSpawnPacingMs(
+                    day,
+                    spawnedRef.current,
+                    targetOrders,
+                    saveRef.current.mode
+                  );
+              spawnCooldownRef.current = monsoon ? Math.round(baseCooldown * 0.78) : baseCooldown;
             }
           }
         }
@@ -443,8 +551,10 @@ export function useGameLoop({
     glassRef,
     introDishRef,
     modalRef,
+    onCustomerPatienceExpired,
     onCustomerWalkedOut,
     onHelperRestock,
+    onPorkBurnWarning,
     onServeDeliveryImpact,
     pourTickRef,
     saveRef,
@@ -465,5 +575,7 @@ export function useGameLoop({
     spawnedRef,
     stokedRef,
     streetQueueRef,
+    feverRemainingRef,
+    setFeverRemainingMs,
   ]);
 }

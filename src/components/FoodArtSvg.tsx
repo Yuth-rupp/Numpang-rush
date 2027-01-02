@@ -1415,6 +1415,97 @@ export function UpgradeObjectSvg({ id }: { id: string }): React.ReactElement {
           <path d="M28 26 Q32 29 36 26" fill="none" stroke="#7c2d12" strokeWidth="1.6" strokeLinecap="round" />
         </svg>
       );
+    case 'toast_rack':
+      return (
+        <svg viewBox="0 0 64 52" width="56" height="46" aria-hidden="true">
+          <rect x="6" y="34" width="52" height="6" rx="3" fill="#475569" stroke="#1e293b" strokeWidth="1.6" />
+          <line x1="12" y1="34" x2="12" y2="44" stroke="#334155" strokeWidth="3" strokeLinecap="round" />
+          <line x1="52" y1="34" x2="52" y2="44" stroke="#334155" strokeWidth="3" strokeLinecap="round" />
+          <path d="M10 26 C12 14, 24 11, 32 11 C40 11, 52 14, 54 26 C52 34, 40 36, 32 36 C24 36, 12 34, 10 26 Z" fill="#d89231" stroke="#78350f" strokeWidth="1.8" />
+          <path d="M20 15 Q24 23 27 31 M31 13 Q35 22 38 31 M42 15 Q45 22 47 29" stroke="#fef3c7" strokeWidth="2.8" strokeLinecap="round" fill="none" />
+          <path d="M16 42 Q32 48 48 42" stroke="#f97316" strokeWidth="2.2" strokeLinecap="round" fill="none" opacity="0.85" />
+        </svg>
+      );
+    case 'dual_coaster':
+      return (
+        <svg viewBox="0 0 64 52" width="56" height="46" aria-hidden="true">
+          <ellipse cx="21" cy="40" rx="14" ry="5.5" fill="#d9a15a" stroke="#78350f" strokeWidth="1.5" />
+          <ellipse cx="43" cy="40" rx="14" ry="5.5" fill="#d9a15a" stroke="#78350f" strokeWidth="1.5" />
+          <polygon points="12,12 30,12 27,39 15,39" fill="#5c280e" stroke="#e2e8f0" strokeWidth="1.6" />
+          <rect x="14.5" y="28" width="13" height="10" fill="#fef3c7" />
+          <line x1="23" y1="14" x2="27" y2="5" stroke="#1d9c6c" strokeWidth="2.5" strokeLinecap="round" />
+          <polygon points="34,12 52,12 49,39 37,39" fill="#c2410c" stroke="#e2e8f0" strokeWidth="1.6" />
+          <circle cx="43" cy="24" r="5" fill="#bef264" stroke="#15803d" strokeWidth="1.4" />
+          <line x1="45" y1="14" x2="49" y2="5" stroke="#f59e0b" strokeWidth="2.5" strokeLinecap="round" />
+        </svg>
+      );
+    case 'heat_lamp':
+      return (
+        <svg viewBox="0 0 64 52" width="56" height="46" aria-hidden="true">
+          <path d="M10 46 L54 24" stroke="#fde047" strokeWidth="0" />
+          <polygon points="20,26 44,26 56,48 8,48" fill="rgba(251,191,36,0.28)" />
+          <line x1="32" y1="2" x2="32" y2="12" stroke="#475569" strokeWidth="3" strokeLinecap="round" />
+          <path d="M16 26 C16 14, 48 14, 48 26 Z" fill="#f59e0b" stroke="#78350f" strokeWidth="1.8" />
+          <ellipse cx="32" cy="26" rx="16" ry="4" fill="#fef08a" stroke="#b45309" strokeWidth="1.2" />
+          <circle cx="32" cy="27" r="5" fill="#fffbeb" />
+        </svg>
+      );
+    case 'tip_jar':
+      return (
+        <svg viewBox="0 0 64 52" width="56" height="46" aria-hidden="true">
+          <rect x="18" y="18" width="28" height="26" rx="7" fill="#fbbf24" stroke="#78350f" strokeWidth="1.8" />
+          <rect x="22" y="12" width="20" height="7" rx="2.5" fill="#b45309" stroke="#451a03" strokeWidth="1.4" />
+          <circle cx="28" cy="30" r="5" fill="#fef08a" stroke="#b45309" strokeWidth="1.3" />
+          <circle cx="37" cy="33" r="5" fill="#fde047" stroke="#b45309" strokeWidth="1.3" />
+          <circle cx="32" cy="25" r="4.5" fill="#fffbeb" stroke="#d97706" strokeWidth="1.2" />
+          <path d="M32 4 L33.5 8 L38 8.5 L34.5 11.5 L35.5 15 L32 13 L28.5 15 L29.5 11.5 L26 8.5 L30.5 8 Z" fill="#fef08a" stroke="#b45309" strokeWidth="0.9" />
+        </svg>
+      );
+    case 'sugarcane_press':
+      return (
+        <svg viewBox="0 0 64 52" width="56" height="46" aria-hidden="true">
+          <rect x="12" y="16" width="28" height="26" rx="4" fill="#cbd5e1" stroke="#334155" strokeWidth="1.8" />
+          <circle cx="26" cy="26" r="8" fill="#94a3b8" stroke="#334155" strokeWidth="1.5" />
+          <path d="M8 10 L42 30" stroke="#65a30d" strokeWidth="6" strokeLinecap="round" />
+          <path d="M8 10 L42 30" stroke="#bef264" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="6 6" />
+          <polygon points="44,24 56,24 54,44 46,44" fill="#d9f99d" stroke="#4d7c0f" strokeWidth="1.6" />
+          <ellipse cx="50" cy="25" rx="6" ry="2.2" fill="#ecfccb" />
+        </svg>
+      );
+    case 'prem_pork':
+      return (
+        <svg viewBox="0 0 64 52" width="56" height="46" aria-hidden="true">
+          <path d="M10 28 C10 14, 28 10, 42 14 C54 18, 56 32, 46 39 C34 45, 10 40, 10 28 Z" fill="#b45309" stroke="#451a03" strokeWidth="1.8" />
+          <path d="M18 22 L44 26 M20 31 L42 34" stroke="#1a0903" strokeWidth="2.4" strokeLinecap="round" opacity="0.6" />
+          <circle cx="24" cy="20" r="2.2" fill="#1e293b" />
+          <circle cx="34" cy="23" r="2" fill="#1e293b" />
+          <circle cx="30" cy="30" r="2" fill="#fde047" />
+          <circle cx="48" cy="14" r="6" fill="#fef08a" stroke="#b45309" strokeWidth="1.4" />
+          <text x="48" y="17" textAnchor="middle" fontSize="8" fontWeight="800" fill="#78350f">+</text>
+        </svg>
+      );
+    case 'prem_drinks':
+      return (
+        <svg viewBox="0 0 64 52" width="56" height="46" aria-hidden="true">
+          <ellipse cx="22" cy="29" rx="10" ry="13" transform="rotate(-18 22 29)" fill="#5c280e" stroke="#2d1104" strokeWidth="1.6" />
+          <path d="M22 17 Q18 29 22 41" fill="none" stroke="#c99362" strokeWidth="1.8" transform="rotate(-18 22 29)" />
+          <path d="M32 34 C34 18, 48 16, 52 28 C46 40, 36 42, 32 34 Z" fill="#16a34a" stroke="#14532d" strokeWidth="1.5" />
+          <path d="M35 32 Q42 26 48 27" stroke="#bbf7d0" strokeWidth="1.4" fill="none" />
+          <circle cx="50" cy="14" r="6" fill="#fef08a" stroke="#b45309" strokeWidth="1.4" />
+          <text x="50" y="17" textAnchor="middle" fontSize="8" fontWeight="800" fill="#78350f">+</text>
+        </svg>
+      );
+    case 'prem_produce':
+      return (
+        <svg viewBox="0 0 64 52" width="56" height="46" aria-hidden="true">
+          <ellipse cx="26" cy="30" rx="14" ry="11" fill="#f59e0b" stroke="#b45309" strokeWidth="1.6" transform="rotate(-12 26 30)" />
+          <path d="M30 22 C36 10, 50 12, 48 24 C42 30, 34 28, 30 22 Z" fill="#22c55e" stroke="#14532d" strokeWidth="1.5" />
+          <path d="M10 34 Q18 42 32 40" stroke="#ea580c" strokeWidth="4" strokeLinecap="round" fill="none" />
+          <circle cx="48" cy="38" r="4" fill="#dc2626" stroke="#7f1d1d" strokeWidth="1.2" />
+          <circle cx="50" cy="14" r="6" fill="#fef08a" stroke="#b45309" strokeWidth="1.4" />
+          <text x="50" y="17" textAnchor="middle" fontSize="8" fontWeight="800" fill="#78350f">+</text>
+        </svg>
+      );
     default:
       return (
         <svg viewBox="0 0 64 52" width="56" height="46" aria-hidden="true">
@@ -1588,6 +1679,8 @@ export function DishStepIconSvg({ iconKey }: { iconKey: string }): React.ReactEl
           <path d="M14 9 Q15 6 14 4" fill="none" stroke="#e2e8f0" strokeWidth="1.6" strokeLinecap="round" />
         </svg>
       );
+    case 'sugarcane':
+      return <DishPreviewSvg dishId="sugarcane" size={38} />;
     default:
       return <DishPreviewSvg dishId="num_pang" size={38} />;
   }
@@ -1656,6 +1749,17 @@ export function DishPreviewSvg({ dishId, size = 28 }: { dishId: DishId; size?: n
         <circle cx="18" cy="16" r="5" fill="#15803d" />
         <circle cx="18" cy="16" r="3.6" fill="#bef264" />
         <line x1="21" y1="10" x2="26" y2="2" stroke="#f59e0b" strokeWidth="2.8" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (dishId === 'sugarcane') {
+    return (
+      <svg viewBox="0 0 36 36" width={size} height={size} aria-hidden="true">
+        <polygon points="9,8 27,8 24,32 12,32" fill="#a3e635" stroke="#cbd5e1" strokeWidth="1.8" />
+        <ellipse cx="18" cy="10" rx="8.5" ry="2.6" fill="#ecfccb" />
+        <rect x="12.5" y="13" width="5" height="5" rx="1" fill="#f0f9ff" opacity="0.88" />
+        <rect x="19" y="16" width="4.5" height="4.5" rx="1" fill="#e0f2fe" opacity="0.82" />
+        <line x1="21" y1="10" x2="26" y2="2" stroke="#65a30d" strokeWidth="2.8" strokeLinecap="round" />
       </svg>
     );
   }

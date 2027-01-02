@@ -9,7 +9,9 @@ import {
   SYRUP_TARGET_LIGHT,
   SYRUP_TARGET_REGULAR,
   getDecorBonus,
+  getDishMastery,
   getFriendshipLevel,
+  getPremiumIngredientBonus,
 } from '../data/culinaryCatalog';
 import type {
   ActiveCustomer,
@@ -97,6 +99,7 @@ export interface ServeEvalContext {
   includeDeliveryFee?: boolean;
   orderCompleted?: boolean;
   freshCutBonus?: number;
+  dishServes?: Record<string, number>;
 }
 
 function finalizeEvaluation(
@@ -117,29 +120,44 @@ function finalizeEvaluation(
     totalPct >= 90 ? 'S' : totalPct >= 75 ? 'A' : totalPct >= 55 ? 'B' : 'C';
 
   const basePrice = DISH_SPECS[dishId].basePrice;
+  const premBonus = getPremiumIngredientBonus(dishId, upgrades);
+  const masteryInfo = getDishMastery(ctx?.dishServes?.[dishId] || 0);
+  const effectiveBase = basePrice + premBonus + masteryInfo.bonusCoins;
   const decorMult = getDecorBonus(upgrades);
 
-  let basePay = basePrice;
+  let basePay = effectiveBase;
   let tipPay = 0;
   let streakBonus = 0;
   const headline = '';
 
   if (grade === 'S') {
-    basePay = basePrice;
+    basePay = effectiveBase;
     tipPay = Math.round((4 + (totalPct >= 96 ? 3 : 2)) * decorMult);
     streakBonus = Math.min(8, currentStreak + 1);
   } else if (grade === 'A') {
-    basePay = basePrice;
+    basePay = effectiveBase;
     tipPay = Math.round(3 * decorMult);
     streakBonus = Math.min(6, Math.max(1, currentStreak));
   } else if (grade === 'B') {
-    basePay = Math.round(basePrice * 0.85);
+    basePay = effectiveBase;
     tipPay = Math.round(1 * decorMult);
     streakBonus = 0;
   } else {
-    basePay = Math.max(1, Math.round(basePrice * 0.4));
+    basePay = Math.max(1, Math.round(effectiveBase * 0.85));
     tipPay = 0;
     streakBonus = 0;
+  }
+
+  // Low patience reduces tip first (base pay stays safe; Day 4+ Street Rush guests can leave if patience hits 0)
+  const isCozy = ctx?.mode === 'cozy';
+  if (!isCozy && tipPay > 0) {
+    const remainingRatio = Math.max(0, 1 - customer.elapsedMs / Math.max(1, customer.patienceMs));
+    if (remainingRatio < 0.12) {
+      tipPay = 0;
+    } else if (remainingRatio < 0.4) {
+      const tipScale = 0.35 + ((remainingRatio - 0.12) / 0.28) * 0.65;
+      tipPay = Math.round(tipPay * tipScale);
+    }
   }
 
   // Never show messages blaming the player for being slow
@@ -251,7 +269,7 @@ function hasMod(mods: OrderModifier[], mod: OrderModifier): boolean {
 }
 
 export function isDrinkDish(dishId: DishId): boolean {
-  return dishId === 'coffee' || dishId === 'lime_tea';
+  return dishId === 'coffee' || dishId === 'lime_tea' || dishId === 'sugarcane';
 }
 
 export interface UnservedOrderItem {
@@ -302,7 +320,8 @@ export function inferDishFromBoard(board: FoodBoardState): DishId | null {
   return null;
 }
 
-export function inferDrinkFromGlass(glass: DrinkGlassState): 'coffee' | 'lime_tea' {
+export function inferDrinkFromGlass(glass: DrinkGlassState): 'coffee' | 'lime_tea' | 'sugarcane' {
+  if (glass.drinkBase === 'sugarcane') return 'sugarcane';
   return glass.drinkBase === 'tea' || glass.limeSqueezes > 0 ? 'lime_tea' : 'coffee';
 }
 
@@ -376,7 +395,7 @@ export function getMissingBoardMainIngredients(
  */
 export function getMissingDrinkMainIngredients(
   glass: DrinkGlassState,
-  targetDishId?: 'coffee' | 'lime_tea'
+  targetDishId?: 'coffee' | 'lime_tea' | 'sugarcane'
 ): string[] {
   if (targetDishId === 'coffee') {
     if (!glass.hasGlass || glass.drinkBase !== 'coffee' || glass.espressoShots < 1) {
@@ -392,8 +411,19 @@ export function getMissingDrinkMainIngredients(
     return [];
   }
 
-  if (!glass.hasGlass || glass.espressoShots < 1 || (glass.drinkBase !== 'coffee' && glass.drinkBase !== 'tea')) {
-    return glass.limeSqueezes > 0 ? ['red tea'] : ['espresso or red tea'];
+  if (targetDishId === 'sugarcane') {
+    if (!glass.hasGlass || glass.drinkBase !== 'sugarcane' || glass.espressoShots < 1) {
+      return ['sugarcane juice'];
+    }
+    return [];
+  }
+
+  if (
+    !glass.hasGlass ||
+    glass.espressoShots < 1 ||
+    (glass.drinkBase !== 'coffee' && glass.drinkBase !== 'tea' && glass.drinkBase !== 'sugarcane')
+  ) {
+    return glass.limeSqueezes > 0 ? ['red tea'] : ['espresso, tea, or sugarcane'];
   }
   return [];
 }
@@ -403,7 +433,10 @@ export function canServeBoard(board: FoodBoardState): boolean {
   return getMissingBoardMainIngredients(board).length === 0;
 }
 
-export function canServeDrink(glass: DrinkGlassState, targetDishId?: 'coffee' | 'lime_tea'): boolean {
+export function canServeDrink(
+  glass: DrinkGlassState,
+  targetDishId?: 'coffee' | 'lime_tea' | 'sugarcane'
+): boolean {
   if (!glass.hasGlass) return false;
   return getMissingDrinkMainIngredients(glass, targetDishId).length === 0;
 }
@@ -420,7 +453,12 @@ function evaluateSingleBoardAgainstOrder(
     const isSpecial = dishId === 'num_pang_special';
     const isCozy = mode === 'cozy';
     const reqPork = isSpecial || modifiers.includes('double_pork') ? 2 : 1;
-    const reqPickles = modifiers.includes('extra_pickles') ? 2 : 1;
+    const reqPickles = modifiers.includes('no_pickles')
+      ? 0
+      : modifiers.includes('extra_pickles')
+      ? 2
+      : 1;
+    const reqHerbs = modifiers.includes('no_herbs') ? 0 : 1;
     const reqChili = modifiers.includes('no_chili') ? 0 : modifiers.includes('extra_spicy') ? 2 : 1;
     const reqEgg = isSpecial || modifiers.includes('add_egg');
     const b = board && board.base === 'baguette' ? board : undefined;
@@ -429,11 +467,16 @@ function evaluateSingleBoardAgainstOrder(
     const pateDone = Boolean(b && b.pateSpread >= 85);
     const porkDone = Boolean(b && b.porkSlices.length >= reqPork);
     const eggDone = !reqEgg || Boolean(b?.hasEgg);
-    const picklesOk = Boolean(b && (b.counts.pickles || 0) >= reqPickles);
-    const herbsOk = Boolean(b && (b.counts.herbs || 0) >= 1);
+    const picklesVal = b ? b.counts.pickles || 0 : 0;
+    const herbsVal = b ? b.counts.herbs || 0 : 0;
     const chiliVal = b ? b.counts.chili || 0 : 0;
+    const forbiddenPickles = reqPickles === 0 && picklesVal > 0;
+    const forbiddenHerbs = reqHerbs === 0 && herbsVal > 0;
     const forbiddenChili = reqChili === 0 && chiliVal > 0;
+    const picklesOk = reqPickles === 0 ? !forbiddenPickles : picklesVal >= reqPickles;
+    const herbsOk = reqHerbs === 0 ? !forbiddenHerbs : herbsVal >= reqHerbs;
     const chiliOk = reqChili === 0 ? !forbiddenChili : chiliVal >= reqChili;
+    const anyVeggiesNeeded = reqPickles > 0 || reqHerbs > 0 || reqChili > 0;
     const vegDone = picklesOk && herbsOk && chiliOk;
     const sauceDone = Boolean(b?.sauceDrizzled);
     const wrapDone = Boolean(b?.isWrapped);
@@ -446,11 +489,13 @@ function evaluateSingleBoardAgainstOrder(
     if (reqEgg) {
       steps.push({ key: 'egg', label: 'Egg', done: eggDone });
     }
-    steps.push({
-      key: isCozy ? 'veggies' : 'veg',
-      label: isCozy ? 'Veggies' : 'Veg',
-      done: vegDone,
-    });
+    if (anyVeggiesNeeded || forbiddenPickles || forbiddenHerbs || forbiddenChili) {
+      steps.push({
+        key: isCozy ? 'veggies' : 'veg',
+        label: isCozy ? 'Veggies' : 'Veg',
+        done: vegDone,
+      });
+    }
     if (!isCozy) {
       steps.push({ key: 'sauce', label: 'Sauce', done: sauceDone });
       steps.push({ key: 'wrap', label: 'Wrap', done: wrapDone });
@@ -462,19 +507,30 @@ function evaluateSingleBoardAgainstOrder(
     if (!porkDone) missingItems.push(reqPork > 1 ? '2× Pork' : 'Pork');
     if (reqEgg && !eggDone) missingItems.push('Egg');
     if (isCozy) {
-      if (forbiddenChili) missingItems.push('Remove Chili (asked No Chili)');
-      else if (!vegDone) missingItems.push('Veggies');
+      if (forbiddenPickles) missingItems.push('No Pickles');
+      if (forbiddenHerbs) missingItems.push('No Herbs');
+      if (forbiddenChili) missingItems.push('No Chili');
+      if (!forbiddenPickles && !forbiddenHerbs && !forbiddenChili && !vegDone) {
+        missingItems.push('Veggies');
+      }
     } else {
-      if (!picklesOk) missingItems.push(reqPickles > 1 ? '2× Pickles' : 'Pickles');
-      if (!herbsOk) missingItems.push('Herbs');
-      if (forbiddenChili) missingItems.push('Remove Chili (asked No Chili)');
+      if (forbiddenPickles) missingItems.push('Remove Pickles');
+      else if (!picklesOk) missingItems.push(reqPickles > 1 ? '2× Pickles' : 'Pickles');
+      if (forbiddenHerbs) missingItems.push('Remove Herbs');
+      else if (!herbsOk) missingItems.push('Herbs');
+      if (forbiddenChili) missingItems.push('Remove Chili');
       else if (!chiliOk) missingItems.push(reqChili > 1 ? '2× Chili' : 'Chili');
       if (!sauceDone) missingItems.push('Sauce');
       if (!wrapDone) missingItems.push('Wrap');
     }
 
     const hasMainIngredients = Boolean(b && canServeBoard(b));
-    const isComplete = hasMainIngredients && steps.every((s) => s.done) && !forbiddenChili;
+    const isComplete =
+      hasMainIngredients &&
+      steps.every((s) => s.done) &&
+      !forbiddenPickles &&
+      !forbiddenHerbs &&
+      !forbiddenChili;
     return {
       steps,
       isComplete,
@@ -552,17 +608,26 @@ function evaluateSingleBoardAgainstOrder(
 
   // bai_sach_chrouk (Pork & Egg Rice)
   const reqPork = modifiers.includes('double_pork') ? 2 : 1;
-  const reqPickles = modifiers.includes('extra_pickles') ? 2 : 1;
+  const reqPickles = modifiers.includes('no_pickles')
+    ? 0
+    : modifiers.includes('extra_pickles')
+    ? 2
+    : 1;
+  const reqHerbs = modifiers.includes('no_herbs') ? 0 : 1;
   const reqChili = modifiers.includes('no_chili') ? 0 : modifiers.includes('extra_spicy') ? 2 : 1;
   const b = board && board.base === 'plate' ? board : undefined;
 
   const riceDone = Boolean(b?.hasRice);
   const porkDone = Boolean(b && b.porkSlices.length >= reqPork);
   const eggDone = Boolean(b?.hasEgg);
-  const picklesOk = Boolean(b && (b.counts.pickles || 0) >= reqPickles);
-  const herbsOk = Boolean(b && (b.counts.herbs || 0) >= 1);
+  const picklesVal = b ? b.counts.pickles || 0 : 0;
+  const herbsVal = b ? b.counts.herbs || 0 : 0;
   const chiliVal = b ? b.counts.chili || 0 : 0;
+  const forbiddenPickles = reqPickles === 0 && picklesVal > 0;
+  const forbiddenHerbs = reqHerbs === 0 && herbsVal > 0;
   const forbiddenChili = reqChili === 0 && chiliVal > 0;
+  const picklesOk = reqPickles === 0 ? !forbiddenPickles : picklesVal >= reqPickles;
+  const herbsOk = reqHerbs === 0 ? !forbiddenHerbs : herbsVal >= reqHerbs;
   const chiliOk = reqChili === 0 ? !forbiddenChili : chiliVal >= reqChili;
   const vegDone = picklesOk && herbsOk && chiliOk;
   const sauceDone = Boolean(b?.sauceDrizzled);
@@ -579,14 +644,21 @@ function evaluateSingleBoardAgainstOrder(
   if (!riceDone) missingItems.push('Rice');
   if (!porkDone) missingItems.push(reqPork > 1 ? '2× Pork' : 'Pork');
   if (!eggDone) missingItems.push('Egg');
-  if (!picklesOk) missingItems.push(reqPickles > 1 ? '2× Pickles' : 'Pickles');
-  if (!herbsOk) missingItems.push('Herbs');
-  if (forbiddenChili) missingItems.push('Remove Chili (asked No Chili)');
+  if (forbiddenPickles) missingItems.push('Remove Pickles');
+  else if (!picklesOk) missingItems.push(reqPickles > 1 ? '2× Pickles' : 'Pickles');
+  if (forbiddenHerbs) missingItems.push('Remove Herbs');
+  else if (!herbsOk) missingItems.push('Herbs');
+  if (forbiddenChili) missingItems.push('Remove Chili');
   else if (!chiliOk) missingItems.push(reqChili > 1 ? '2× Chili' : 'Chili');
   if (!sauceDone) missingItems.push('Sauce');
 
   const hasMainIngredients = Boolean(b && canServeBoard(b));
-  const isComplete = hasMainIngredients && steps.every((s) => s.done) && !forbiddenChili;
+  const isComplete =
+    hasMainIngredients &&
+    steps.every((s) => s.done) &&
+    !forbiddenPickles &&
+    !forbiddenHerbs &&
+    !forbiddenChili;
   return {
     steps,
     isComplete,
@@ -616,6 +688,29 @@ export function evaluateSingleItemReadiness(
     ticketNumber: 0,
   };
 
+  if (dishId === 'sugarcane') {
+    const wantNoIce = modifiers.includes('no_ice');
+    const wrongDrinkBase =
+      glass.hasGlass && glass.drinkBase !== null && glass.drinkBase !== 'sugarcane';
+    const matchesGlass = glass.hasGlass && !wrongDrinkBase;
+    const forbiddenIce = Boolean(matchesGlass && wantNoIce && glass.hasIce);
+    const caneDone = matchesGlass && glass.drinkBase === 'sugarcane' && glass.espressoShots >= 1;
+    const iceDone = wantNoIce ? !forbiddenIce : matchesGlass && glass.hasIce;
+
+    const steps: OrderChecklistStep[] = [{ key: 'cane', label: 'Cane Juice', done: caneDone }];
+    if (!wantNoIce) steps.push({ key: 'ice', label: 'Ice', done: iceDone });
+
+    const missingItems: string[] = [];
+    if (!caneDone) missingItems.push('Cane Juice');
+    if (!wantNoIce && !iceDone) missingItems.push('Ice');
+    if (forbiddenIce) missingItems.push('No Ice (remake)');
+
+    const hasMainIngredients = canServeDrink(glass, 'sugarcane');
+    const isComplete =
+      hasMainIngredients && steps.every((s) => s.done) && !forbiddenIce && !wrongDrinkBase;
+    return { steps, isComplete, hasMainIngredients, missingItems };
+  }
+
   if (dishId === 'coffee' || dishId === 'lime_tea') {
     const isTea = dishId === 'lime_tea';
     const wantNoIce = modifiers.includes('no_ice');
@@ -632,7 +727,8 @@ export function evaluateSingleItemReadiness(
 
     const wrongDrinkBase =
       glass.hasGlass &&
-      ((isTea && glass.drinkBase === 'coffee') ||
+      (glass.drinkBase === 'sugarcane' ||
+        (isTea && glass.drinkBase === 'coffee') ||
         (!isTea && (glass.drinkBase === 'tea' || glass.limeSqueezes > 0)));
     const matchesGlass = glass.hasGlass && !wrongDrinkBase;
     const forbiddenIce = Boolean(matchesGlass && wantNoIce && glass.hasIce);
@@ -952,13 +1048,13 @@ export function evaluateServedFood(
       thermalPct: 8,
       techniquePct: 2,
       speedPct: Math.round(speedPts * 0.45),
-      headline: 'WRONG DISH',
+      headline: '',
       notes,
       topLossReason: wrongMsg,
-      basePay: Math.max(2, Math.round(DISH_SPECS[order.dishId].basePrice * 0.2)),
+      basePay: Math.max(4, Math.round(DISH_SPECS[order.dishId].basePrice * 0.5)),
       tipPay: 0,
       streakBonus: 0,
-      totalCoins: Math.max(2, Math.round(DISH_SPECS[order.dishId].basePrice * 0.2)),
+      totalCoins: Math.max(4, Math.round(DISH_SPECS[order.dishId].basePrice * 0.5)),
       orderCompleted: ctx?.orderCompleted ?? true,
     };
   }
@@ -970,49 +1066,61 @@ export function evaluateServedFood(
   if (order.dishId === 'num_pang' || order.dishId === 'num_pang_special') {
     const isSpecial = order.dishId === 'num_pang_special';
     const reqPork = isSpecial || hasMod(mods, 'double_pork') ? 2 : 1;
-    const reqPickles = hasMod(mods, 'extra_pickles') ? 2 : 1;
+    const reqPickles = hasMod(mods, 'no_pickles')
+      ? 0
+      : hasMod(mods, 'extra_pickles')
+      ? 2
+      : 1;
+    const reqHerbs = hasMod(mods, 'no_herbs') ? 0 : 1;
     const reqChili = hasMod(mods, 'no_chili') ? 0 : hasMod(mods, 'extra_spicy') ? 2 : 1;
     const reqEgg = isSpecial || hasMod(mods, 'add_egg');
 
     if (!board.isSplit) {
-      accuracy -= 14;
-      addLoss(14, "Bread wasn't split open");
+      accuracy -= 10;
+      addLoss(10, "Bread wasn't split open");
     }
     if (board.pateSpread < 45) {
-      accuracy -= 10;
-      addLoss(10, 'Missing pork liver pâté');
+      accuracy -= 8;
+      addLoss(8, 'Missing pork liver pâté');
     }
     if (board.porkSlices.length < reqPork) {
-      const pen = reqPork === 2 ? 12 : 18;
+      const pen = reqPork === 2 ? 10 : 14;
       accuracy -= pen;
       addLoss(pen, reqPork === 2 ? 'Needed 2× grilled pork' : 'Missing grilled pork');
     } else if (board.porkSlices.length > reqPork) {
-      accuracy -= 4;
-      addLoss(4, 'Extra pork not requested');
+      accuracy -= 3;
+      addLoss(3, 'Extra pork not requested');
     }
 
     const pickles = board.counts.pickles || 0;
-    if (pickles < reqPickles) {
-      const pen = reqPickles === 2 ? 6 : 8;
+    if (reqPickles === 0 && pickles > 0) {
+      accuracy -= 6;
+      addLoss(6, 'Asked for no pickles');
+    } else if (pickles < reqPickles) {
+      const pen = reqPickles === 2 ? 4 : 5;
       accuracy -= pen;
-      addLoss(pen, reqPickles === 2 ? 'Wanted 2× pickled papaya' : 'Missing pickled papaya');
+      addLoss(pen, reqPickles === 2 ? 'Wanted 2× pickles' : 'Missing pickles');
     }
 
-    if ((board.counts.herbs || 0) < 1) {
-      accuracy -= 7;
-      addLoss(7, 'Missing cucumber & herbs');
+    const herbs = board.counts.herbs || 0;
+    if (reqHerbs === 0 && herbs > 0) {
+      accuracy -= 6;
+      addLoss(6, 'Asked for no herbs');
+    } else if (herbs < reqHerbs) {
+      accuracy -= 5;
+      addLoss(5, 'Missing cucumber & herbs');
     }
 
     const chili = board.counts.chili || 0;
     if (reqChili === 0 && chili > 0) {
-      accuracy -= 12;
-      addLoss(12, 'Asked for NO chili');
+      accuracy -= 6;
+      addLoss(6, 'Asked for no chili');
     } else if (reqChili === 2 && chili < 2) {
-      accuracy -= 6;
-      addLoss(6, 'Wanted 2× bird’s-eye chili');
+      accuracy -= 4;
+      addLoss(4, 'Wanted 2× chili');
     } else if (reqChili === 1 && chili < 1) {
-      accuracy -= 6;
-      addLoss(6, 'Missing bird’s-eye chili');
+      accuracy -= 4;
+      addLoss(4, 'Missing chili');
     }
 
     if (reqEgg && !board.hasEgg) {
@@ -1123,7 +1231,12 @@ export function evaluateServedFood(
     }
   } else if (order.dishId === 'bai_sach_chrouk') {
     const reqPork = hasMod(mods, 'double_pork') ? 2 : 1;
-    const reqPickles = hasMod(mods, 'extra_pickles') ? 2 : 1;
+    const reqPickles = hasMod(mods, 'no_pickles')
+      ? 0
+      : hasMod(mods, 'extra_pickles')
+      ? 2
+      : 1;
+    const reqHerbs = hasMod(mods, 'no_herbs') ? 0 : 1;
     const reqChili = hasMod(mods, 'no_chili') ? 0 : hasMod(mods, 'extra_spicy') ? 2 : 1;
 
     if (!board.hasRice) {
@@ -1138,21 +1251,32 @@ export function evaluateServedFood(
       accuracy -= 11;
       addLoss(11, 'Missing crispy fried egg');
     }
-    if ((board.counts.pickles || 0) < reqPickles) {
+    const pickles = board.counts.pickles || 0;
+    if (reqPickles === 0 && pickles > 0) {
       accuracy -= 6;
-      addLoss(6, reqPickles === 2 ? 'Wanted 2× pickled papaya' : 'Missing pickled papaya');
+      addLoss(6, 'Asked for no pickles');
+    } else if (pickles < reqPickles) {
+      accuracy -= 4;
+      addLoss(4, reqPickles === 2 ? 'Wanted 2× pickles' : 'Missing pickles');
     }
-    if ((board.counts.herbs || 0) < 1) {
+    const herbs = board.counts.herbs || 0;
+    if (reqHerbs === 0 && herbs > 0) {
       accuracy -= 6;
-      addLoss(6, 'Missing cucumber & herbs');
+      addLoss(6, 'Asked for no herbs');
+    } else if (herbs < reqHerbs) {
+      accuracy -= 4;
+      addLoss(4, 'Missing cucumber & herbs');
     }
     const chili = board.counts.chili || 0;
     if (reqChili === 0 && chili > 0) {
-      accuracy -= 10;
-      addLoss(10, 'Asked for NO chili');
-    } else if (reqChili === 2 && chili < 2) {
       accuracy -= 6;
-      addLoss(6, 'Wanted 2× bird’s-eye chili');
+      addLoss(6, 'Asked for no chili');
+    } else if (reqChili === 2 && chili < 2) {
+      accuracy -= 4;
+      addLoss(4, 'Wanted 2× chili');
+    } else if (reqChili === 1 && chili < 1) {
+      accuracy -= 4;
+      addLoss(4, 'Missing chili');
     }
 
     const avgSear =
@@ -1222,13 +1346,13 @@ export function evaluateServedDrink(
       thermalPct: 8,
       techniquePct: 2,
       speedPct: Math.round(speedPts * 0.4),
-      headline: 'WRONG ORDER',
+      headline: '',
       notes,
       topLossReason: wrongMsg,
-      basePay: 2,
+      basePay: 4,
       tipPay: 0,
       streakBonus: 0,
-      totalCoins: 2,
+      totalCoins: 4,
     };
   }
 
@@ -1243,13 +1367,13 @@ export function evaluateServedDrink(
       thermalPct: 10,
       techniquePct: 3,
       speedPct: Math.round(speedPts * 0.45),
-      headline: 'WRONG DRINK',
+      headline: '',
       notes,
       topLossReason: wrongMsg,
-      basePay: 2,
+      basePay: 4,
       tipPay: 0,
       streakBonus: 0,
-      totalCoins: 2,
+      totalCoins: 4,
     };
   }
 
@@ -1260,7 +1384,21 @@ export function evaluateServedDrink(
   const wantNoIce = hasMod(mods, 'no_ice');
   const wantLight = hasMod(mods, 'light_sweet');
 
-  if (order.dishId === 'coffee') {
+  if (order.dishId === 'sugarcane') {
+    if (glass.drinkBase !== 'sugarcane' || glass.espressoShots < 1) {
+      accuracy -= 28;
+      addLoss(28, 'Missing fresh sugarcane juice');
+    }
+    if (wantNoIce && glass.hasIce) {
+      accuracy -= 14;
+      addLoss(14, 'Asked for NO ice');
+    } else if (!wantNoIce && !glass.hasIce) {
+      accuracy -= 12;
+      addLoss(12, 'Missing crushed ice');
+    }
+    thermal = wantNoIce || glass.hasIce ? 30 : 22;
+    technique = glass.drinkBase === 'sugarcane' ? 15 : 6;
+  } else if (order.dishId === 'coffee') {
     const [minMilk, maxMilk] = wantLight ? MILK_TARGET_LIGHT : MILK_TARGET_REGULAR;
     const reqShots = hasMod(mods, 'double_shot') ? 2 : 1;
 

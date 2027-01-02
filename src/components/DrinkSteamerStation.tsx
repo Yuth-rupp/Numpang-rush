@@ -5,6 +5,7 @@ import {
   MILK_TARGET_REGULAR,
   SYRUP_TARGET_LIGHT,
   SYRUP_TARGET_REGULAR,
+  getCoasterCount,
   type UnlockedCounterFeatures,
 } from '../data/culinaryCatalog';
 import { FOOD_ART } from '../data/foodArtAssets';
@@ -34,6 +35,9 @@ interface DrinkSteamerStationProps {
   unlocked: UnlockedCounterFeatures;
   brewer: BrewerState;
   glass: DrinkGlassState;
+  glasses?: DrinkGlassState[];
+  activeGlassIndex?: 0 | 1;
+  onSelectGlassSlot?: (idx: 0 | 1) => void;
   steamer: SteamerState;
   perfectPourAt: number;
   kettleConfirmArmed: boolean;
@@ -47,10 +51,11 @@ interface DrinkSteamerStationProps {
   onAddIce: () => void;
   onPourEspresso: () => void;
   onPourTea: () => void;
+  onPressSugarcane?: () => void;
   onSqueezeLime: () => void;
   onStirCoffee: (amount: number) => void;
   onClearDrink: () => void;
-  onQuickServeDrink: () => void;
+  onQuickServeDrink: (slotIdx?: 0 | 1) => void;
   onStartSteam: () => void;
   onScoopRice: () => void;
   dailySpecial: DishId;
@@ -66,6 +71,9 @@ export function DrinkSteamerStation({
   unlocked,
   brewer,
   glass,
+  glasses,
+  activeGlassIndex = 0,
+  onSelectGlassSlot,
   steamer,
   kettleConfirmArmed,
   steamerConfirmArmed,
@@ -78,6 +86,7 @@ export function DrinkSteamerStation({
   onAddIce,
   onPourEspresso,
   onPourTea,
+  onPressSugarcane,
   onSqueezeLime,
   onStirCoffee: _onStirCoffee,
   onClearDrink,
@@ -143,9 +152,9 @@ export function DrinkSteamerStation({
 
   const inBand = glass.milkPct >= targetBand[0] && glass.milkPct <= targetBand[1];
   const drinkReadiness = evaluateDrinkReadinessForCustomers(glass, customers);
-  const { isComplete, hasMainIngredients, missingItems } = drinkReadiness;
+  const { missingItems } = drinkReadiness;
 
-  const handleDrinkServeAnywayTap = (e: React.MouseEvent) => {
+  const handleDrinkServeAnywayTap = (e: React.MouseEvent, slotIdx?: 0 | 1) => {
     e.stopPropagation();
     if (confirmDrinkServe) {
       setConfirmDrinkServe(false);
@@ -153,7 +162,7 @@ export function DrinkSteamerStation({
         window.clearTimeout(confirmTimerRef.current);
         confirmTimerRef.current = null;
       }
-      onQuickServeDrink();
+      onQuickServeDrink(slotIdx);
       return;
     }
     setConfirmDrinkServe(true);
@@ -177,7 +186,14 @@ export function DrinkSteamerStation({
       ? Math.min(100, Math.round((steamer.elapsed / Math.max(1, steamer.duration)) * 100))
       : 0;
 
-  const row1Count = 2 + (unlocked.hasLimeTea ? 1 : 0) + (unlocked.hasSteamer ? 1 : 0);
+  const coasterCount = getCoasterCount(upgrades);
+  const displayedGlasses: DrinkGlassState[] =
+    coasterCount === 2 && glasses && glasses.length >= 2 ? [glasses[0], glasses[1]] : [glass];
+  const row1Count =
+    2 +
+    (unlocked.hasLimeTea ? 1 : 0) +
+    (unlocked.hasSugarcanePress ? 1 : 0) +
+    (unlocked.hasSteamer ? 1 : 0);
   const row2Count = 3 + (unlocked.hasLimeTea ? 1 : 0);
 
   return (
@@ -272,6 +288,25 @@ export function DrinkSteamerStation({
               draggable={false}
             />
             <span className="wb-label">{ui.redTeaLabel}</span>
+          </button>
+        )}
+
+        {unlocked.hasSugarcanePress && onPressSugarcane && (
+          <button
+            type="button"
+            id="obj-press-cane"
+            data-debug-label="sugarcane-press"
+            className={`wb-tile wb-pour-tile wb-prop-btn is-cane-btn ${
+              guideTargetId === 'obj-press-cane' ? 'rim-guide' : ''
+            }`}
+            onClick={onPressSugarcane}
+            title="Press fresh golden sugarcane juice in one tap"
+            aria-label={ui.caneLabel}
+          >
+            <span className="wb-pan-icon" aria-hidden="true">
+              <DishStepIconSvg iconKey="sugarcane" />
+            </span>
+            <span className="wb-label">{ui.caneLabel}</span>
           </button>
         )}
 
@@ -422,82 +457,130 @@ export function DrinkSteamerStation({
         )}
       </div>
 
-      {/* Row 3: Painted Woven Coaster & Glass + Special Info + Drink Bin */}
-      <div className="wb-row wb-drinks-bottom">
-        <div className="wb-coaster-wrap" data-debug-label="coaster-glass">
-          <img
-            src={FOOD_ART.rattanCoaster}
-            alt=""
-            className="wb-coaster-bg-art"
-            draggable={false}
-          />
-          {glass.hasGlass ? (
-            <div className="wb-live-glass-row">
-              <div
-                className={`wb-live-glass-art ${isComplete ? 'ready' : ''}`}
-                onPointerDown={(e) => {
-                  if (isComplete) {
-                    onStartDrag(
-                      {
-                        kind: 'drink',
-                        label: isTeaMode ? 'Kampot Lime Tea' : 'Iced Milk Coffee',
-                      },
-                      e
-                    );
-                  }
-                }}
-              >
-                <PaintedDrinkGlass
-                  glass={glass}
-                  targetBand={targetBand}
-                  isTeaMode={isTeaMode}
-                />
-              </div>
+      {/* Row 3: Painted Woven Coaster(s) & Glass(es) + Special Info + Drink Bin */}
+      <div className={`wb-row wb-drinks-bottom ${coasterCount === 2 ? 'has-dual-coaster' : ''}`}>
+        {displayedGlasses.map((gSlot, idx) => {
+          const slotIdx = idx as 0 | 1;
+          const isSlotActive = coasterCount === 1 || activeGlassIndex === slotIdx;
+          const slotIsCane = gSlot.drinkBase === 'sugarcane';
+          const slotIsTea =
+            !slotIsCane &&
+            unlocked.hasLimeTea &&
+            (gSlot.drinkBase === 'tea' ||
+              gSlot.limeSqueezes > 0 ||
+              (gSlot.drinkBase === null && isTeaMode));
+          const slotReadiness = evaluateDrinkReadinessForCustomers(gSlot, customers);
+          const slotReady = slotReadiness.isComplete;
+          const slotHasMain = slotReadiness.hasMainIngredients;
+          const slotLabel = slotIsCane
+            ? 'Sugarcane Juice'
+            : slotIsTea
+            ? 'Kampot Lime Tea'
+            : 'Iced Milk Coffee';
 
-              {isComplete ? (
-                <button
-                  type="button"
-                  className="wb-serve-btn"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onQuickServeDrink();
-                  }}
-                >
-                  <HandPlatter size={15} aria-hidden="true" />
-                  <span>{ui.serveBtn}</span>
-                </button>
-              ) : hasMainIngredients ? (
-                <button
-                  type="button"
-                  className={`wb-serve-btn serve-anyway ${
-                    confirmDrinkServe ? 'armed' : ''
-                  }`}
-                  onClick={handleDrinkServeAnywayTap}
-                  title={`${ui.missingPrefix} ${missingItems.join(', ')}`}
-                >
-                  <span>
-                    {confirmDrinkServe ? ui.confirmServeAnywayBtn : ui.serveAnywayBtn}
-                  </span>
-                </button>
-              ) : null}
-            </div>
-          ) : (
-            <button
-              type="button"
-              className="wb-coaster-empty-btn"
-              onClick={onPlaceGlass}
-              aria-label={ui.setGlassLabel}
+          return (
+            <div
+              key={slotIdx}
+              className={`wb-coaster-wrap ${coasterCount === 2 ? 'is-dual-slot' : ''} ${
+                isSlotActive ? 'is-active-coaster' : ''
+              }`}
+              data-debug-label={slotIdx === 0 ? 'coaster-glass' : 'coaster-glass-2'}
+              onClick={() => {
+                if (coasterCount === 2 && onSelectGlassSlot) onSelectGlassSlot(slotIdx);
+              }}
             >
               <img
-                src={FOOD_ART.emptyGlass}
+                src={FOOD_ART.rattanCoaster}
                 alt=""
-                className="wb-coaster-ghost-glass"
+                className="wb-coaster-bg-art"
                 draggable={false}
               />
-              <span className="wb-label">{ui.setGlassLabel}</span>
-            </button>
-          )}
-        </div>
+              {gSlot.hasGlass ? (
+                <div className="wb-live-glass-row">
+                  <div
+                    className={`wb-live-glass-art ${slotReady ? 'ready' : ''}`}
+                    role={slotReady ? 'button' : undefined}
+                    tabIndex={slotReady ? 0 : undefined}
+                    aria-label={slotReady ? `Serve ${slotLabel}` : undefined}
+                    onClick={(e) => {
+                      if (coasterCount === 2 && onSelectGlassSlot) onSelectGlassSlot(slotIdx);
+                      if (slotReady) {
+                        e.stopPropagation();
+                        onQuickServeDrink(slotIdx);
+                      }
+                    }}
+                    onKeyDown={
+                      slotReady
+                        ? (e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              onQuickServeDrink(slotIdx);
+                            }
+                          }
+                        : undefined
+                    }
+                    onPointerDown={(e) => {
+                      if (slotReady) {
+                        onStartDrag({ kind: 'drink', label: slotLabel }, e);
+                      }
+                    }}
+                  >
+                    <PaintedDrinkGlass
+                      glass={gSlot}
+                      targetBand={targetBand}
+                      isTeaMode={slotIsTea}
+                    />
+                  </div>
+
+                  {slotReady ? (
+                    <button
+                      type="button"
+                      className="wb-serve-btn"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onQuickServeDrink(slotIdx);
+                      }}
+                    >
+                      <HandPlatter size={15} aria-hidden="true" />
+                      <span>{ui.serveBtn}</span>
+                    </button>
+                  ) : slotHasMain && isSlotActive ? (
+                    <button
+                      type="button"
+                      className={`wb-serve-btn serve-anyway ${
+                        confirmDrinkServe ? 'armed' : ''
+                      }`}
+                      onClick={(e) => handleDrinkServeAnywayTap(e, slotIdx)}
+                      title={`${ui.missingPrefix} ${missingItems.join(', ')}`}
+                    >
+                      <span>
+                        {confirmDrinkServe ? ui.confirmServeAnywayBtn : ui.serveAnywayBtn}
+                      </span>
+                    </button>
+                  ) : null}
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="wb-coaster-empty-btn"
+                  onClick={() => {
+                    if (coasterCount === 2 && onSelectGlassSlot) onSelectGlassSlot(slotIdx);
+                    onPlaceGlass();
+                  }}
+                  aria-label={ui.setGlassLabel}
+                >
+                  <img
+                    src={FOOD_ART.emptyGlass}
+                    alt=""
+                    className="wb-coaster-ghost-glass"
+                    draggable={false}
+                  />
+                  <span className="wb-label">{ui.setGlassLabel}</span>
+                </button>
+              )}
+            </div>
+          );
+        })}
 
         <button
           type="button"

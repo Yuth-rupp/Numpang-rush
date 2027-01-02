@@ -375,6 +375,8 @@ class SoundEngine {
   // Music scheduler state
   private musicEnabled = false;
   private musicTrack: MusicTrackId = 'night';
+  private feverMode = false;
+  private musicTempoMultiplier = 1.0;
   private schedulerTimer: number | null = null;
   private nextStepTime = 0;
   private currentStep = 0;
@@ -382,6 +384,10 @@ class SoundEngine {
   private visibilityBound = false;
   private tabHidden = false;
   private unlocked = false;
+
+  private getSixteenthSec(): number {
+    return SIXTEENTH_SEC / this.musicTempoMultiplier;
+  }
 
   private handleVisibilityChange = (): void => {
     if (typeof document === 'undefined') return;
@@ -552,6 +558,44 @@ class SoundEngine {
     }
   }
 
+  /** Smoothly lifts or restores the music tempo & filter brightness (ready for Tuk-Tuk Fever). */
+  public setMusicEnergy(multiplier: number): void {
+    const clamped = Math.max(0.85, Math.min(1.45, Number.isFinite(multiplier) ? multiplier : 1));
+    this.musicTempoMultiplier = clamped;
+    if (this.ctx && this.musicFilter) {
+      const targetFreq = this.feverMode
+        ? 4200
+        : Math.round(2350 + Math.max(0, clamped - 1) * 3200);
+      const now = this.ctx.currentTime;
+      this.musicFilter.frequency.cancelScheduledValues(now);
+      this.musicFilter.frequency.setTargetAtTime(targetFreq, now, 0.28);
+    }
+  }
+
+  /** Toggles upbeat Tuk-Tuk Fever energy (~99 BPM brighter Khmer groove with extra shaker lift). */
+  public setFeverMode(active: boolean): void {
+    if (active === this.feverMode) return;
+    this.feverMode = active;
+    this.setMusicEnergy(active ? 1.32 : 1.0);
+    if (active) {
+      this.playFeverStart();
+    }
+  }
+
+  public getFeverMode(): boolean {
+    return this.feverMode;
+  }
+
+  /** Bright upbeat Khmer pentatonic horn-chime fanfare when Tuk-Tuk Fever kicks in. */
+  public playFeverStart(): void {
+    this.duckMusic(0.42, 700);
+    const notes = [N.D5, N.E5, N.G5, N.A5];
+    notes.forEach((f, idx) => {
+      this.tone(f, 0.18 + idx * 0.04, 'triangle', 0.16, idx * 0.075);
+    });
+    this.tone(N.D5 * 2, 0.3, 'sine', 0.12, 0.28);
+  }
+
   /** Briefly lowers the music bed so coin chimes, bells & day-end fanfares sparkle clearly */
   public duckMusic(level = 0.34, holdMs = 900): void {
     if (!this.ctx || !this.musicDuckGain || this.muted || this.musicVolume <= 0.01) return;
@@ -591,10 +635,10 @@ class SoundEngine {
       }
 
       while (this.nextStepTime < this.ctx.currentTime + LOOKAHEAD_SEC) {
-        const swing = this.currentStep % 2 === 1 ? SWING_OFFSET_SEC : 0;
+        const swing = this.currentStep % 2 === 1 ? SWING_OFFSET_SEC / this.musicTempoMultiplier : 0;
         const scheduledTime = this.nextStepTime + swing;
         this.scheduleMusicStep(this.currentStep, scheduledTime);
-        this.nextStepTime += SIXTEENTH_SEC;
+        this.nextStepTime += this.getSixteenthSec();
         this.currentStep = (this.currentStep + 1) % 64;
       }
     }, SCHEDULER_INTERVAL_MS);
@@ -618,19 +662,30 @@ class SoundEngine {
       const s = step % pattern.totalSteps;
 
       // Soft warm chord swell at the start of every 16-step bar
+      const stepSec = this.getSixteenthSec();
       if (s % 16 === 0) {
         const chord = pattern.barChords[Math.floor(s / 16) % pattern.barChords.length];
-        this.playWarmPad(chord, time, SIXTEENTH_SEC * 15.2, 0.032, bus);
+        this.playWarmPad(chord, time, stepSec * 15.2, this.feverMode ? 0.04 : 0.032, bus);
       }
 
       const bassHit = pattern.bass[s];
       if (bassHit) {
-        this.playWarmBass(bassHit.freq, time, bassHit.dur, bassHit.vel, bus);
+        const bassDur = bassHit.dur / this.musicTempoMultiplier;
+        this.playWarmBass(bassHit.freq, time, bassDur, this.feverMode ? bassHit.vel * 1.12 : bassHit.vel, bus);
       }
 
       const roneatHit = pattern.roneat[s];
       if (roneatHit) {
-        this.playRoneatNote(roneatHit.freq, time, roneatHit.vel, bus);
+        this.playRoneatNote(
+          roneatHit.freq,
+          time,
+          this.feverMode ? roneatHit.vel * 1.16 : roneatHit.vel,
+          bus
+        );
+        // Bright octave sparkle during Fever mode
+        if (this.feverMode && s % 8 === 0) {
+          this.playRoneatNote(roneatHit.freq * 2, time + stepSec, roneatHit.vel * 0.42, bus);
+        }
       }
 
       const pluckHit = pattern.pluck[s];
@@ -640,7 +695,10 @@ class SoundEngine {
 
       const brushVel = pattern.brush[s];
       if (brushVel) {
-        this.playBrushPerc(time, brushVel, bus);
+        this.playBrushPerc(time, this.feverMode ? brushVel * 1.25 : brushVel, bus);
+      } else if (this.feverMode && s % 4 === 0) {
+        // Gentle upbeat shaker pulse during Fever mode
+        this.playBrushPerc(time, 0.052, bus);
       }
 
       const spoonVel = pattern.spoon[s];
@@ -1227,6 +1285,18 @@ class SoundEngine {
     this.tone(1174.66, 0.55, 'sine', 0.2, 0);
     this.tone(2349.32, 0.38, 'sine', 0.1, 0);
     this.tone(3520.0, 0.22, 'sine', 0.06, 0);
+  }
+
+  /** Rising musical chime for consecutive fast serves (Khmer pentatonic scale). */
+  public playQuickServeChime(combo: number): void {
+    const scale = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.5];
+    const idx = Math.min(scale.length - 1, Math.max(0, combo - 1));
+    const base = scale[idx];
+    this.tone(base, 0.14, 'triangle', 0.14, 0.02);
+    this.tone(base * 1.25, 0.19, 'sine', 0.15, 0.075);
+    if (combo >= 3) {
+      this.tone(base * 1.5, 0.24, 'sine', 0.14, 0.13);
+    }
   }
 
   public playCoinReward(grade: 'S' | 'A' | 'B' | 'C', streak = 0): void {

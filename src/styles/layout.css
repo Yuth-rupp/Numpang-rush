@@ -432,6 +432,23 @@
   transform: scale(0.94);
 }
 
+/* On-demand 4-second Hint '?' button (>= 44x44px) */
+.hud-hint-btn {
+  background: linear-gradient(180deg, #fff9dc 0%, #f5cf78 100%);
+  border-color: #ffffff;
+  color: #6b3105;
+}
+
+.hud-hint-btn.is-hinting {
+  background: linear-gradient(180deg, #fff48a 0%, #ffb71b 100%);
+  border-color: #ffffff;
+  color: #4a1c02;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.9),
+    0 0 14px rgba(255, 224, 92, 0.95),
+    0 2.5px 0 #9a4c04;
+}
+
 /* ==========================================================================
    CONTINUOUS 2.5D FIRST-PERSON SCENE: TOP 45% STREET / BOTTOM 55% WOOD WORKTOP
    ========================================================================== */
@@ -937,7 +954,7 @@
   }
 
   .counter-workbench {
-    grid-template-columns: minmax(182px, 0.94fr) minmax(242px, 1.34fr) minmax(186px, 1.02fr);
+    grid-template-columns: minmax(188px, 0.96fr) minmax(220px, 1.1fr) minmax(228px, 1.18fr);
     gap: 4px;
     max-width: none;
   }
@@ -964,6 +981,12 @@
     );
     padding: 6px 14px;
     font-size: 12px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 920px) {
+  .hud-served-word {
+    display: none;
   }
 }
 
@@ -1004,3 +1027,136 @@
     font-size: 12.5px;
   }
 }
+
+/* Tuk-Tuk Fever strip & Quick-Serve Combo chips */
+.top-hud {
+  position: relative;
+}
+
+.top-hud.is-fever {
+  box-shadow: 0 3px 16px rgba(245, 158, 11, 0.5);
+}
+
+.hud-fever-strip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: rgba(58, 28, 8, 0.36);
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.hud-fever-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #f59e0b 0%, #fde047 65%, #ffffff 100%);
+  transition: width 160ms linear;
+}
+
+.hud-fever-strip.active .hud-fever-fill {
+  background: linear-gradient(90deg, #ea580c 0%, #facc15 50%, #fef08a 100%);
+}
+
+.hud-fever-chip,
+.hud-quick-combo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 900;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.hud-fever-chip {
+  background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
+  color: #451a03;
+  border: 1.5px solid #ffffff;
+  box-shadow: 0 2px 10px rgba(245, 158, 11, 0.55);
+}
+
+.hud-quick-combo {
+  background: linear-gradient(180deg, #d1fae5 0%, #34d399 100%);
+  color: #064e3b;
+  border: 1.5px solid #ffffff;
+}
+
+.hud-tipjar-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fef08a 0%, #d97706 100%);
+  color: #451a03;
+  border: 1.5px solid rgba(255, 255, 255, 0.9);
+  font-size: 11px;
+  font-weight: 900;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(180, 83, 9, 0.35);
+}
+
+.hud-monsoon-chip,
+.hud-endless-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 900;
+  white-space: nowrap;
+  flex-shrink: 0;
+  border: 1.5px solid rgba(255, 255, 255, 0.92);
+}
+
+.hud-monsoon-chip {
+  background: linear-gradient(180deg, #38bdf8 0%, #0369a1 100%);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(3, 105, 161, 0.42);
+}
+
+.hud-endless-chip {
+  background: linear-gradient(180deg, #6366f1 0%, #312e81 100%);
+  color: #fef08a;
+  box-shadow: 0 2px 8px rgba(49, 46, 129, 0.48);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-fever-fill {
+    transition: none;
+  }
+}
+
+/* Phase 7: Auto-save confirmation chip & in-game Reduced Motion setting */
+.hud-saved-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+  border: 1.5px solid #dcfce7;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 900;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(21, 128, 61, 0.42);
+}
+
+.reduced-motion,
+.reduced-motion *,
+.reduced-motion *::before,
+.reduced-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+

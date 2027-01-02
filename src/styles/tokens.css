@@ -414,6 +414,25 @@ button:focus-visible,
   }
 }
 
+@keyframes dishLayerPop {
+  0% {
+    opacity: 0.45;
+    transform: translate3d(0, -10px, 0) scale(0.82);
+  }
+  58% {
+    opacity: 1;
+    transform: translate3d(0, 2px, 0) scale(1.09);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.dish-layer-pop {
+  animation: dishLayerPop 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @keyframes guidePillIn {
   0% {
     opacity: 0.45;

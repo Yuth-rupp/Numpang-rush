@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   Bell,
   Bike,
+  Camera,
   Check,
   ChevronDown,
   ChevronUp,
@@ -45,7 +46,10 @@ import type {
   OrderModifier,
   QueuedCustomer,
 } from '../types/game';
+import { getDistrictForLevel } from '../data/phnomPenhMap';
+import { formatCartSignName } from '../data/saveStore';
 import { CustomerPortrait } from './CustomerPortrait';
+import { DistrictLandmark } from './DistrictLandmark';
 import { DishStepIconSvg, JasminePotSvg } from './FoodArtSvg';
 import { PaintedDishPreview } from './PaintedFoodArt';
 import { StreetBackdropCanvas } from './StreetBackdropCanvas';
@@ -111,10 +115,12 @@ interface CustomerCounterProps {
   customers: ActiveCustomer[];
   streetQueue: QueuedCustomer[];
   decorLevel: number;
+  cartName?: string;
   festiveDecorLevel?: number;
   helperLevel?: number;
   helperPulseAt?: number;
   isFestivalDay?: boolean;
+  isMonsoonActive?: boolean;
   extraSeatUnlocked?: boolean;
   mode: GameMode;
   language: LanguageCode;
@@ -139,6 +145,7 @@ interface CustomerCounterProps {
   onSkipTutorial?: () => void;
   counterCoins?: CounterCoinPile[];
   onCollectCounterCoin?: (pileId: number, x?: number, y?: number) => void;
+  isFeverActive?: boolean;
 }
 
 const QUEUE_SLOTS = [
@@ -242,6 +249,12 @@ function ModifierIcon({ mod }: { mod: OrderModifier }): React.ReactElement {
     case 'no_chili':
     case 'extra_spicy':
       return <Flame size={11} aria-hidden="true" />;
+    case 'no_pickles':
+    case 'extra_pickles':
+      return <Utensils size={11} aria-hidden="true" />;
+    case 'no_herbs':
+    case 'extra_veg':
+      return <Leaf size={11} aria-hidden="true" />;
     case 'no_ice':
       return <Snowflake size={11} aria-hidden="true" />;
     case 'extra_lime':
@@ -251,8 +264,6 @@ function ModifierIcon({ mod }: { mod: OrderModifier }): React.ReactElement {
       return <Coffee size={11} aria-hidden="true" />;
     case 'add_egg':
       return <Egg size={11} aria-hidden="true" />;
-    case 'extra_veg':
-      return <Leaf size={11} aria-hidden="true" />;
     case 'extra_gravy':
       return <Soup size={11} aria-hidden="true" />;
     default:
@@ -260,14 +271,78 @@ function ModifierIcon({ mod }: { mod: OrderModifier }): React.ReactElement {
   }
 }
 
+function ToppingPrefStrip({
+  dishId,
+  modifiers,
+  language,
+  compact = false,
+}: {
+  dishId: DishId;
+  modifiers: OrderModifier[];
+  language: LanguageCode;
+  compact?: boolean;
+}): React.ReactElement | null {
+  if (
+    dishId !== 'num_pang' &&
+    dishId !== 'num_pang_special' &&
+    dishId !== 'bai_sach_chrouk'
+  ) {
+    return null;
+  }
+  const hasSkip =
+    modifiers.includes('no_pickles') ||
+    modifiers.includes('no_herbs') ||
+    modifiers.includes('no_chili');
+  const items: Array<{ key: 'pickles' | 'herbs' | 'chili'; wanted: boolean; label: string }> = [
+    {
+      key: 'pickles',
+      wanted: !modifiers.includes('no_pickles'),
+      label: language === 'km' ? 'ជ្រក់' : 'Pickles',
+    },
+    {
+      key: 'herbs',
+      wanted: !modifiers.includes('no_herbs'),
+      label: language === 'km' ? 'ជី' : 'Herbs',
+    },
+    {
+      key: 'chili',
+      wanted: !modifiers.includes('no_chili'),
+      label: language === 'km' ? 'ម្ទេស' : 'Chili',
+    },
+  ];
+  return (
+    <div
+      className={`ticket-topping-prefs ${compact ? 'is-compact' : ''} ${hasSkip ? 'has-skip' : ''}`}
+      aria-label={language === 'km' ? 'គ្រឿងផ្សំលើប័ណ្ណ' : 'Topping preferences'}
+    >
+      {items.map((it) => (
+        <span
+          key={it.key}
+          className={`topping-pref-chip ${it.wanted ? 'is-wanted' : 'is-skipped'}`}
+          title={it.wanted ? it.label : `${language === 'km' ? 'គ្មាន' : 'No'} ${it.label}`}
+        >
+          <span className="topping-pref-art" aria-hidden="true">
+            <DishStepIconSvg iconKey={it.key} />
+          </span>
+          <span className={`topping-pref-mark ${it.wanted ? 'ok' : 'no'}`} aria-hidden="true">
+            {it.wanted ? <Check size={11} strokeWidth={3.5} /> : <X size={11} strokeWidth={3.5} />}
+          </span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
 export function CustomerCounter({
   customers,
   streetQueue,
   decorLevel,
+  cartName,
   festiveDecorLevel = 0,
   helperLevel = 0,
   helperPulseAt = 0,
   isFestivalDay = false,
+  isMonsoonActive = false,
   extraSeatUnlocked = false,
   mode,
   language,
@@ -292,6 +367,7 @@ export function CustomerCounter({
   onSkipTutorial,
   counterCoins = [],
   onCollectCounterCoin,
+  isFeverActive = false,
 }: CustomerCounterProps): React.ReactElement {
   const ui = getUi(language);
   const [expandedUid, setExpandedUid] = useState<number | null>(null);
@@ -376,12 +452,13 @@ export function CustomerCounter({
   );
   const helperPulsing = helperLevel > 0 && helperPulseAt > 0 && Date.now() - helperPulseAt < 1800;
 
+  const district = getDistrictForLevel(day);
   const lanternList = [
     { left: '14%', color: 'gold', delay: '0.2s', minLvl: 1 },
-    { left: '36%', color: 'ember', delay: '0.8s', minLvl: 2 },
-    { left: '64%', color: 'gold', delay: '0.4s', minLvl: 1 },
+    { left: '36%', color: district.id === 'russian_market' ? 'ember' : 'gold', delay: '0.8s', minLvl: 1 },
+    { left: '64%', color: district.id === 'riverside' ? 'pandan' : 'gold', delay: '0.4s', minLvl: 1 },
     { left: '84%', color: 'pandan', delay: '1.1s', minLvl: 2 },
-  ].filter((l) => decorLevel >= l.minLvl);
+  ].filter((l) => decorLevel >= l.minLvl || (district.id !== 'riverside' && l.minLvl === 1));
 
   const ringRadius = 21;
   const ringCirc = 2 * Math.PI * ringRadius;
@@ -497,10 +574,17 @@ export function CustomerCounter({
           </button>
         </div>
 
-        {(expandedCust.order.isSpecialOrder ||
+        {(expandedCust.order.isVlogger ||
+          expandedCust.order.isSpecialOrder ||
           expandedCust.order.isDelivery ||
           hasCombo) && (
           <div className="order-sales-badges">
+            {expandedCust.order.isVlogger && (
+              <span className="sales-badge is-vlogger">
+                <Camera size={11} aria-hidden="true" />
+                <span>{ui.vloggerBadge}</span>
+              </span>
+            )}
             {expandedCust.order.isSpecialOrder && (
               <span className="sales-badge is-special">
                 <Star size={11} fill="currentColor" aria-hidden="true" />
@@ -600,6 +684,12 @@ export function CustomerCounter({
           </div>
         ) : (
           <>
+            <ToppingPrefStrip
+              dishId={activeItem.dishId}
+              modifiers={activeItem.modifiers}
+              language={language}
+            />
+
             {activeItem.modifiers.length > 0 && (
               <div className="detail-mods-row">
                 {activeItem.modifiers.map((m) => (
@@ -659,7 +749,9 @@ export function CustomerCounter({
 
   return (
     <section
-      className={`counter-stage ${paused ? 'is-paused' : ''} ${isFestivalDay ? 'is-festival' : ''}`}
+      className={`counter-stage district-${district.id} ${paused ? 'is-paused' : ''} ${
+        isFestivalDay ? 'is-festival' : ''
+      } ${isFeverActive ? 'is-fever' : ''}`}
       aria-label="Street cart service counter"
     >
       <StreetBackdropCanvas
@@ -668,6 +760,27 @@ export function CustomerCounter({
         isFestivalDay={isFestivalDay}
         festiveDecorLevel={festiveDecorLevel}
       />
+      <div
+        className="district-atmosphere-overlay"
+        style={{ background: district.tintGradient }}
+        aria-hidden="true"
+      />
+      <DistrictLandmark districtId={district.id} />
+      {isMonsoonActive && (
+        <div className="monsoon-rain-layer" aria-hidden="true">
+          {Array.from({ length: 28 }).map((_, i) => (
+            <span
+              key={i}
+              className="monsoon-drop"
+              style={{
+                left: `${(i * 3.7 + (i % 3) * 1.4) % 100}%`,
+                animationDelay: `${((i * 0.13) % 0.9).toFixed(2)}s`,
+                animationDuration: `${(0.56 + (i % 4) * 0.08).toFixed(2)}s`,
+              }}
+            />
+          ))}
+        </div>
+      )}
 
       {/* Hanging Phnom Penh silk lanterns, marigold garlands & Khmer New Year canopy */}
       <div className="lantern-canopy" aria-hidden="true">
@@ -704,21 +817,31 @@ export function CustomerCounter({
             </svg>
           </div>
         )}
-        {isFestivalDay ? (
-          <div className="cart-signboard festival-banner">
-            <Sparkles size={13} aria-hidden="true" />
-            <span className="khmer">{ui.festivalBanner}</span>
-            <Sparkles size={13} aria-hidden="true" />
-          </div>
-        ) : (
-          decorLevel >= 2 && (
-            <div className="cart-signboard">
-              <span className="khmer">នំប៉័ងភ្នំពេញ</span>
-              <span className="sign-sub">NUM PANG RUSH</span>
-            </div>
-          )
-        )}
       </div>
+
+      {/* Custom Wooden Cart Signboard Plaque (always visible from Level 1, gains golden trim with Cart Decor) */}
+      {(() => {
+        const signLabel = formatCartSignName(cartName);
+        const signHasKhmer = /[\u1780-\u17FF]/.test(signLabel);
+        const decorTier =
+          decorLevel >= 2 || festiveDecorLevel >= 2
+            ? 2
+            : decorLevel >= 1 || festiveDecorLevel >= 1
+            ? 1
+            : 0;
+        return (
+          <div
+            className={`cart-signboard decor-tier-${decorTier} district-sign-${district.id} ${
+              isFestivalDay ? 'festival-banner' : ''
+            }`}
+            aria-label={signLabel}
+          >
+            {isFestivalDay && <Sparkles size={12} aria-hidden="true" />}
+            <span className={`sign-text ${signHasKhmer ? 'khmer' : ''}`}>{signLabel}</span>
+            {isFestivalDay && <Sparkles size={12} aria-hidden="true" />}
+          </div>
+        );
+      })()}
 
       {/* 2-3 Regulars Waiting in Line on the Sunlit Street Behind the Counter */}
       {streetQueue.length > 0 && (
@@ -1038,14 +1161,31 @@ export function CustomerCounter({
                   )}
                 </div>
 
+                {/* Large picture icons (green tick = wanted, red X = skipped) visible on both desktop & phone landscape */}
+                {cust.status === 'waiting' && (
+                  <ToppingPrefStrip
+                    dishId={displayItem.dishId}
+                    modifiers={displayItem.modifiers}
+                    language={language}
+                    compact
+                  />
+                )}
+
                 <div className="order-bubble-body">
 
-                  {/* Sales & Event badges: Festival, Daily Special, Tuk-Tuk Delivery, Combo Set */}
-                  {(cust.order.isFestivalOrder ||
+                  {/* Sales & Event badges: VIP Vlogger, Festival, Daily Special, Tuk-Tuk Delivery, Combo Set */}
+                  {(cust.order.isVlogger ||
+                    cust.order.isFestivalOrder ||
                     cust.order.isSpecialOrder ||
                     cust.order.isDelivery ||
                     hasCombo) && (
                     <div className="order-sales-badges">
+                      {cust.order.isVlogger && (
+                        <span className="sales-badge is-vlogger" title={ui.vloggerBonusTag}>
+                          <Camera size={10} aria-hidden="true" />
+                          <span>{ui.vloggerBadge}</span>
+                        </span>
+                      )}
                       {cust.order.isFestivalOrder && (
                         <span className="sales-badge is-festival" title={ui.festivalBanner}>
                           <Sparkles size={10} aria-hidden="true" />
@@ -1349,7 +1489,9 @@ export function CustomerCounter({
           </div>
         ) : (
           <div className="ledge-ambient-mark">
-            <span className="khmer">រទេះនំប៉័ងភ្នំពេញ</span>
+            <span className="khmer">{district.khmerSign}</span>
+            <span aria-hidden="true">·</span>
+            <span>{language === 'km' ? district.nameKm : district.nameEn}</span>
           </div>
         )}
 

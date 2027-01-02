@@ -129,8 +129,12 @@ export function useAssembly({
     (base: FoodBoardState['base'], id: PrepIngredientId): number => {
       const custs = customersRef?.current || [];
       const waiting = custs.filter((c) => c.status === 'waiting');
-      let req = 1;
-      for (const c of waiting) {
+      const selUid = selectedCustomerUidRef?.current;
+      const ordered =
+        selUid != null
+          ? [...waiting].sort((a, b) => (a.uid === selUid ? -1 : b.uid === selUid ? 1 : 0))
+          : waiting;
+      for (const c of ordered) {
         const items = getUnservedOrderItems(c.order);
         for (const it of items) {
           const matchesBase =
@@ -139,14 +143,25 @@ export function useAssembly({
             (base === 'bowl' && it.dishId === 'mango_rice') ||
             (base === 'noodle_bowl' && it.dishId === 'num_banh_chok');
           if (!matchesBase) continue;
-          if (id === 'pickles' && it.modifiers.includes('extra_pickles')) req = Math.max(req, 2);
-          if (id === 'chili' && it.modifiers.includes('extra_spicy')) req = Math.max(req, 2);
-          if (id === 'mango' && it.modifiers.includes('extra_mango')) req = Math.max(req, 2);
+          if (id === 'pickles') {
+            if (it.modifiers.includes('no_pickles')) return 0;
+            return it.modifiers.includes('extra_pickles') ? 2 : 1;
+          }
+          if (id === 'herbs') {
+            return it.modifiers.includes('no_herbs') ? 0 : 1;
+          }
+          if (id === 'chili') {
+            if (it.modifiers.includes('no_chili')) return 0;
+            return it.modifiers.includes('extra_spicy') ? 2 : 1;
+          }
+          if (id === 'mango') {
+            return it.modifiers.includes('extra_mango') ? 2 : 1;
+          }
         }
       }
-      return req;
+      return 1;
     },
-    [customersRef]
+    [customersRef, selectedCustomerUidRef]
   );
 
   const getTicketNeedForNbc = useCallback(
@@ -392,15 +407,45 @@ export function useAssembly({
         return;
       }
 
-      // One tap = full ready portion the ticket asks for (never enters repeated chopping)
       const currentCount = board.counts[id] || 0;
       const ticketNeed = getTicketNeedForIngredient(board.base, id);
-      const addAmount = currentCount < ticketNeed ? ticketNeed - currentCount : 1;
+      const isToggleTopping = id === 'pickles' || id === 'herbs' || id === 'chili';
+      const isCozyMode = saveRef.current.mode === 'cozy';
 
-      // Guard accidental extra duplicates past ticket need within 550ms
-      if (currentCount >= ticketNeed && !allowTap(`pan-extra-${id}-${activeBoardIndex}`, 550)) {
+      // Street Rush toggle-to-remove: tapping an already-added topping removes it cleanly before serving
+      if (
+        !isCozyMode &&
+        isToggleTopping &&
+        currentCount > 0 &&
+        (currentCount >= ticketNeed || ticketNeed === 0)
+      ) {
+        soundEngine.playClick();
+        snapshotBoard(activeBoardIndex, board);
+        setBoards((prev) =>
+          prev.map((b, i) =>
+            i === activeBoardIndex
+              ? {
+                  ...b,
+                  counts: { ...b.counts, [id]: 0 },
+                  lastActionAt: performance.now(),
+                }
+              : b
+          )
+        );
+        showToast(
+          getUi(languageRef.current).removedToppingToast(PREP_INGREDIENTS[id].short),
+          1100
+        );
         return;
       }
+
+      const addAmount =
+        ticketNeed === 0
+          ? 1
+          : currentCount < ticketNeed
+          ? ticketNeed - currentCount
+          : 1;
+
       if (currentCount >= 2) {
         showToast(`${PREP_INGREDIENTS[id].short} already added!`);
         return;
@@ -617,6 +662,7 @@ export function useAssembly({
         : waiting;
 
     let reqPickles = 1;
+    let reqHerbs = 1;
     let reqChili = 1;
     for (const c of ordered) {
       const match = getUnservedOrderItems(c.order).find((it) =>
@@ -625,7 +671,12 @@ export function useAssembly({
           : it.dishId === 'bai_sach_chrouk'
       );
       if (match) {
-        reqPickles = match.modifiers.includes('extra_pickles') ? 2 : 1;
+        reqPickles = match.modifiers.includes('no_pickles')
+          ? 0
+          : match.modifiers.includes('extra_pickles')
+          ? 2
+          : 1;
+        reqHerbs = match.modifiers.includes('no_herbs') ? 0 : 1;
         reqChili = match.modifiers.includes('no_chili')
           ? 0
           : match.modifiers.includes('extra_spicy')
@@ -639,7 +690,9 @@ export function useAssembly({
     const curHerbs = board.counts.herbs || 0;
     const curChili = board.counts.chili || 0;
     const alreadyDone =
-      curPickles >= reqPickles && curHerbs >= 1 && (reqChili === 0 ? curChili === 0 : curChili >= reqChili);
+      (reqPickles === 0 ? curPickles === 0 : curPickles >= reqPickles) &&
+      (reqHerbs === 0 ? curHerbs === 0 : curHerbs >= reqHerbs) &&
+      (reqChili === 0 ? curChili === 0 : curChili >= reqChili);
 
     if (alreadyDone) {
       onSoftShake?.('obj-pan-veggies');
@@ -659,8 +712,8 @@ export function useAssembly({
               ...b,
               counts: {
                 ...b.counts,
-                pickles: Math.max(curPickles, reqPickles),
-                herbs: Math.max(curHerbs, 1),
+                pickles: reqPickles === 0 ? 0 : Math.max(curPickles, reqPickles),
+                herbs: reqHerbs === 0 ? 0 : Math.max(curHerbs, reqHerbs),
                 chili: reqChili === 0 ? 0 : Math.max(curChili, reqChili),
               },
               sauceDrizzled: b.base === 'baguette' ? true : b.sauceDrizzled,

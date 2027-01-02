@@ -10,6 +10,10 @@ export const SAVE_STORAGE_KEY = 'num_pang_rush_realistic_v2';
 
 export const SEAR_WINDOW_BASE: [number, number] = [55, 92];
 export const CHAR_LIMIT = 120;
+/** Golden grace period on Day 3+ Street Rush before burn warning starts */
+export const PORK_BURN_GRACE_MS = 5500;
+/** Clear visual + audio warning window before grilled pork burns (4+ seconds) */
+export const PORK_BURN_WARN_MS = 4800;
 
 export const MILK_TARGET_REGULAR: [number, number] = [22, 36];
 export const MILK_TARGET_LIGHT: [number, number] = [10, 20];
@@ -43,7 +47,8 @@ export interface DishStepPictogram {
     | 'noodle_bowl'
     | 'noodles'
     | 'nbc_veg'
-    | 'gravy_pot';
+    | 'gravy_pot'
+    | 'sugarcane';
   label: string;
 }
 
@@ -86,8 +91,16 @@ export const DISH_SPECS: Record<DishId, DishSpec> = {
       { iconKey: 'wrap', label: 'Sauce & Wrap' },
     ],
     proTip:
-      'Toast the baguette golden, brush pork with honey glaze, and finish with house sauce for S-Rank.',
-    allowedMods: ['no_chili', 'extra_pickles', 'double_pork', 'add_egg', 'extra_spicy'],
+      'Toast the baguette golden, brush pork with honey glaze, and finish with house sauce for a Perfect!',
+    allowedMods: [
+      'no_chili',
+      'no_pickles',
+      'no_herbs',
+      'extra_pickles',
+      'double_pork',
+      'add_egg',
+      'extra_spicy',
+    ],
   },
   coffee: {
     id: 'coffee',
@@ -138,6 +151,29 @@ export const DISH_SPECS: Record<DishId, DishSpec> = {
     proTip:
       'One tap pours the right sweetness, and Kampot lime tea blends automatically on pour.',
     allowedMods: ['light_sweet', 'no_ice', 'extra_lime'],
+  },
+  sugarcane: {
+    id: 'sugarcane',
+    name: 'Fresh Sugarcane Juice',
+    khmer: 'ទឹកអំពៅ',
+    shortName: 'Sugarcane',
+    basePrice: 10,
+    unlockDay: 19,
+    stationHint: 'Drinks Bar',
+    steps: [
+      'Tap Glasses to set a tall glass',
+      'Tap Cane Press to squeeze fresh sweet juice',
+      'Tap Ice to chill (skip when asked No Ice)',
+      'Serve refreshing & cold!',
+    ],
+    visualSteps: [
+      { iconKey: 'glass', label: 'Set Glass' },
+      { iconKey: 'sugarcane', label: 'Press Cane' },
+      { iconKey: 'ice', label: 'Crushed Ice' },
+    ],
+    proTip:
+      'One press fills a whole glass with golden sugarcane juice — fast profit booster in any rush!',
+    allowedMods: ['no_ice'],
   },
   num_banh_chok: {
     id: 'num_banh_chok',
@@ -213,7 +249,14 @@ export const DISH_SPECS: Record<DishId, DishSpec> = {
     ],
     proTip:
       'Fry the skillet egg while the pork finishes side two so both plate piping hot together.',
-    allowedMods: ['no_chili', 'extra_pickles', 'double_pork', 'extra_spicy'],
+    allowedMods: [
+      'no_chili',
+      'no_pickles',
+      'no_herbs',
+      'extra_pickles',
+      'double_pork',
+      'extra_spicy',
+    ],
   },
   num_pang_special: {
     id: 'num_pang_special',
@@ -239,7 +282,7 @@ export const DISH_SPECS: Record<DishId, DishSpec> = {
     ],
     proTip:
       'Use the warming rack to keep both glazed pork cutlets hot while your egg crisps up.',
-    allowedMods: ['no_chili', 'extra_pickles', 'extra_spicy'],
+    allowedMods: ['no_chili', 'no_pickles', 'no_herbs', 'extra_pickles', 'extra_spicy'],
   },
 };
 
@@ -252,6 +295,8 @@ export interface ModifierMeta {
 
 export const MODIFIER_META: Record<OrderModifier, ModifierMeta> = {
   no_chili: { id: 'no_chili', badge: 'No Chili', label: 'No Chili', tone: 'warn' },
+  no_pickles: { id: 'no_pickles', badge: 'No Pickles', label: 'No Pickles', tone: 'warn' },
+  no_herbs: { id: 'no_herbs', badge: 'No Herbs', label: 'No Herbs', tone: 'warn' },
   extra_pickles: { id: 'extra_pickles', badge: '2× Pickle', label: 'Extra Pickles', tone: 'herb' },
   double_pork: { id: 'double_pork', badge: '2× Pork', label: 'Double Pork', tone: 'gold' },
   add_egg: { id: 'add_egg', badge: '+Egg', label: 'Add Crispy Egg', tone: 'gold' },
@@ -313,28 +358,41 @@ export const PREP_INGREDIENTS: Record<PrepIngredientId, PrepIngredientMeta> = {
   },
 };
 
+export type UpgradeCategory = 'gear' | 'ingredients' | 'service';
+
 export type UpgradeIconKey =
   | 'charcoal_grade'
   | 'wide_grill'
+  | 'toast_rack'
   | 'damascus_cleaver'
   | 'brass_brewer'
+  | 'dual_coaster'
+  | 'heat_lamp'
   | 'double_board'
+  | 'speed_stations'
+  | 'sugarcane_press'
+  | 'prem_pork'
+  | 'prem_drinks'
+  | 'prem_produce'
   | 'night_decor'
   | 'extra_seat'
-  | 'speed_stations'
+  | 'tip_jar'
   | 'festive_decor'
   | 'helper_restock';
 
 export interface UpgradeSpec {
   id: UpgradeIconKey;
+  category: UpgradeCategory;
   name: string;
   costs: number[];
   descs: string[];
 }
 
 export const UPGRADES: UpgradeSpec[] = [
+  // ---- KITCHEN GEAR (Speed & Capacity) ----
   {
     id: 'charcoal_grade',
+    category: 'gear',
     name: 'Mangrove Hardwood Coals',
     costs: [25, 55],
     descs: [
@@ -344,12 +402,41 @@ export const UPGRADES: UpgradeSpec[] = [
   },
   {
     id: 'wide_grill',
+    category: 'gear',
     name: '3rd Cast-Iron Grill Grate',
     costs: [45],
     descs: ['Adds a 3rd charcoal grate slot for simultaneous grilling & toasting.'],
   },
   {
+    id: 'toast_rack',
+    category: 'gear',
+    name: 'Baguette Toasting Rack',
+    costs: [40, 80],
+    descs: [
+      'Dedicated upper toasting rack keeps all charcoal grates free for pork.',
+      'Rapid brass toasting rack (+30% toast speed) beside the charcoal brazier.',
+    ],
+  },
+  {
+    id: 'dual_coaster',
+    category: 'gear',
+    name: 'Dual Drink Coaster',
+    costs: [50],
+    descs: ['Adds a 2nd coaster & glass slot to prep two street drinks at once.'],
+  },
+  {
+    id: 'heat_lamp',
+    category: 'gear',
+    name: 'Warming Heat Lamp',
+    costs: [45, 85],
+    descs: [
+      'Keeps resting food permanently hot & expands rack capacity to 4.',
+      'Wide brass heat lamp expands warming rack capacity to 5 items.',
+    ],
+  },
+  {
     id: 'damascus_cleaver',
+    category: 'gear',
     name: 'Damascus Cleaver & Deep Pans',
     costs: [35, 75],
     descs: [
@@ -359,6 +446,7 @@ export const UPGRADES: UpgradeSpec[] = [
   },
   {
     id: 'brass_brewer',
+    category: 'gear',
     name: 'Brass Double-Filter Pot',
     costs: [35, 70],
     descs: [
@@ -368,12 +456,78 @@ export const UPGRADES: UpgradeSpec[] = [
   },
   {
     id: 'double_board',
+    category: 'gear',
     name: 'Wide Teak Prep Counter',
     costs: [60],
     descs: ['Unlocks a 2nd side-by-side teak board to prep two dishes at once.'],
   },
   {
+    id: 'speed_stations',
+    category: 'gear',
+    name: 'Turbine Fan & Dual Burner',
+    costs: [50, 95],
+    descs: [
+      'Brew, steam, and simmer 25% faster while keeping food warm longer.',
+      'High-output burner: 45% faster stations & gentle warmth retention.',
+    ],
+  },
+  {
+    id: 'sugarcane_press',
+    category: 'gear',
+    name: 'Sugarcane Press (Teuk Ompov)',
+    costs: [60],
+    descs: ['Unlocks 1-tap fresh Sugarcane Juice (press → ice → serve) on the drinks bar.'],
+  },
+
+  // ---- INGREDIENTS (Permanent Base Price Boosts) ----
+  {
+    id: 'prem_pork',
+    category: 'ingredients',
+    name: 'Kampot Pepper Pork',
+    costs: [35, 70, 115],
+    descs: [
+      'Premium lemongrass marinade adds +2¢ to Num Pang, Royal Special & Pork Rice.',
+      'Double-aged Kampot pepper glaze adds +4¢ to pork dishes.',
+      'Heritage artisan pork adds +6¢ permanently to every pork dish.',
+    ],
+  },
+  {
+    id: 'prem_drinks',
+    category: 'ingredients',
+    name: 'Artisan Roast & Tea',
+    costs: [30, 60, 100],
+    descs: [
+      'Single-origin beans & wild tea add +2¢ to Coffee, Lime Tea & Sugarcane.',
+      'Slow-roasted reserve adds +4¢ to all cold street drinks.',
+      'Master Phnom Penh bar blend adds +6¢ permanently to every drink.',
+    ],
+  },
+  {
+    id: 'prem_produce',
+    category: 'ingredients',
+    name: 'Fresh Market Produce',
+    costs: [30, 65, 105],
+    descs: [
+      'Crisp morning-picked herbs, mango & pickles add +2¢ to food dishes.',
+      'Organic Kampot orchard harvest adds +4¢ to food dishes.',
+      'Peak market freshness adds +6¢ permanently to every food dish.',
+    ],
+  },
+
+  // ---- CART & SERVICE (Tips, Patience & Helper) ----
+  {
+    id: 'tip_jar',
+    category: 'service',
+    name: 'Lucky Brass Tip Jar',
+    costs: [35, 75],
+    descs: [
+      'Boosts Quick-Serve Combo & Tuk-Tuk Fever coin payouts by +20%.',
+      'Polished temple brass boosts Combo & Fever coin payouts by +40%.',
+    ],
+  },
+  {
     id: 'night_decor',
+    category: 'service',
     name: 'Silk Lanterns & Signboard',
     costs: [30, 65, 110],
     descs: [
@@ -384,6 +538,7 @@ export const UPGRADES: UpgradeSpec[] = [
   },
   {
     id: 'extra_seat',
+    category: 'service',
     name: 'Extra Teak Counter Stool',
     costs: [40],
     descs: [
@@ -391,16 +546,8 @@ export const UPGRADES: UpgradeSpec[] = [
     ],
   },
   {
-    id: 'speed_stations',
-    name: 'Turbine Fan & Dual Burner',
-    costs: [50, 95],
-    descs: [
-      'Brew, steam, and simmer 25% faster while keeping food warm longer.',
-      'High-output burner: 45% faster stations & gentle warmth retention.',
-    ],
-  },
-  {
     id: 'festive_decor',
+    category: 'service',
     name: 'Marigold Garlands & Chimes',
     costs: [35, 70],
     descs: [
@@ -410,6 +557,7 @@ export const UPGRADES: UpgradeSpec[] = [
   },
   {
     id: 'helper_restock',
+    category: 'service',
     name: 'Cart Apprentice (Restocker)',
     costs: [65, 115],
     descs: [
@@ -440,13 +588,13 @@ export const BADGES: BadgeSpec[] = [
   { id: 'first_service', iconKey: 'plate', name: 'First Street Plate', desc: 'Serve your very first dish.' },
   { id: 'golden_sear', iconKey: 'flame', name: 'Golden Sear', desc: 'Sear both sides of pork perfectly.' },
   { id: 'sweet_ratio', iconKey: 'coffee', name: 'Bullseye Ratio', desc: 'Pour sweet condensed milk or syrup cleanly.' },
-  { id: 'citrus_brewer', iconKey: 'citrus', name: 'Kampot Tea Brewer', desc: 'Serve an S-Rank Kampot Iced Lime Tea.' },
+  { id: 'citrus_brewer', iconKey: 'citrus', name: 'Kampot Tea Brewer', desc: 'Serve a Perfect! Kampot Iced Lime Tea.' },
   { id: 'prep_master', iconKey: 'knife', name: 'Fresh Mise-en-Place', desc: 'Chop 10 batches of fresh produce.' },
-  { id: 'streak_five', iconKey: 'star', name: 'Hot Service Streak', desc: 'Reach a 5× S/A craft streak.' },
+  { id: 'streak_five', iconKey: 'star', name: 'Hot Service Streak', desc: 'Reach a 5× happy-guest streak.' },
   { id: 'three_star_shift', iconKey: 'receipt', name: 'Three-Star Receipt', desc: 'Earn 3 stars on any shift.' },
   { id: 'cart_artisan', iconKey: 'lantern', name: 'Cart Artisan', desc: 'Buy 3 total equipment upgrades.' },
-  { id: 'bai_master', iconKey: 'egg', name: 'Morning Market Pro', desc: 'Serve an S-Rank Bai Sach Chrouk.' },
-  { id: 'royal_artisan', iconKey: 'crown', name: 'Royal Num Pang Chef', desc: 'Serve an S-Rank Royal Special Num Pang.' },
+  { id: 'bai_master', iconKey: 'egg', name: 'Morning Market Pro', desc: 'Serve a Perfect! Bai Sach Chrouk.' },
+  { id: 'royal_artisan', iconKey: 'crown', name: 'Royal Num Pang Chef', desc: 'Serve a Perfect! Royal Special Num Pang.' },
 ];
 
 export const REGULARS: RegularCharacter[] = [
@@ -552,7 +700,7 @@ export const REGULARS: RegularCharacter[] = [
     greetLines: ['Midnight snack run!', 'Shipped a patch, hungry.', 'What’s sizzling tonight?'],
     returningLines: ['Back between builds!', 'Refueling at the best stall.', 'Can smell that pandan!'],
     impatientLines: ['My stomach is timing out…', 'Almost compiled?'],
-    praiseLines: ['S-tier street craft!', 'Unreal flavor!', '10/10 would queue again!'],
+    praiseLines: ['Top-tier street craft!', 'Unreal flavor!', '10/10 would queue again!'],
     critiqueLines: ['Bit scuffed, still edible!', 'We’ll patch it next order.'],
   },
   {
@@ -610,6 +758,7 @@ export const REGULARS: RegularCharacter[] = [
     style: 'braid',
     acc: 'apron',
     favDish: 'num_pang',
+    favMod: 'no_herbs',
     greetLines: ['Just finished baking!', 'Love checking your crust.', 'Nice ember glow tonight.'],
     returningLines: ['Baker’s seal of approval!', 'Trading flour for dinner.', 'Always fresh herbs here!'],
     impatientLines: ['Careful not to toast too dark!', 'Getting hungry over here.'],
@@ -669,7 +818,7 @@ export function defaultSave(): SaveData {
     perfectDishes: 0,
     bestStreak: 0,
     choppedBatches: 0,
-    mode: 'cozy',
+    mode: 'chef',
     language: 'en',
     muted: false,
     volume: 0.72,
@@ -679,12 +828,20 @@ export function defaultSave(): SaveData {
     upgrades: {
       charcoal_grade: 0,
       wide_grill: 0,
+      toast_rack: 0,
       damascus_cleaver: 0,
       brass_brewer: 0,
+      dual_coaster: 0,
+      heat_lamp: 0,
       double_board: 0,
+      speed_stations: 0,
+      sugarcane_press: 0,
+      prem_pork: 0,
+      prem_drinks: 0,
+      prem_produce: 0,
       night_decor: 0,
       extra_seat: 0,
-      speed_stations: 0,
+      tip_jar: 0,
       festive_decor: 0,
       helper_restock: 0,
     },
@@ -693,6 +850,16 @@ export function defaultSave(): SaveData {
     seenDishes: {},
     introSeenDishes: {},
     tutorialSeen: false,
+    failedAttempts: {},
+    extraPatienceDays: {},
+    levelStars: {},
+    unlockedLevel: 1,
+    bestQuickCombo: 0,
+    dishServes: {},
+    claimedGoals: {},
+    bestEndlessCoins: 0,
+    bestEndlessStreak: 0,
+    reducedMotion: false,
     activeShift: null,
   };
 }
@@ -738,51 +905,104 @@ function sanitizeActiveShift(
     festivalBonusTotal: num(raw.festivalBonusTotal),
     freshCutBonusTotal: num(raw.freshCutBonusTotal),
     helperRestocks: num(raw.helperRestocks),
+    missedCount: num(raw.missedCount),
+  };
+}
+
+export function sanitizeSaveData(raw: unknown): SaveData {
+  const base = defaultSave();
+  if (!raw || typeof raw !== 'object') return base;
+  const parsed = raw as Partial<SaveData>;
+  const savedDay =
+    typeof parsed.day === 'number' && Number.isFinite(parsed.day) && parsed.day >= 1
+      ? Math.min(30, Math.floor(parsed.day))
+      : base.day;
+  return {
+    ...base,
+    ...parsed,
+    day: savedDay,
+    coins:
+      typeof parsed.coins === 'number' && Number.isFinite(parsed.coins) && parsed.coins >= 0
+        ? Math.floor(parsed.coins)
+        : base.coins,
+    language: parsed.language === 'km' ? 'km' : 'en',
+    hintsEnabled: typeof parsed.hintsEnabled === 'boolean' ? parsed.hintsEnabled : true,
+    reducedMotion: typeof parsed.reducedMotion === 'boolean' ? parsed.reducedMotion : false,
+    upgrades: { ...base.upgrades, ...(parsed.upgrades || {}) },
+    badges: { ...(parsed.badges || {}) },
+    visits: { ...(parsed.visits || {}) },
+    seenDishes: { ...(parsed.seenDishes || {}) },
+    introSeenDishes: { ...(parsed.introSeenDishes || {}) },
+    failedAttempts:
+      parsed.failedAttempts && typeof parsed.failedAttempts === 'object'
+        ? { ...(parsed.failedAttempts as Record<string, number>) }
+        : {},
+    extraPatienceDays:
+      parsed.extraPatienceDays && typeof parsed.extraPatienceDays === 'object'
+        ? { ...(parsed.extraPatienceDays as Record<string, boolean>) }
+        : {},
+    levelStars: (() => {
+      const out: Record<string, 1 | 2 | 3> = {};
+      if (parsed.levelStars && typeof parsed.levelStars === 'object') {
+        for (const [k, v] of Object.entries(parsed.levelStars as Record<string, unknown>)) {
+          if (v === 1 || v === 2 || v === 3) out[k] = v;
+        }
+      }
+      return out;
+    })(),
+    unlockedLevel: (() => {
+      const migrated = Math.min(30, Math.max(1, savedDay));
+      const rawUnlocked =
+        typeof parsed.unlockedLevel === 'number' && Number.isFinite(parsed.unlockedLevel)
+          ? Math.min(30, Math.max(1, Math.floor(parsed.unlockedLevel)))
+          : 1;
+      return Math.max(migrated, rawUnlocked);
+    })(),
+    bestQuickCombo:
+      typeof parsed.bestQuickCombo === 'number' && Number.isFinite(parsed.bestQuickCombo)
+        ? Math.max(0, Math.floor(parsed.bestQuickCombo))
+        : 0,
+    dishServes: sanitizeItemsSold(parsed.dishServes),
+    claimedGoals:
+      parsed.claimedGoals && typeof parsed.claimedGoals === 'object'
+        ? { ...(parsed.claimedGoals as Record<string, boolean>) }
+        : {},
+    bestEndlessCoins:
+      typeof parsed.bestEndlessCoins === 'number' && Number.isFinite(parsed.bestEndlessCoins)
+        ? Math.max(0, Math.floor(parsed.bestEndlessCoins))
+        : 0,
+    bestEndlessStreak:
+      typeof parsed.bestEndlessStreak === 'number' && Number.isFinite(parsed.bestEndlessStreak)
+        ? Math.max(0, Math.floor(parsed.bestEndlessStreak))
+        : 0,
+    tutorialSeen:
+      typeof parsed.tutorialSeen === 'boolean'
+        ? parsed.tutorialSeen
+        : savedDay > 1 || (typeof parsed.totalServed === 'number' && parsed.totalServed >= 3),
+    mode: parsed.mode === 'chef' || parsed.mode === 'cozy' ? parsed.mode : base.mode,
+    volume:
+      typeof parsed.volume === 'number' && !Number.isNaN(parsed.volume)
+        ? Math.max(0, Math.min(1, parsed.volume))
+        : base.volume,
+    ambienceVolume:
+      typeof parsed.ambienceVolume === 'number' && !Number.isNaN(parsed.ambienceVolume)
+        ? Math.max(0, Math.min(1, parsed.ambienceVolume))
+        : base.ambienceVolume,
+    musicVolume:
+      typeof parsed.musicVolume === 'number' && !Number.isNaN(parsed.musicVolume)
+        ? Math.max(0, Math.min(1, parsed.musicVolume))
+        : base.musicVolume,
+    activeShift: sanitizeActiveShift(parsed.activeShift, savedDay),
   };
 }
 
 export function loadSave(): SaveData {
-  const base = defaultSave();
   try {
     const raw = localStorage.getItem(SAVE_STORAGE_KEY);
-    if (!raw) return base;
-    const parsed = JSON.parse(raw) as Partial<SaveData>;
-    const savedDay =
-      typeof parsed.day === 'number' && Number.isFinite(parsed.day) && parsed.day >= 1
-        ? Math.floor(parsed.day)
-        : base.day;
-    return {
-      ...base,
-      ...parsed,
-      day: savedDay,
-      language: parsed.language === 'km' ? 'km' : 'en',
-      hintsEnabled: typeof parsed.hintsEnabled === 'boolean' ? parsed.hintsEnabled : true,
-      upgrades: { ...base.upgrades, ...(parsed.upgrades || {}) },
-      badges: { ...(parsed.badges || {}) },
-      visits: { ...(parsed.visits || {}) },
-      seenDishes: { ...(parsed.seenDishes || {}) },
-      introSeenDishes: { ...(parsed.introSeenDishes || {}) },
-      tutorialSeen:
-        typeof parsed.tutorialSeen === 'boolean'
-          ? parsed.tutorialSeen
-          : savedDay > 1 || (typeof parsed.totalServed === 'number' && parsed.totalServed >= 3),
-      mode: parsed.mode === 'chef' || parsed.mode === 'cozy' ? parsed.mode : base.mode,
-      volume:
-        typeof parsed.volume === 'number' && !Number.isNaN(parsed.volume)
-          ? Math.max(0, Math.min(1, parsed.volume))
-          : base.volume,
-      ambienceVolume:
-        typeof parsed.ambienceVolume === 'number' && !Number.isNaN(parsed.ambienceVolume)
-          ? Math.max(0, Math.min(1, parsed.ambienceVolume))
-          : base.ambienceVolume,
-      musicVolume:
-        typeof parsed.musicVolume === 'number' && !Number.isNaN(parsed.musicVolume)
-          ? Math.max(0, Math.min(1, parsed.musicVolume))
-          : base.musicVolume,
-      activeShift: sanitizeActiveShift(parsed.activeShift, savedDay),
-    };
+    if (!raw) return defaultSave();
+    return sanitizeSaveData(JSON.parse(raw));
   } catch {
-    return base;
+    return defaultSave();
   }
 }
 
@@ -794,13 +1014,27 @@ export function persistSave(save: SaveData): void {
   }
 }
 
-export function getUnlockedDishes(day: number, mode?: 'cozy' | 'chef'): DishId[] {
+export function getUnlockedDishes(
+  day: number,
+  mode?: 'cozy' | 'chef',
+  upgrades?: Record<string, number>
+): DishId[] {
+  const hasCane = (upgrades?.sugarcane_press || 0) >= 1;
   if (mode === 'cozy') {
-    if (day <= 1) return ['coffee', 'num_pang'];
-    if (day === 2) return ['coffee', 'num_pang', 'num_banh_chok'];
-    if (day === 3) return ['coffee', 'num_pang', 'num_banh_chok', 'bai_sach_chrouk'];
+    const base: DishId[] =
+      day <= 1
+        ? ['coffee', 'num_pang']
+        : day === 2
+        ? ['coffee', 'num_pang', 'num_banh_chok']
+        : day === 3
+        ? ['coffee', 'num_pang', 'num_banh_chok', 'bai_sach_chrouk']
+        : (Object.keys(DISH_SPECS) as DishId[]).filter((id) => DISH_SPECS[id].unlockDay <= day);
+    if (hasCane && !base.includes('sugarcane')) return [...base, 'sugarcane'];
+    return base;
   }
-  return (Object.keys(DISH_SPECS) as DishId[]).filter((id) => DISH_SPECS[id].unlockDay <= day);
+  return (Object.keys(DISH_SPECS) as DishId[]).filter(
+    (id) => DISH_SPECS[id].unlockDay <= day || (id === 'sugarcane' && hasCane)
+  );
 }
 
 export interface UnlockedCounterFeatures {
@@ -811,14 +1045,16 @@ export interface UnlockedCounterFeatures {
   hasRicePlate: boolean;
   hasSteamer: boolean;
   hasLimeTea: boolean;
+  hasSugarcanePress: boolean;
 }
 
 export function getUnlockedCounterFeatures(
   day: number,
   mode?: 'cozy' | 'chef',
-  activeOrders?: Array<{ dishId: DishId; modifiers: OrderModifier[]; secondaryItem?: { dishId: DishId; modifiers: OrderModifier[] } }>
+  activeOrders?: Array<{ dishId: DishId; modifiers: OrderModifier[]; secondaryItem?: { dishId: DishId; modifiers: OrderModifier[] } }>,
+  upgrades?: Record<string, number>
 ): UnlockedCounterFeatures {
-  const dishes = getUnlockedDishes(day, mode);
+  const dishes = getUnlockedDishes(day, mode, upgrades);
   const dishSet = new Set<DishId>(dishes);
   let orderNeedsEgg = false;
   if (activeOrders) {
@@ -838,6 +1074,8 @@ export function getUnlockedCounterFeatures(
     hasRicePlate || dishSet.has('num_pang_special') || orderNeedsEgg;
   const hasSteamer = hasMangoRice || hasRicePlate;
   const hasLimeTea = dishSet.has('lime_tea');
+  const hasSugarcanePress =
+    dishSet.has('sugarcane') || (upgrades?.sugarcane_press || 0) >= 1;
   return {
     dishes,
     hasEggSkillet,
@@ -846,6 +1084,7 @@ export function getUnlockedCounterFeatures(
     hasRicePlate,
     hasSteamer,
     hasLimeTea,
+    hasSugarcanePress,
   };
 }
 
@@ -854,13 +1093,43 @@ export function getMaxConcurrentCustomers(
   upgrades?: Record<string, number>,
   mode?: 'cozy' | 'chef'
 ): number {
-  if (mode === 'cozy') {
-    if (day <= 1) return 1;
-    if (day <= 3) return 2;
-  }
-  const base = day <= 1 ? 1 : day === 2 ? 2 : 3;
+  if (day <= 1) return 1;
+  if (day <= 3) return 2;
+  if (mode === 'cozy') return 3;
+  const base = 3;
   const bonus = (upgrades?.extra_seat || 0) >= 1 ? 1 : 0;
   return Math.min(4, base + bonus);
+}
+
+/** Generous patience baseline shortening gradually across levels; ×1.45 with Extra Patience assist. */
+export function getBasePatienceMs(
+  day: number,
+  mode?: 'cozy' | 'chef',
+  hasExtraPatience = false
+): number {
+  if (mode === 'cozy') return 72000;
+  let base: number;
+  if (day <= 1) base = 68000;
+  else if (day === 2) base = 62000;
+  else if (day === 3) base = 56000;
+  else if (day === 4) base = 52000;
+  else base = Math.max(40000, 52000 - (day - 4) * 1500);
+  return hasExtraPatience ? Math.round(base * 1.45) : base;
+}
+
+/** 2-3 minute pacing curve: Learn -> Practice -> Rush -> Breather. */
+export function getSpawnPacingMs(
+  day: number,
+  orderZeroIndex: number,
+  targetOrders: number,
+  mode?: 'cozy' | 'chef'
+): number {
+  if (day <= 1) return 900;
+  const frac = orderZeroIndex / Math.max(1, targetOrders);
+  if (frac < 0.22) return 1650; // Learn / opening beat
+  if (frac < 0.45) return mode === 'cozy' ? 2100 : 1850; // Practice / steady beat
+  if (frac < 0.8) return mode === 'cozy' ? 1750 : 1250; // Friendly Rush beat
+  return 2750; // Breather wind-down beat
 }
 
 export const COMBO_SET_BONUS = 5;
@@ -869,9 +1138,9 @@ export const DELIVERY_FEE_BONUS = 4;
 export const FESTIVAL_BONUS = 5;
 export const COZY_DAILY_REWARD = 5;
 
-/** Khmer New Year (Choul Chnam Thmey) celebration happens on Day 5 and every 5th day after. */
+/** District Festival Rush Finale happens on Level 6 of every district (6, 12, 18, 24, 30). */
 export function isKhmerNewYearDay(day: number): boolean {
-  return day >= 5 && day % 5 === 0;
+  return day >= 6 && day % 6 === 0;
 }
 
 export const FESTIVAL_DISH_POOL: DishId[] = [
@@ -909,7 +1178,7 @@ export function getOrdersForDay(day: number): number {
   if (day === 2) return 8;
   if (day === 3) return 10;
   if (day === 4) return 12;
-  return Math.min(18, 12 + (day - 4) * 2);
+  return Math.min(18, 12 + Math.floor((day - 4) * 0.5));
 }
 
 /** Deterministic daily special rotating across dishes unlocked by that day. */
@@ -921,13 +1190,13 @@ export function getDailySpecial(day: number, mode?: 'cozy' | 'chef'): DishId {
   return unlocked[(day - 1) % unlocked.length] || 'num_pang';
 }
 
-/** Friendly rush hour window (disabled before Day 4 in Cozy mode). */
+/** Friendly rush hour window in the middle-late stretch (leaves final ~20% as a calm breather). */
 export function getRushHourWindow(day: number, mode?: 'cozy' | 'chef'): [number, number] | null {
   if (mode === 'cozy' && day < 4) return null;
   if (day < 2) return null;
   const target = getOrdersForDay(day);
-  const start = Math.max(2, Math.floor(target * 0.38));
-  const end = Math.min(target - 1, Math.ceil(target * 0.72));
+  const start = Math.max(2, Math.floor(target * 0.45));
+  const end = Math.min(target - 2, Math.ceil(target * 0.78));
   return end >= start ? [start, end] : null;
 }
 
@@ -943,6 +1212,7 @@ export function isOrderInRushHour(
 
 export function getDayStarTargets(day: number): {
   ordersTarget: number;
+  oneStarCoins: number;
   twoStarCoins: number;
   threeStarCoins: number;
 } {
@@ -951,8 +1221,9 @@ export function getDayStarTargets(day: number): {
   const expectedMax = ordersTarget * expectedPerOrder;
   return {
     ordersTarget,
-    twoStarCoins: Math.round(expectedMax * 0.45),
-    threeStarCoins: Math.round(expectedMax * 0.72),
+    oneStarCoins: Math.round(expectedMax * 0.34),
+    twoStarCoins: Math.round(expectedMax * 0.56),
+    threeStarCoins: Math.round(expectedMax * 0.78),
   };
 }
 
@@ -1051,4 +1322,131 @@ export function getHelperRestockIntervalMs(upgrades: Record<string, number>): nu
   if (lvl >= 2) return 6000;
   if (lvl === 1) return 10000;
   return 0;
+}
+
+export function hasToastRack(upgrades: Record<string, number>): boolean {
+  return (upgrades.toast_rack || 0) >= 1;
+}
+
+export function getToastRackSpeedMultiplier(upgrades: Record<string, number>): number {
+  return (upgrades.toast_rack || 0) >= 2 ? 1.3 : 1.0;
+}
+
+export function getCoasterCount(upgrades: Record<string, number>): 1 | 2 {
+  return (upgrades.dual_coaster || 0) >= 1 ? 2 : 1;
+}
+
+export function getWarmingRackCapacity(upgrades: Record<string, number>): number {
+  const lvl = upgrades.heat_lamp || 0;
+  if (lvl >= 2) return 5;
+  if (lvl === 1) return 4;
+  return 3;
+}
+
+export function hasHeatLamp(upgrades: Record<string, number>): boolean {
+  return (upgrades.heat_lamp || 0) >= 1;
+}
+
+export function getTipJarMultiplier(upgrades: Record<string, number>): number {
+  const lvl = upgrades.tip_jar || 0;
+  if (lvl >= 2) return 1.4;
+  if (lvl === 1) return 1.2;
+  return 1.0;
+}
+
+export function getPremiumIngredientBonus(
+  dishId: DishId,
+  upgrades: Record<string, number>
+): number {
+  let bonus = 0;
+  const porkLvl = upgrades.prem_pork || 0;
+  const drinkLvl = upgrades.prem_drinks || 0;
+  const prodLvl = upgrades.prem_produce || 0;
+  if (
+    porkLvl > 0 &&
+    (dishId === 'num_pang' || dishId === 'num_pang_special' || dishId === 'bai_sach_chrouk')
+  ) {
+    bonus += porkLvl * 2;
+  }
+  if (
+    drinkLvl > 0 &&
+    (dishId === 'coffee' || dishId === 'lime_tea' || dishId === 'sugarcane')
+  ) {
+    bonus += drinkLvl * 2;
+  }
+  if (
+    prodLvl > 0 &&
+    (dishId === 'num_pang' ||
+      dishId === 'num_pang_special' ||
+      dishId === 'bai_sach_chrouk' ||
+      dishId === 'num_banh_chok' ||
+      dishId === 'mango_rice')
+  ) {
+    bonus += prodLvl * 2;
+  }
+  return bonus;
+}
+
+export interface DishMasteryInfo {
+  serves: number;
+  stars: 0 | 1 | 2 | 3 | 4;
+  bonusCoins: number;
+  prevAt: number;
+  nextAt: number | null;
+  progressPct: number;
+}
+
+export const DISH_MASTERY_MILESTONES = [10, 25, 50, 100] as const;
+
+export function getDishMastery(serves: number): DishMasteryInfo {
+  const s = Math.max(0, Math.floor(serves || 0));
+  if (s >= 100) {
+    return { serves: s, stars: 4, bonusCoins: 4, prevAt: 100, nextAt: null, progressPct: 100 };
+  }
+  if (s >= 50) {
+    return {
+      serves: s,
+      stars: 3,
+      bonusCoins: 3,
+      prevAt: 50,
+      nextAt: 100,
+      progressPct: Math.round(((s - 50) / 50) * 100),
+    };
+  }
+  if (s >= 25) {
+    return {
+      serves: s,
+      stars: 2,
+      bonusCoins: 2,
+      prevAt: 25,
+      nextAt: 50,
+      progressPct: Math.round(((s - 25) / 25) * 100),
+    };
+  }
+  if (s >= 10) {
+    return {
+      serves: s,
+      stars: 1,
+      bonusCoins: 1,
+      prevAt: 10,
+      nextAt: 25,
+      progressPct: Math.round(((s - 10) / 15) * 100),
+    };
+  }
+  return {
+    serves: s,
+    stars: 0,
+    bonusCoins: 0,
+    prevAt: 0,
+    nextAt: 10,
+    progressPct: Math.round((s / 10) * 100),
+  };
+}
+
+export function hasAffordableUpgrade(save: SaveData): boolean {
+  return UPGRADES.some((up) => {
+    const lvl = save.upgrades[up.id] || 0;
+    if (lvl >= up.costs.length) return false;
+    return save.coins >= up.costs[lvl];
+  });
 }

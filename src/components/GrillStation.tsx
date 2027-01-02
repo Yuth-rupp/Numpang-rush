@@ -1,6 +1,13 @@
 import React from 'react';
-import { Flame, Trash2, Wind } from 'lucide-react';
-import { getGrillSlotCount, getSearWindow, type UnlockedCounterFeatures } from '../data/culinaryCatalog';
+import { Trash2, Wind } from 'lucide-react';
+import {
+  getGrillSlotCount,
+  getSearWindow,
+  getWarmingRackCapacity,
+  hasHeatLamp,
+  hasToastRack,
+  type UnlockedCounterFeatures,
+} from '../data/culinaryCatalog';
 import { FOOD_ART } from '../data/foodArtAssets';
 import { getUi } from '../data/i18n';
 import type {
@@ -72,6 +79,10 @@ export function GrillStation({
 
   const grateIndices = Array.from({ length: grateCount }, (_, i) => i);
   const skilletItem = grillItems.find((g) => g.slotIndex === 3);
+  const toastRackOwned = hasToastRack(upgrades);
+  const toastRackItem = grillItems.find((g) => g.slotIndex === 4);
+  const heatLampOwned = hasHeatLamp(upgrades);
+  const rackCap = getWarmingRackCapacity(upgrades);
   const hasUnglazedPork = grillItems.some((g) => g.type === 'pork' && !g.glazed);
 
   const renderGrillSlot = (
@@ -91,13 +102,19 @@ export function GrillStation({
           id={`obj-grill-slot-${slotIdx}`}
           data-debug-label={isSkillet ? 'skillet-slot' : `grate-${slotIdx}`}
           className={`wb-grate-slot empty ${isSkillet ? 'is-skillet' : ''} ${
-            isGuided ? 'rim-guide' : ''
-          }`}
-          onClick={() => onAddRawToGrill(isSkillet ? 'egg' : 'pork')}
-          aria-label={isSkillet ? 'Fry crispy skillet egg' : 'Place pork on charcoal grate'}
+            slotIdx === 4 ? 'is-toast-rack' : ''
+          } ${isGuided ? 'rim-guide' : ''}`}
+          onClick={() => onAddRawToGrill(isSkillet ? 'egg' : slotIdx === 4 ? 'baguette' : 'pork')}
+          aria-label={
+            isSkillet
+              ? 'Fry crispy skillet egg'
+              : slotIdx === 4
+              ? ui.toastRackLabel
+              : 'Place pork on charcoal grate'
+          }
         >
           <span className="wb-slot-hint" aria-hidden="true">
-            {isSkillet ? ui.eggLabel : ui.porkLabel}
+            {isSkillet ? ui.eggLabel : slotIdx === 4 ? ui.breadLabel : ui.porkLabel}
           </span>
         </button>
       );
@@ -108,11 +125,20 @@ export function GrillStation({
     const fillFrac = Math.min(1, activeProg / Math.max(1, goldenMid));
     const strokeOffset = ringCirc * (1 - fillFrac);
 
+    const isBurned = Boolean(item.burnt);
+    const isBurnWarn = !isBurned && Boolean(item.burnWarned);
     const isGolden =
-      activeProg >= searWindow[0] && (item.type !== 'pork' || item.side === 2);
+      !isBurned &&
+      !isBurnWarn &&
+      activeProg >= searWindow[0] &&
+      (item.type !== 'pork' || item.side === 2);
 
-    const ringStroke = isGolden ? '#2E9E6B' : '#F2B134';
-    const badgeLabel = isGolden
+    const ringStroke = isBurned ? '#4b5563' : isBurnWarn ? '#ef4444' : isGolden ? '#2E9E6B' : '#F2B134';
+    const badgeLabel = isBurned
+      ? ui.burntTossBadge
+      : isBurnWarn
+      ? ui.burnWarnBadge
+      : isGolden
       ? language === 'km'
         ? 'រួច!'
         : 'READY'
@@ -122,10 +148,11 @@ export function GrillStation({
       ? 'ក្តៅ'
       : 'HOT';
 
-    const visualProg =
-      item.type === 'pork'
-        ? Math.max(item.side1Progress * 0.65, activeProg)
-        : activeProg;
+    const visualProg = isBurned
+      ? 136
+      : item.type === 'pork'
+      ? Math.max(item.side1Progress * 0.65, activeProg)
+      : activeProg;
 
     return (
       <button
@@ -135,10 +162,12 @@ export function GrillStation({
         data-debug-label={`grate-active-${slotIdx}`}
         className={`wb-grate-slot active ${isSkillet ? 'is-skillet' : ''} ${
           isGolden ? 'in-sweet-spot' : ''
-        } ${isGuided ? 'rim-guide' : ''}`}
+        } ${isBurnWarn ? 'danger-heat' : ''} ${isBurned ? 'is-burnt' : ''} ${
+          isGuided ? 'rim-guide' : ''
+        }`}
         onClick={() => onGrillSlotClick(item)}
         onPointerDown={(e) => {
-          if (item.type !== 'pork' || item.side === 2) {
+          if (!isBurned && (item.type !== 'pork' || item.side === 2)) {
             onStartDrag(
               {
                 kind: 'grill',
@@ -177,22 +206,26 @@ export function GrillStation({
           <PaintedGrillItem type={item.type} progress={visualProg} glazed={item.glazed} />
         </div>
 
-        <div className="grill-smoke-plume" aria-hidden="true">
+        <div className={`grill-smoke-plume ${isBurnWarn || isBurned ? 'is-heavy-smoke' : ''}`} aria-hidden="true">
           <span />
           <span />
         </div>
 
-        <span className={`wb-slot-badge ${isGolden ? 'ready' : 'warming'}`}>
+        <span
+          className={`wb-slot-badge ${
+            isBurned ? 'burnt-toss' : isBurnWarn ? 'danger' : isGolden ? 'ready' : 'warming'
+          }`}
+        >
           {badgeLabel}
         </span>
 
-        {item.glazed && <span className="glaze-dot" title="Honey glazed" aria-hidden="true" />}
+        {item.glazed && !isBurned && <span className="glaze-dot" title="Honey glazed" aria-hidden="true" />}
       </button>
     );
   };
 
   const sourceCount = (showGlaze ? 3 : 2) + (showSkillet ? 1 : 0);
-  const totalSlots = grateCount + (showSkillet ? 1 : 0);
+  const totalSlots = grateCount + (showSkillet ? 1 : 0) + (toastRackOwned ? 1 : 0);
 
   return (
     <section
@@ -232,7 +265,7 @@ export function GrillStation({
             guideTargetId === 'obj-pork-tray' ? 'rim-guide' : ''
           }`}
           onClick={() => onAddRawToGrill('pork')}
-          title="One tap places pork (flips itself, waits golden, never burns) (G)"
+          title="One tap places pork (flips itself). From Day 3 Street Rush, pull after the burn warning."
           aria-label={ui.porkLabel}
         >
           <div className="prop-hot-fx" aria-hidden="true">
@@ -264,7 +297,67 @@ export function GrillStation({
             title="Brush honey-lemongrass glaze onto sizzling pork"
             aria-label={ui.glazeLabel}
           >
-            <Flame size={22} className="wb-icon-accent" aria-hidden="true" />
+            <span className="wb-glaze-art" aria-hidden="true">
+              <svg viewBox="0 0 64 54" className="wb-glaze-svg" fill="none">
+                <defs>
+                  <linearGradient id="glazePotBody" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#d97a38" />
+                    <stop offset="55%" stopColor="#9a4414" />
+                    <stop offset="100%" stopColor="#632609" />
+                  </linearGradient>
+                  <radialGradient id="glazeHoney" cx="42%" cy="38%" r="60%">
+                    <stop offset="0%" stopColor="#fff38a" />
+                    <stop offset="52%" stopColor="#ffb71b" />
+                    <stop offset="100%" stopColor="#c96b08" />
+                  </radialGradient>
+                  <linearGradient id="glazeHandle" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stopColor="#f3c98b" />
+                    <stop offset="100%" stopColor="#a66224" />
+                  </linearGradient>
+                </defs>
+                {/* Ground shadow */}
+                <ellipse cx="30" cy="48" rx="20" ry="4.8" fill="rgba(56,22,4,0.42)" />
+                {/* Glazed clay honey pot */}
+                <path
+                  d="M14 23 C12 37, 17 46, 30 46 C43 46, 48 37, 46 23 Z"
+                  fill="url(#glazePotBody)"
+                  stroke="#4a1d06"
+                  strokeWidth="2.2"
+                />
+                {/* Warm specular highlight on pot */}
+                <path d="M18 28 C17 34, 19 39, 23 41" stroke="rgba(255,232,186,0.42)" strokeWidth="2.8" strokeLinecap="round" />
+                {/* Rim & glowing amber honey pool */}
+                <ellipse cx="30" cy="22" rx="17" ry="6.2" fill="#6d2e0c" stroke="#4a1d06" strokeWidth="2" />
+                <ellipse cx="30" cy="21.5" rx="14.2" ry="4.6" fill="url(#glazeHoney)" />
+                <ellipse cx="26" cy="20.4" rx="5.5" ry="1.8" fill="#fffce0" opacity="0.82" />
+                {/* Honey drip down front rim */}
+                <path
+                  d="M20 24.5 Q22 33 25 32 Q27 31 27 25"
+                  fill="url(#glazeHoney)"
+                  stroke="#a34d04"
+                  strokeWidth="1"
+                />
+                {/* Wooden basting brush dipping into honey */}
+                <path
+                  d="M36 22 L52 6"
+                  stroke="#4a1d06"
+                  strokeWidth="7.5"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M36 22 L52 6"
+                  stroke="url(#glazeHandle)"
+                  strokeWidth="4.6"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M33 22 L39 17 L41 21 L35 26 Z"
+                  fill="#fef08a"
+                  stroke="#7c3606"
+                  strokeWidth="1.2"
+                />
+              </svg>
+            </span>
             <span className="wb-label">{ui.glazeLabel}</span>
           </button>
         )}
@@ -318,18 +411,24 @@ export function GrillStation({
           return renderGrillSlot(slotIdx, item, false);
         })}
         {showSkillet && renderGrillSlot(3, skilletItem, true)}
+        {toastRackOwned && renderGrillSlot(4, toastRackItem, false)}
       </div>
 
-      {/* Row 3: Warming Rack + Bamboo Fan + Grill Bin (all >= 44x44px, zero overlap) */}
+      {/* Row 3: Warming Rack + Heat Lamp glow + Bamboo Fan + Grill Bin */}
       <div className="wb-row wb-flex-bar">
         <div
-          className="wb-resting-rack"
+          className={`wb-resting-rack ${heatLampOwned ? 'has-heat-lamp' : ''}`}
           data-debug-label="resting-rack"
-          aria-label="Warming rack"
+          aria-label={heatLampOwned ? `Warming rack (${restingItems.length}/${rackCap}, heated)` : 'Warming rack'}
         >
+          {heatLampOwned && (
+            <span className="heat-lamp-indicator" aria-hidden="true">
+              {ui.heatLampBadge}
+            </span>
+          )}
           {restingItems.length === 0 ? (
             <span className="wb-rack-empty">
-              {language === 'km' ? 'រនាំង' : 'Rack'}
+              {language === 'km' ? 'រនាំង' : `Rack (${rackCap})`}
             </span>
           ) : (
             restingItems.map((item) => (

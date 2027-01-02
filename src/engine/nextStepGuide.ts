@@ -167,8 +167,50 @@ export function computeNextStepHint(input: GuideInput): NextStepHint | null {
   const mods = targetMods;
 
   // =========================================================================
-  // DRINK ORDERS (Iced Milk Coffee & Kampot Iced Lime Tea)
+  // DRINK ORDERS (Iced Milk Coffee, Kampot Iced Lime Tea & Sugarcane Juice)
   // =========================================================================
+  if (dishId === 'sugarcane') {
+    const wantNoIce = mods.includes('no_ice');
+    if (glass.hasGlass && glass.drinkBase !== null && glass.drinkBase !== 'sugarcane') {
+      return {
+        targetId: 'obj-drink-trash',
+        station: 'drinks',
+        instruction: 'Wrong drink — tap Bin to clear',
+        customerUid: targetCust.uid,
+      };
+    }
+    if (glass.hasGlass && wantNoIce && glass.hasIce) {
+      return {
+        targetId: 'obj-drink-trash',
+        station: 'drinks',
+        instruction: 'No Ice order — tap Bin to clear',
+        customerUid: targetCust.uid,
+      };
+    }
+    if (!glass.hasGlass || glass.drinkBase !== 'sugarcane' || glass.espressoShots < 1) {
+      return {
+        targetId: 'obj-press-cane',
+        station: 'drinks',
+        instruction: 'Tap Cane Press to pour juice',
+        customerUid: targetCust.uid,
+      };
+    }
+    if (!wantNoIce && !glass.hasIce) {
+      return {
+        targetId: 'obj-ice-bucket',
+        station: 'drinks',
+        instruction: 'Tap Ice to add crushed ice',
+        customerUid: targetCust.uid,
+      };
+    }
+    return {
+      targetId: `obj-customer-${targetCust.uid}`,
+      station: 'counter',
+      instruction: 'Tap guest to serve Sugarcane!',
+      customerUid: targetCust.uid,
+    };
+  }
+
   if (dishId === 'coffee' || dishId === 'lime_tea') {
     const isTea = dishId === 'lime_tea';
     const wantNoIce = mods.includes('no_ice');
@@ -289,7 +331,12 @@ export function computeNextStepHint(input: GuideInput): NextStepHint | null {
   if (dishId === 'num_pang' || dishId === 'num_pang_special') {
     const isSpecial = dishId === 'num_pang_special';
     const reqPork = isSpecial || mods.includes('double_pork') ? 2 : 1;
-    const reqPickles = mods.includes('extra_pickles') ? 2 : 1;
+    const reqPickles = mods.includes('no_pickles')
+      ? 0
+      : mods.includes('extra_pickles')
+      ? 2
+      : 1;
+    const reqHerbs = mods.includes('no_herbs') ? 0 : 1;
     const reqChili = mods.includes('no_chili') ? 0 : mods.includes('extra_spicy') ? 2 : 1;
     const reqEgg = isSpecial || mods.includes('add_egg');
 
@@ -361,10 +408,12 @@ export function computeNextStepHint(input: GuideInput): NextStepHint | null {
         };
       }
       const vegDone =
-        (board.counts.pickles || 0) >= reqPickles &&
-        (board.counts.herbs || 0) >= 1 &&
+        (reqPickles === 0
+          ? (board.counts.pickles || 0) === 0
+          : (board.counts.pickles || 0) >= reqPickles) &&
+        (reqHerbs === 0 ? (board.counts.herbs || 0) === 0 : (board.counts.herbs || 0) >= reqHerbs) &&
         (reqChili === 0 ? (board.counts.chili || 0) === 0 : (board.counts.chili || 0) >= reqChili);
-      if (!vegDone) {
+      if (!vegDone && (reqPickles > 0 || reqHerbs > 0 || reqChili > 0)) {
         return {
           targetId: 'obj-pan-veggies',
           station: 'board',
@@ -530,16 +579,25 @@ export function computeNextStepHint(input: GuideInput): NextStepHint | null {
     }
 
     // Pickles
+    if (reqPickles === 0 && (board.counts.pickles || 0) > 0) {
+      return panHintOrChop('pickles', bins, 'Tap Pickles to remove');
+    }
     if ((board.counts.pickles || 0) < reqPickles) {
       return panHintOrChop('pickles', bins, 'Tap Pickles to add');
     }
 
     // Cucumber & Herbs
-    if ((board.counts.herbs || 0) < 1) {
+    if (reqHerbs === 0 && (board.counts.herbs || 0) > 0) {
+      return panHintOrChop('herbs', bins, 'Tap Herbs to remove');
+    }
+    if ((board.counts.herbs || 0) < reqHerbs) {
       return panHintOrChop('herbs', bins, 'Tap Herbs to add greens');
     }
 
     // Chili
+    if (reqChili === 0 && (board.counts.chili || 0) > 0) {
+      return panHintOrChop('chili', bins, 'Tap Chili to remove');
+    }
     if ((board.counts.chili || 0) < reqChili) {
       return panHintOrChop('chili', bins, 'Tap Chili to add');
     }
@@ -612,12 +670,7 @@ export function computeNextStepHint(input: GuideInput): NextStepHint | null {
     }
 
     if (wantNoChili && (board.counts.chili || 0) > 0) {
-      return {
-        targetId: 'obj-board-trash',
-        station: 'board',
-        instruction: 'No Chili order — tap Bin to clear',
-        customerUid: targetCust.uid,
-      };
+      return panHintOrChop('chili', bins, 'Tap Chili to remove');
     }
 
     if (!board.hasNoodles) {
@@ -748,7 +801,12 @@ export function computeNextStepHint(input: GuideInput): NextStepHint | null {
   // BAI SACH CHROUK (Grilled Pork & Egg Rice)
   // =========================================================================
   const reqPork = mods.includes('double_pork') ? 2 : 1;
-  const reqPickles = mods.includes('extra_pickles') ? 2 : 1;
+  const reqPickles = mods.includes('no_pickles')
+    ? 0
+    : mods.includes('extra_pickles')
+    ? 2
+    : 1;
+  const reqHerbs = mods.includes('no_herbs') ? 0 : 1;
   const reqChili = mods.includes('no_chili') ? 0 : mods.includes('extra_spicy') ? 2 : 1;
 
   let boardIdx = boards.findIndex((b) => b.base === 'plate');
@@ -875,10 +933,12 @@ export function computeNextStepHint(input: GuideInput): NextStepHint | null {
 
   if (isCozy) {
     const vegDone =
-      (board.counts.pickles || 0) >= reqPickles &&
-      (board.counts.herbs || 0) >= 1 &&
+      (reqPickles === 0
+        ? (board.counts.pickles || 0) === 0
+        : (board.counts.pickles || 0) >= reqPickles) &&
+      (reqHerbs === 0 ? (board.counts.herbs || 0) === 0 : (board.counts.herbs || 0) >= reqHerbs) &&
       (reqChili === 0 ? (board.counts.chili || 0) === 0 : (board.counts.chili || 0) >= reqChili);
-    if (!vegDone) {
+    if (!vegDone && (reqPickles > 0 || reqHerbs > 0 || reqChili > 0)) {
       return {
         targetId: 'obj-pan-veggies',
         station: 'board',
@@ -887,11 +947,20 @@ export function computeNextStepHint(input: GuideInput): NextStepHint | null {
       };
     }
   } else {
+    if (reqPickles === 0 && (board.counts.pickles || 0) > 0) {
+      return panHintOrChop('pickles', bins, 'Tap Pickles to remove');
+    }
     if ((board.counts.pickles || 0) < reqPickles) {
       return panHintOrChop('pickles', bins, 'Tap Pickles to add');
     }
-    if ((board.counts.herbs || 0) < 1) {
+    if (reqHerbs === 0 && (board.counts.herbs || 0) > 0) {
+      return panHintOrChop('herbs', bins, 'Tap Herbs to remove');
+    }
+    if ((board.counts.herbs || 0) < reqHerbs) {
       return panHintOrChop('herbs', bins, 'Tap Herbs to add greens');
+    }
+    if (reqChili === 0 && (board.counts.chili || 0) > 0) {
+      return panHintOrChop('chili', bins, 'Tap Chili to remove');
     }
     if ((board.counts.chili || 0) < reqChili) {
       return panHintOrChop('chili', bins, 'Tap Chili to add');

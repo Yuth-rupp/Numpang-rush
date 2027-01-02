@@ -5,19 +5,30 @@ import {
   DISH_SPECS,
   FESTIVAL_DISH_POOL,
   REGULARS,
+  getBasePatienceMs,
   getDailySpecial,
   getDayStarTargets,
   getDecorBonus,
   getFriendshipLevel,
   getNextDayUnlockNote,
   getOrdersForDay,
+  getTipJarMultiplier,
   getUnlockedDishes,
   isKhmerNewYearDay,
   isOrderInRushHour,
 } from '../data/culinaryCatalog';
+import { getUi } from '../data/i18n';
+import {
+  MAP_TOTAL_LEVELS,
+  getDistrictForLevel,
+  getLevelSpec,
+  getNextLevelUnlockPreview,
+  isMonsoonLevel,
+} from '../data/phnomPenhMap';
 import {
   boardMatchesDish,
   canServeBoard,
+  canServeDrink,
   evaluateOrderReadiness,
   evaluateServedDrink,
   evaluateServedFood,
@@ -70,13 +81,17 @@ interface UseCustomersOptions {
   nextUidRef: React.MutableRefObject<number>;
   boards: FoodBoardState[];
   glassRef: React.MutableRefObject<DrinkGlassState>;
+  glassesRef?: React.MutableRefObject<DrinkGlassState[]>;
   clearBoardSlot: (idx: number) => void;
   clearGlass: () => void;
+  clearGlassAt?: (idx: 0 | 1) => void;
   updateSave: (mutator: (prev: SaveData) => SaveData) => void;
   unlockBadge: (id: string) => void;
   showToast: (msg: string, ms?: number) => void;
   setScreen: React.Dispatch<React.SetStateAction<ScreenMode>>;
   onDishIntroduced?: (dishId: DishId) => void;
+  isEndlessRef?: React.MutableRefObject<boolean>;
+  isMonsoonRef?: React.MutableRefObject<boolean>;
 }
 
 const MAX_STREET_QUEUE = 3;
@@ -93,13 +108,17 @@ export function useCustomers({
   nextUidRef,
   boards,
   glassRef,
+  glassesRef,
   clearBoardSlot,
   clearGlass,
+  clearGlassAt,
   updateSave,
   unlockBadge,
   showToast,
   setScreen,
   onDishIntroduced,
+  isEndlessRef,
+  isMonsoonRef,
 }: UseCustomersOptions) {
   const [customers, setCustomers] = useState<ActiveCustomer[]>([]);
   const [streetQueue, setStreetQueue] = useState<QueuedCustomer[]>([]);
@@ -119,6 +138,7 @@ export function useCustomers({
   const [rushTipsTotal, setRushTipsTotal] = useState(0);
   const [festivalBonusTotal, setFestivalBonusTotal] = useState(0);
   const [freshCutBonusTotal, setFreshCutBonusTotal] = useState(0);
+  const [missedCount, setMissedCount] = useState(0);
   const [shiftStats, setShiftStats] = useState<DayShiftStats | null>(null);
   const [bellRinging, setBellRinging] = useState(false);
   const [flyingCoins, setFlyingCoins] = useState<FlyingCoin[]>([]);
@@ -126,6 +146,11 @@ export function useCustomers({
   const [hudCoinsPopping, setHudCoinsPopping] = useState(false);
   const [serveCoinFloats, setServeCoinFloats] = useState<ServeCoinFloat[]>([]);
   const [counterCoins, setCounterCoins] = useState<CounterCoinPile[]>([]);
+  const [quickCombo, setQuickCombo] = useState(0);
+  const [bestQuickComboToday, setBestQuickComboToday] = useState(0);
+  const [feverMeter, setFeverMeter] = useState(0);
+  const [feverRemainingMs, setFeverRemainingMs] = useState(0);
+  const [feverCountToday, setFeverCountToday] = useState(0);
 
   const customersRef = useRef(customers);
   customersRef.current = customers;
@@ -138,6 +163,18 @@ export function useCustomers({
   spawnedRef.current = spawnedToday;
   const servedRef = useRef(servedToday);
   servedRef.current = servedToday;
+  const missedRef = useRef(missedCount);
+  missedRef.current = missedCount;
+  const grossSalesRef = useRef(grossSales);
+  grossSalesRef.current = grossSales;
+  const craftTipsRef = useRef(craftTips);
+  craftTipsRef.current = craftTips;
+  const streakBonusRef = useRef(streakBonusTotal);
+  streakBonusRef.current = streakBonusTotal;
+  const perfectTodayRef = useRef(perfectToday);
+  perfectTodayRef.current = perfectToday;
+  const bestStreakTodayRef = useRef(bestStreakToday);
+  bestStreakTodayRef.current = bestStreakToday;
   const wasteCostRef = useRef(wasteCost);
   wasteCostRef.current = wasteCost;
   const itemsSoldRef = useRef(itemsSold);
@@ -154,6 +191,16 @@ export function useCustomers({
   festivalBonusRef.current = festivalBonusTotal;
   const freshCutBonusRef = useRef(freshCutBonusTotal);
   freshCutBonusRef.current = freshCutBonusTotal;
+  const quickComboRef = useRef(quickCombo);
+  quickComboRef.current = quickCombo;
+  const bestQuickComboRef = useRef(bestQuickComboToday);
+  bestQuickComboRef.current = bestQuickComboToday;
+  const feverMeterRef = useRef(feverMeter);
+  feverMeterRef.current = feverMeter;
+  const feverRemainingRef = useRef(feverRemainingMs);
+  feverRemainingRef.current = feverRemainingMs;
+  const feverCountRef = useRef(feverCountToday);
+  feverCountRef.current = feverCountToday;
 
   const ticketCounterRef = useRef(1);
   const spawnCooldownRef = useRef(700);
@@ -170,15 +217,22 @@ export function useCustomers({
       if (candidates.length === 0) candidates = REGULARS.filter((r) => !excludeIds.has(r.id));
       if (candidates.length === 0) candidates = REGULARS;
 
+      const district = getDistrictForLevel(saveRef.current.day);
+      const districtFans = candidates.filter((r) => district.regularIds.includes(r.id));
       const matchingFans = preferredDish
         ? candidates.filter((r) => r.favDish === preferredDish)
         : [];
-      const pool = matchingFans.length > 0 && Math.random() < 0.72 ? matchingFans : candidates;
+      const pool =
+        matchingFans.length > 0 && Math.random() < 0.72
+          ? matchingFans
+          : districtFans.length > 0 && Math.random() < 0.62
+          ? districtFans
+          : candidates;
       const chosen = pool[Math.floor(Math.random() * pool.length)] || REGULARS[0];
       lastCharIdRef.current = chosen.id;
       return chosen;
     },
-    []
+    [saveRef]
   );
 
   const buildInitialQueue = useCallback(
@@ -232,6 +286,7 @@ export function useCustomers({
     shiftFinishedRef.current = false;
     spawnedRef.current = 0;
     servedRef.current = 0;
+    missedRef.current = 0;
     wasteCostRef.current = 0;
     itemsSoldRef.current = {};
     comboBonusRef.current = 0;
@@ -247,6 +302,7 @@ export function useCustomers({
     setStreetQueue(initialQueue);
     setSpawnedToday(0);
     setServedToday(0);
+    setMissedCount(0);
     setStreak(0);
     setBestStreakToday(0);
     setPerfectToday(0);
@@ -270,6 +326,17 @@ export function useCustomers({
     coinAutoTimersRef.current.clear();
     counterCoinsRef.current = [];
     setCounterCoins([]);
+    quickComboRef.current = 0;
+    bestQuickComboRef.current = 0;
+    feverMeterRef.current = 0;
+    feverRemainingRef.current = 0;
+    feverCountRef.current = 0;
+    setQuickCombo(0);
+    setBestQuickComboToday(0);
+    setFeverMeter(0);
+    setFeverRemainingMs(0);
+    setFeverCountToday(0);
+    soundEngine.setFeverMode(false);
   }, [buildInitialQueue, saveRef]);
 
   const restoreShiftCustomers = useCallback(
@@ -282,8 +349,10 @@ export function useCustomers({
       };
       pendingShiftFinishRef.current = null;
       shiftFinishedRef.current = false;
-      spawnedRef.current = shift.servedToday;
+      const restoredMissed = shift.missedCount || 0;
+      spawnedRef.current = shift.servedToday + restoredMissed;
       servedRef.current = shift.servedToday;
+      missedRef.current = restoredMissed;
       wasteCostRef.current = shift.wasteCost;
       const restoredSold = shift.itemsSold ? { ...shift.itemsSold } : {};
       const restoredCombo = shift.comboBonusTotal || 0;
@@ -300,12 +369,13 @@ export function useCustomers({
       festivalBonusRef.current = restoredFestival;
       freshCutBonusRef.current = restoredFreshCut;
       customersRef.current = [];
-      const initialQueue = buildInitialQueue(shift.day, shift.servedToday);
+      const initialQueue = buildInitialQueue(shift.day, shift.servedToday + restoredMissed);
       streetQueueRef.current = initialQueue;
       setCustomers([]);
       setStreetQueue(initialQueue);
-      setSpawnedToday(shift.servedToday);
+      setSpawnedToday(shift.servedToday + restoredMissed);
       setServedToday(shift.servedToday);
+      setMissedCount(restoredMissed);
       setStreak(shift.streak);
       setBestStreakToday(shift.bestStreakToday);
       setPerfectToday(shift.perfectToday);
@@ -329,6 +399,17 @@ export function useCustomers({
       coinAutoTimersRef.current.clear();
       counterCoinsRef.current = [];
       setCounterCoins([]);
+      quickComboRef.current = 0;
+      bestQuickComboRef.current = 0;
+      feverMeterRef.current = 0;
+      feverRemainingRef.current = 0;
+      feverCountRef.current = 0;
+      setQuickCombo(0);
+      setBestQuickComboToday(0);
+      setFeverMeter(0);
+      setFeverRemainingMs(0);
+      setFeverCountToday(0);
+      soundEngine.setFeverMode(false);
     },
     [buildInitialQueue]
   );
@@ -395,12 +476,13 @@ export function useCustomers({
       if (customersRef.current.some((c) => c.seatIndex === seatIndex)) return;
 
       const day = saveRef.current.day;
+      const endless = Boolean(isEndlessRef?.current);
       const targetOrders = getOrdersForDay(day);
-      if (spawnedRef.current >= targetOrders) return;
+      if (!endless && spawnedRef.current >= targetOrders) return;
 
       const mode = saveRef.current.mode;
       const isCozy = mode === 'cozy';
-      const unlocked = getUnlockedDishes(day, mode);
+      const unlocked = getUnlockedDishes(day, mode, saveRef.current.upgrades);
       const reduced = prefersReducedMotion();
 
       // Gentle Day 1 scripted orders (Cozy: alternating Coffee & Num Pang only; Chef: Coffee, Lime Tea, Num Pang)
@@ -495,21 +577,54 @@ export function useCustomers({
 
       const isUsual = dishId === char.favDish;
       const modifiers: OrderModifier[] = [];
-      if (day >= 2 && (!isCozy || day >= 4)) {
-        const allowed = DISH_SPECS[dishId].allowedMods.filter((m) =>
-          day === 2
-            ? m === 'no_chili' ||
-              m === 'no_ice' ||
-              m === 'light_sweet' ||
-              m === 'extra_lime' ||
-              m === 'extra_veg' ||
-              m === 'extra_gravy'
-            : true
+      if (day >= 2) {
+        const allowed = DISH_SPECS[dishId].allowedMods;
+        const skipMods: OrderModifier[] = (['no_chili', 'no_pickles', 'no_herbs'] as OrderModifier[]).filter((m) =>
+          allowed.includes(m)
         );
-        if (isUsual && char.favMod && allowed.includes(char.favMod) && Math.random() < 0.65) {
+        // Regulars keep consistent favorite tastes whenever they order their usual dish
+        if (isUsual && char.favMod && allowed.includes(char.favMod)) {
           modifiers.push(char.favMod);
-        } else if (allowed.length > 0 && Math.random() < (day === 2 ? 0.45 : 0.62)) {
-          modifiers.push(allowed[Math.floor(Math.random() * allowed.length)]);
+        } else if (skipMods.length > 0) {
+          // Most customers want everything (~60% all, ~28% skip 1, ~12% skip 2)
+          const roll = Math.random();
+          if (roll >= 0.6) {
+            const skipCount = roll >= 0.88 && skipMods.length >= 2 ? 2 : 1;
+            const pool = [...skipMods];
+            for (let k = 0; k < skipCount && pool.length > 0; k++) {
+              const pickIdx = Math.floor(Math.random() * pool.length);
+              modifiers.push(pool.splice(pickIdx, 1)[0]);
+            }
+          } else if ((!isCozy || day >= 4) && Math.random() < 0.28) {
+            const extras = allowed.filter(
+              (m) =>
+                !skipMods.includes(m) &&
+                (day === 2
+                  ? m === 'no_ice' ||
+                    m === 'light_sweet' ||
+                    m === 'extra_lime' ||
+                    m === 'extra_veg' ||
+                    m === 'extra_gravy'
+                  : true)
+            );
+            if (extras.length > 0) {
+              modifiers.push(extras[Math.floor(Math.random() * extras.length)]);
+            }
+          }
+        } else if ((!isCozy || day >= 4) && allowed.length > 0) {
+          const gentle = allowed.filter((m) =>
+            day === 2
+              ? m === 'no_chili' ||
+                m === 'no_ice' ||
+                m === 'light_sweet' ||
+                m === 'extra_lime' ||
+                m === 'extra_veg' ||
+                m === 'extra_gravy'
+              : true
+          );
+          if (gentle.length > 0 && Math.random() < (day === 2 ? 0.35 : 0.5)) {
+            modifiers.push(gentle[Math.floor(Math.random() * gentle.length)]);
+          }
         }
       }
 
@@ -581,12 +696,16 @@ export function useCustomers({
       const isSpecialOrder =
         dishId === dailySpecial || secondaryItem?.dishId === dailySpecial;
       const isFestivalOrder = isFestivalDay;
+      const isVlogger =
+        !isCozy &&
+        (endless ? orderZeroIdx >= 1 && Math.random() < 0.24 : day >= 2 && orderZeroIdx >= 1 && Math.random() < 0.18);
 
       const visits = saveRef.current.visits[char.id] || 0;
       const friendLevel = getFriendshipLevel(visits).level;
       const decorMult = getDecorBonus(saveRef.current.upgrades);
+      const hasExtraPatience = Boolean(saveRef.current.extraPatienceDays?.[String(day)]);
       const basePatience =
-        (day === 1 ? 58000 : 50000) +
+        getBasePatienceMs(day, saveRef.current.mode, hasExtraPatience) +
         (secondaryItem ? 10000 : 0) +
         (isDelivery ? 6000 : 0) +
         (friendLevel >= 2 ? 4000 : 0);
@@ -617,6 +736,7 @@ export function useCustomers({
           isSpecialOrder,
           isRushHour,
           isFestivalOrder,
+          isVlogger,
         },
         elapsedMs: 0,
         patienceMs,
@@ -663,14 +783,21 @@ export function useCustomers({
       coinAutoTimersRef.current.clear();
       counterCoinsRef.current = [];
       setCounterCoins([]);
+      feverRemainingRef.current = 0;
+      setFeverRemainingMs(0);
+      soundEngine.setFeverMode(false);
       soundEngine.setGrillSizzleIntensity(0);
       soundEngine.playDayEnd();
       const completedDay = saveRef.current.day;
       const mode = saveRef.current.mode;
       const isCozy = mode === 'cozy';
-      const dailyReward = isCozy ? COZY_DAILY_REWARD : 0;
-      const isFestivalDay = isKhmerNewYearDay(completedDay);
-      const { ordersTarget: target, twoStarCoins, threeStarCoins } = getDayStarTargets(completedDay);
+      const endless = Boolean(isEndlessRef?.current);
+      const monsoon = Boolean(isMonsoonRef?.current) || (!endless && isMonsoonLevel(completedDay));
+      const dailyReward = isCozy && !endless ? COZY_DAILY_REWARD : 0;
+      const isFestivalDay = !endless && isKhmerNewYearDay(completedDay);
+      const { ordersTarget: target, oneStarCoins, twoStarCoins, threeStarCoins } =
+        getDayStarTargets(completedDay);
+      const finalMissed = missedRef.current;
       const netProfit = Math.max(
         0,
         finalGross +
@@ -684,15 +811,31 @@ export function useCustomers({
           dailyReward -
           finalWaste
       );
-      const stars: 1 | 2 | 3 =
-        netProfit >= threeStarCoins ? 3 : netProfit >= twoStarCoins ? 2 : 1;
-      const isNewBest = netProfit > saveRef.current.bestDayProfit;
-      const headline =
-        stars === 3
-          ? 'Peak Phnom Penh street craft!'
-          : stars === 2
-          ? 'Warm, steady evening service.'
-          : 'First coals lit — great shift!';
+      const minServedToPass = Math.max(1, Math.ceil(target * 0.6));
+      const canFail = !endless && !isCozy && completedDay >= 4;
+      const passed = endless ? true : !canFail || (netProfit >= oneStarCoins && finalServed >= minServedToPass);
+      const stars: 0 | 1 | 2 | 3 = endless
+        ? 3
+        : !passed
+        ? 0
+        : netProfit >= threeStarCoins
+        ? 3
+        : netProfit >= twoStarCoins
+        ? 2
+        : 1;
+      const isNewBest = endless
+        ? netProfit > (saveRef.current.bestEndlessCoins || 0)
+        : passed && netProfit > saveRef.current.bestDayProfit;
+      const ui = getUi(saveRef.current.language);
+      const headline = endless
+        ? 'Night Shift Complete!'
+        : !passed
+        ? ui.soCloseHeadline
+        : stars === 3
+        ? 'Peak Phnom Penh street craft!'
+        : stars === 2
+        ? 'Warm, steady evening service.'
+        : 'Coals lit — great shift!';
 
       const soldMap = finalItemsSold || itemsSoldRef.current;
       let itemsSoldTotal = 0;
@@ -710,7 +853,7 @@ export function useCustomers({
         itemsSoldTotal = finalServed;
       }
 
-      let bestMoment = 'Every customer left with a warm meal';
+      let bestMoment = 'Every guest enjoyed warm hospitality';
       if (finalBestStreak >= 3) {
         bestMoment = `${finalBestStreak}× golden craft streak in a row`;
       } else if (bestDishMomentRef.current.label) {
@@ -719,10 +862,18 @@ export function useCustomers({
         bestMoment = 'Zero food wasted all evening';
       }
 
+      const levelSpec = getLevelSpec(completedDay);
+      const nextUnlockText = passed
+        ? getNextLevelUnlockPreview(completedDay, mode, saveRef.current.language) ||
+          getNextDayUnlockNote(completedDay, mode)
+        : '';
+
       setShiftStats({
         completedDay,
+        districtId: levelSpec.districtId,
         ordersTarget: target,
         servedCount: finalServed,
+        missedCount: finalMissed,
         grossSales: finalGross,
         craftTips: finalTips,
         streakBonus: finalStreakBonus,
@@ -730,9 +881,13 @@ export function useCustomers({
         netProfit,
         perfectCount: finalPerfect,
         bestStreak: finalBestStreak,
+        quickComboBest: bestQuickComboRef.current,
+        feverCount: feverCountRef.current,
         stars,
+        passed,
+        oneStarGoal: oneStarCoins,
         isNewBest,
-        unlockNote: getNextDayUnlockNote(completedDay, mode),
+        unlockNote: nextUnlockText,
         headline,
         bestMoment,
         itemsSoldTotal,
@@ -745,17 +900,53 @@ export function useCustomers({
         freshCutBonus: finalFreshCutBonus,
         dailyReward,
         isFestivalDay,
+        isMonsoonDay: monsoon,
+        isEndless: endless,
       });
 
-      updateSave((prev) => ({
-        ...prev,
-        coins: prev.coins + dailyReward,
-        day: completedDay + 1,
-        bestDayProfit: Math.max(prev.bestDayProfit, netProfit),
-        activeShift: null,
-      }));
+      const dayKey = String(completedDay);
+      updateSave((prev) => {
+        if (endless) {
+          return {
+            ...prev,
+            coins: prev.coins,
+            bestEndlessCoins: Math.max(prev.bestEndlessCoins || 0, netProfit),
+            bestEndlessStreak: Math.max(prev.bestEndlessStreak || 0, finalBestStreak),
+            bestQuickCombo: Math.max(prev.bestQuickCombo || 0, bestQuickComboRef.current),
+            activeShift: null,
+          };
+        }
+        const prevFails = prev.failedAttempts || {};
+        const nextFails = passed
+          ? { ...prevFails, [dayKey]: 0 }
+          : { ...prevFails, [dayKey]: (prevFails[dayKey] || 0) + 1 };
+        const prevStars = prev.levelStars || {};
+        const existingStar = prevStars[dayKey] || 0;
+        const nextStars =
+          passed && stars >= 1
+            ? {
+                ...prevStars,
+                [dayKey]: Math.max(existingStar, stars) as 1 | 2 | 3,
+              }
+            : prevStars;
+        const prevUnlocked = Math.min(MAP_TOTAL_LEVELS, Math.max(prev.unlockedLevel || 1, prev.day));
+        const nextUnlocked = passed
+          ? Math.min(MAP_TOTAL_LEVELS, Math.max(prevUnlocked, completedDay + 1))
+          : prevUnlocked;
+        return {
+          ...prev,
+          coins: prev.coins + dailyReward,
+          day: passed ? Math.min(MAP_TOTAL_LEVELS, completedDay + 1) : completedDay,
+          unlockedLevel: nextUnlocked,
+          levelStars: nextStars,
+          bestQuickCombo: Math.max(prev.bestQuickCombo || 0, bestQuickComboRef.current),
+          bestDayProfit: Math.max(prev.bestDayProfit, netProfit),
+          failedAttempts: nextFails,
+          activeShift: null,
+        };
+      });
 
-      if (stars === 3) {
+      if (!endless && passed && stars === 3) {
         unlockBadge('three_star_shift');
       }
       setScreen('dayend');
@@ -819,12 +1010,13 @@ export function useCustomers({
     [nextUidRef]
   );
 
-  // Clean up any pending counter-coin auto-collect timers on unmount
+  // Clean up any pending counter-coin auto-collect timers and fever audio on unmount
   useEffect(() => {
     const timers = coinAutoTimersRef.current;
     return () => {
       timers.forEach((tid) => window.clearTimeout(tid));
       timers.clear();
+      soundEngine.setFeverMode(false);
     };
   }, []);
 
@@ -908,6 +1100,54 @@ export function useCustomers({
     [launchServeCoinFloat, spawnCounterCoinPile]
   );
 
+  /** Called by useGameLoop when patience runs out on Day 4+ Street Rush */
+  const handleCustomerPatienceExpired = useCallback(
+    (cust: ActiveCustomer) => {
+      const nextMissed = missedRef.current + 1;
+      missedRef.current = nextMissed;
+      setMissedCount(nextMissed);
+      setStreak(0);
+      quickComboRef.current = 0;
+      setQuickCombo(0);
+      const reg = REGULARS.find((r) => r.id === cust.charId);
+      const ui = getUi(saveRef.current.language);
+      showToast(ui.guestLeftToast(reg?.name || 'Guest'), 2600);
+
+      updateSave((prev) =>
+        prev.activeShift
+          ? {
+              ...prev,
+              activeShift: {
+                ...prev.activeShift,
+                streak: 0,
+                missedCount: nextMissed,
+              },
+            }
+          : prev
+      );
+
+      const endless = Boolean(isEndlessRef?.current);
+      const targetOrders = getOrdersForDay(saveRef.current.day);
+      if (endless ? nextMissed >= 3 : servedRef.current + nextMissed >= targetOrders) {
+        pendingShiftFinishRef.current = {
+          served: servedRef.current,
+          gross: grossSalesRef.current,
+          tips: craftTipsRef.current,
+          streakBonus: streakBonusRef.current,
+          perfect: perfectTodayRef.current,
+          bestStreak: bestStreakTodayRef.current,
+          itemsSold: itemsSoldRef.current,
+          comboBonus: comboBonusRef.current,
+          specialBonus: specialBonusRef.current,
+          deliveryBonus: deliveryBonusRef.current,
+          festivalBonus: festivalBonusRef.current,
+          freshCutBonus: freshCutBonusRef.current,
+        };
+      }
+    },
+    [saveRef, showToast, updateSave]
+  );
+
   /** Called by useGameLoop once a walking-out customer exits off the street edge */
   const handleCustomerWalkedOut = useCallback(
     (remainingCount: number) => {
@@ -935,12 +1175,23 @@ export function useCustomers({
   );
 
   const executeServe = useCallback(
-    (customerUid: number, source: { kind: 'board'; idx: number } | { kind: 'drink' }) => {
+    (
+      customerUid: number,
+      source: { kind: 'board'; idx: number } | { kind: 'drink'; idx?: 0 | 1 }
+    ) => {
       const cust = customersRef.current.find((c) => c.uid === customerUid && c.status === 'waiting');
       if (!cust) return;
 
       const unserved = getUnservedOrderItems(cust.order);
       if (unserved.length === 0) return;
+
+      const pickedGlassIdx: 0 | 1 | undefined = source.kind === 'drink' ? source.idx : undefined;
+      const servedGlass =
+        source.kind === 'drink'
+          ? pickedGlassIdx !== undefined && glassesRef?.current[pickedGlassIdx]
+            ? glassesRef.current[pickedGlassIdx]
+            : glassRef.current
+          : glassRef.current;
 
       // Match the unserved item (primary or secondary) corresponding to the served station
       const matchingItem =
@@ -948,7 +1199,7 @@ export function useCustomers({
           ? unserved.find((it) => boardMatchesDish(boards[source.idx], it.dishId)) ||
             unserved.find((it) => !isDrinkDish(it.dishId)) ||
             unserved[0]
-          : unserved.find((it) => it.dishId === inferDrinkFromGlass(glassRef.current)) ||
+          : unserved.find((it) => it.dishId === inferDrinkFromGlass(servedGlass)) ||
             unserved.find((it) => isDrinkDish(it.dishId)) ||
             unserved[0];
 
@@ -970,11 +1221,12 @@ export function useCustomers({
           return;
         }
       } else {
-        const glass = glassRef.current;
-        const targetDrink: 'coffee' | 'lime_tea' | undefined = isDrinkDish(targetDishId)
-          ? (targetDishId as 'coffee' | 'lime_tea')
+        const targetDrink: 'coffee' | 'lime_tea' | 'sugarcane' | undefined = isDrinkDish(
+          targetDishId
+        )
+          ? (targetDishId as 'coffee' | 'lime_tea' | 'sugarcane')
           : undefined;
-        const missing = getMissingDrinkMainIngredients(glass, targetDrink);
+        const missing = getMissingDrinkMainIngredients(servedGlass, targetDrink);
         if (missing.length > 0) {
           const label = targetDrink ? DISH_SPECS[targetDrink].shortName : 'drink';
           showToast(
@@ -1002,8 +1254,9 @@ export function useCustomers({
               isFinishingCombo,
               includeDeliveryFee,
               orderCompleted: isFinishingOrder,
+              dishServes: saveRef.current.dishServes,
             })
-          : evaluateServedDrink(glassRef.current, cust, saveRef.current.upgrades, streak, {
+          : evaluateServedDrink(servedGlass, cust, saveRef.current.upgrades, streak, {
               mode: saveRef.current.mode,
               targetDishId,
               targetModifiers: targetMods,
@@ -1011,17 +1264,99 @@ export function useCustomers({
               isFinishingCombo,
               includeDeliveryFee,
               orderCompleted: isFinishingOrder,
+              dishServes: saveRef.current.dishServes,
             });
 
       const isPositive = evalResult.grade === 'S' || evalResult.grade === 'A';
+      const isQuickServe =
+        cust.patienceMs > 0 ? cust.elapsedMs / cust.patienceMs <= 0.52 : true;
+      const feverWasActive = feverRemainingRef.current > 0;
+      let nextQuickCombo = quickComboRef.current;
+      let triggeredFever = false;
+      if (isQuickServe) {
+        nextQuickCombo = quickComboRef.current + 1;
+        quickComboRef.current = nextQuickCombo;
+        setQuickCombo(nextQuickCombo);
+        if (nextQuickCombo > bestQuickComboRef.current) {
+          bestQuickComboRef.current = nextQuickCombo;
+          setBestQuickComboToday(nextQuickCombo);
+        }
+        soundEngine.playQuickServeChime(nextQuickCombo);
+        if (!feverWasActive) {
+          const nextMeter = Math.min(100, feverMeterRef.current + 25);
+          if (nextMeter >= 100) {
+            triggeredFever = true;
+            feverMeterRef.current = 0;
+            feverRemainingRef.current = 15000;
+            feverCountRef.current += 1;
+            setFeverMeter(0);
+            setFeverRemainingMs(15000);
+            setFeverCountToday(feverCountRef.current);
+            soundEngine.setFeverMode(true);
+            soundEngine.playFeverStart();
+            showToast(getUi(saveRef.current.language).feverBanner, 2800);
+          } else {
+            feverMeterRef.current = nextMeter;
+            setFeverMeter(nextMeter);
+          }
+        }
+      } else {
+        quickComboRef.current = 0;
+        setQuickCombo(0);
+      }
+
+      const isVloggerHit =
+        Boolean(cust.order.isVlogger) &&
+        (cust.patienceMs > 0 ? cust.elapsedMs / cust.patienceMs < 0.5 : true);
+      if (isVloggerHit && !feverWasActive) {
+        const vMeter = Math.min(100, feverMeterRef.current + 50);
+        if (vMeter >= 100) {
+          triggeredFever = true;
+          feverMeterRef.current = 0;
+          feverRemainingRef.current = 15000;
+          feverCountRef.current += 1;
+          setFeverMeter(0);
+          setFeverRemainingMs(15000);
+          setFeverCountToday(feverCountRef.current);
+          soundEngine.setFeverMode(true);
+          soundEngine.playFeverStart();
+          showToast(getUi(saveRef.current.language).feverBanner, 2800);
+        } else {
+          feverMeterRef.current = vMeter;
+          setFeverMeter(vMeter);
+        }
+      }
+
+      const feverActiveNow = feverWasActive || triggeredFever;
+      const monsoonNow =
+        Boolean(isMonsoonRef?.current) || (!isEndlessRef?.current && isMonsoonLevel(saveRef.current.day));
+      const monsoonTipBonus =
+        monsoonNow && evalResult.tipPay > 0 ? Math.max(1, Math.round(evalResult.tipPay * 0.4)) : 0;
+      const tipJarMult = getTipJarMultiplier(saveRef.current.upgrades);
+      const rawFeverBonus = feverActiveNow ? evalResult.totalCoins : 0;
+      const feverBonusCoins = feverActiveNow ? Math.round(rawFeverBonus * tipJarMult) : 0;
+      const vloggerBonusCoins = isVloggerHit ? evalResult.totalCoins : 0;
+      const quickJarBonus =
+        nextQuickCombo >= 2 && tipJarMult > 1
+          ? Math.max(1, Math.round(nextQuickCombo * 2 * (tipJarMult - 1)))
+          : 0;
+      const extraJarTotal = feverBonusCoins + quickJarBonus + vloggerBonusCoins + monsoonTipBonus;
+      const effectiveTotalCoins = evalResult.totalCoins + extraJarTotal;
+
       const char = REGULARS.find((r) => r.id === cust.charId) || REGULARS[0];
       const reactionSeed = Math.floor(Math.random() * 100);
       const reactionLine = char.praiseLines[reactionSeed % char.praiseLines.length];
 
       if (evalResult.totalPct >= bestDishMomentRef.current.score) {
+        const momentTag =
+          evalResult.grade === 'S'
+            ? 'Perfect!'
+            : evalResult.grade === 'A'
+            ? 'Great!'
+            : 'Tasty!';
         bestDishMomentRef.current = {
           score: evalResult.totalPct,
-          label: `${evalResult.grade}-Rank ${DISH_SPECS[targetDishId].shortName} for ${char.name} (+${evalResult.totalCoins}¢)`,
+          label: `${momentTag} ${DISH_SPECS[targetDishId].shortName} for ${char.name} (+${effectiveTotalCoins}¢)`,
         };
       }
 
@@ -1071,7 +1406,12 @@ export function useCustomers({
 
       const previewNextStreak = isPositive ? streak + 1 : 0;
       const floatTags: ServeFloatTag[] = [];
-      if (previewNextStreak >= 2) {
+      if (feverActiveNow) {
+        floatTags.push({ label: 'FEVER 2×!', tone: 'gold' });
+      }
+      if (nextQuickCombo >= 2) {
+        floatTags.push({ label: `QUICK ${nextQuickCombo}×`, tone: 'combo' });
+      } else if (previewNextStreak >= 2) {
         floatTags.push({ label: `${previewNextStreak}× COMBO!`, tone: 'combo' });
       }
       if ((evalResult.comboBonus || 0) > 0) {
@@ -1080,6 +1420,12 @@ export function useCustomers({
       if ((evalResult.freshCutBonus || 0) > 0) {
         floatTags.push({ label: `FRESH +${evalResult.freshCutBonus}¢`, tone: 'fresh' });
       }
+      if (isVloggerHit) {
+        floatTags.push({ label: getUi(saveRef.current.language).vloggerBonusTag, tone: 'gold' });
+      }
+      if (monsoonTipBonus > 0) {
+        floatTags.push({ label: `+${monsoonTipBonus}¢`, tone: 'fresh' });
+      }
       if ((evalResult.specialBonus || 0) > 0) {
         floatTags.push({ label: `SPECIAL +${evalResult.specialBonus}¢`, tone: 'special' });
       }
@@ -1087,8 +1433,8 @@ export function useCustomers({
       if (reducedMotion || !isFinishingOrder) {
         soundEngine.playCustomerReaction(true);
         soundEngine.playCoinReward(evalResult.grade, previewNextStreak);
-        launchServeCoinFloat(floatX, floatY, evalResult.totalCoins, floatTags);
-        spawnCounterCoinPile(cust.seatIndex, evalResult.totalCoins);
+        launchServeCoinFloat(floatX, floatY, effectiveTotalCoins, floatTags);
+        spawnCounterCoinPile(cust.seatIndex, effectiveTotalCoins);
       }
 
       if (!reducedMotion) {
@@ -1121,18 +1467,25 @@ export function useCustomers({
         }
         clearBoardSlot(source.idx);
       } else {
-        const milk = glassRef.current.milkPct;
+        const milk = servedGlass.milkPct;
         const isTea = targetDishId === 'lime_tea';
         const wantLight = targetMods.includes('light_sweet');
-        const hitRatio = isTea
-          ? wantLight
-            ? milk >= 10 && milk <= 18
-            : milk >= 18 && milk <= 32
-          : wantLight
-          ? milk >= 10 && milk <= 20
-          : milk >= 22 && milk <= 36;
+        const hitRatio =
+          targetDishId === 'sugarcane'
+            ? false
+            : isTea
+            ? wantLight
+              ? milk >= 10 && milk <= 18
+              : milk >= 18 && milk <= 32
+            : wantLight
+            ? milk >= 10 && milk <= 20
+            : milk >= 22 && milk <= 36;
         if (hitRatio) unlockBadge('sweet_ratio');
-        clearGlass();
+        if (pickedGlassIdx !== undefined && clearGlassAt) {
+          clearGlassAt(pickedGlassIdx);
+        } else {
+          clearGlass();
+        }
       }
 
       const nextStreak = isPositive ? streak + 1 : 0;
@@ -1141,7 +1494,7 @@ export function useCustomers({
       const nextServed = servedToday + (isFinishingOrder ? 1 : 0);
       const freshCutAmt = evalResult.freshCutBonus || 0;
       const nextGross = grossSales + evalResult.basePay;
-      const nextTips = craftTips + Math.max(0, evalResult.tipPay - freshCutAmt);
+      const nextTips = craftTips + Math.max(0, evalResult.tipPay - freshCutAmt) + extraJarTotal;
       const nextStreakBonus = streakBonusTotal + evalResult.streakBonus;
       const nextComboBonus = comboBonusRef.current + (evalResult.comboBonus || 0);
       const nextSpecialBonus = specialBonusRef.current + (evalResult.specialBonus || 0);
@@ -1157,6 +1510,11 @@ export function useCustomers({
       const currentWaste = wasteCostRef.current;
 
       servedRef.current = nextServed;
+      grossSalesRef.current = nextGross;
+      craftTipsRef.current = nextTips;
+      streakBonusRef.current = nextStreakBonus;
+      perfectTodayRef.current = nextPerfect;
+      bestStreakTodayRef.current = nextBestStreak;
       itemsSoldRef.current = nextItemsSold;
       comboBonusRef.current = nextComboBonus;
       specialBonusRef.current = nextSpecialBonus;
@@ -1185,10 +1543,15 @@ export function useCustomers({
       // Atomically persist coins AND active shift progress so refreshing can never replay paid orders
       updateSave((prev) => ({
         ...prev,
-        coins: prev.coins + evalResult.totalCoins,
+        coins: prev.coins + effectiveTotalCoins,
         totalServed: prev.totalServed + (isFinishingOrder ? 1 : 0),
         perfectDishes: prev.perfectDishes + (evalResult.grade === 'S' ? 1 : 0),
         bestStreak: Math.max(prev.bestStreak, nextStreak),
+        bestQuickCombo: Math.max(prev.bestQuickCombo || 0, nextQuickCombo),
+        dishServes: {
+          ...(prev.dishServes || {}),
+          [targetDishId]: ((prev.dishServes || {})[targetDishId] || 0) + 1,
+        },
         visits: isFinishingOrder
           ? { ...prev.visits, [cust.charId]: (prev.visits[cust.charId] || 0) + 1 }
           : prev.visits,
@@ -1212,6 +1575,7 @@ export function useCustomers({
           rushTipsTotal: nextRushTips,
           festivalBonusTotal: nextFestivalBonus,
           freshCutBonusTotal: nextFreshCutBonus,
+          missedCount: missedRef.current,
         },
       }));
 
@@ -1245,9 +1609,9 @@ export function useCustomers({
         return;
       }
 
-      // Schedule day-end receipt once this final served customer finishes turning & walking out
+      // Schedule day-end receipt once this final customer finishes turning & walking out
       const targetOrders = getOrdersForDay(saveRef.current.day);
-      if (nextServed >= targetOrders) {
+      if (!isEndlessRef?.current && nextServed + missedRef.current >= targetOrders) {
         pendingShiftFinishRef.current = {
           served: nextServed,
           gross: nextGross,
@@ -1289,7 +1653,7 @@ export function useCustomers({
             reactionSeed,
             servedDishId: targetDishId,
             receivedDishVisible: reducedMotion,
-            pendingCoinCount: evalResult.totalCoins,
+            pendingCoinCount: effectiveTotalCoins,
             pendingCoinOriginX: floatX,
             pendingCoinOriginY: floatY,
             pendingReactionPositive: true,
@@ -1305,8 +1669,10 @@ export function useCustomers({
       boards,
       clearBoardSlot,
       clearGlass,
+      clearGlassAt,
       craftTips,
       glassRef,
+      glassesRef,
       grossSales,
       launchServeCoinFloat,
       nextUidRef,
@@ -1322,11 +1688,94 @@ export function useCustomers({
     ]
   );
 
+  const serveLongestWaitingMatch = useCallback(
+    (source: { kind: 'board'; idx: number } | { kind: 'drink'; idx?: 0 | 1 }): boolean => {
+      const waiting = customersRef.current
+        .filter((c) => c.status === 'waiting')
+        .sort((a, b) => b.elapsedMs - a.elapsedMs);
+      if (waiting.length === 0) return false;
+
+      if (source.kind === 'board') {
+        const board = boards[source.idx];
+        if (!board || !board.base) return false;
+        // Prefer exact 100%-complete match who waited longest
+        const exactComplete = waiting.find((c) =>
+          getUnservedOrderItems(c.order).some(
+            (it) =>
+              boardMatchesDish(board, it.dishId) &&
+              evaluateSingleItemReadiness(
+                it.dishId,
+                it.modifiers,
+                [board],
+                glassRef.current,
+                { board, idx: source.idx },
+                saveRef.current.mode
+              ).isComplete
+          )
+        );
+        if (exactComplete) {
+          executeServe(exactComplete.uid, source);
+          return true;
+        }
+        // Fallback: longest-waiting matching dish with main ingredients done
+        if (canServeBoard(board)) {
+          const anyMatch = waiting.find((c) =>
+            getUnservedOrderItems(c.order).some((it) => boardMatchesDish(board, it.dishId))
+          );
+          if (anyMatch) {
+            executeServe(anyMatch.uid, source);
+            return true;
+          }
+        }
+        return false;
+      }
+
+      const glass =
+        source.idx !== undefined && glassesRef?.current[source.idx]
+          ? glassesRef.current[source.idx]
+          : glassRef.current;
+      if (!glass.hasGlass) return false;
+      const drinkKind = inferDrinkFromGlass(glass);
+      const exactComplete = waiting.find((c) =>
+        getUnservedOrderItems(c.order).some(
+          (it) =>
+            it.dishId === drinkKind &&
+            evaluateSingleItemReadiness(
+              it.dishId,
+              it.modifiers,
+              boards,
+              glass,
+              undefined,
+              saveRef.current.mode
+            ).isComplete
+        )
+      );
+      if (exactComplete) {
+        executeServe(exactComplete.uid, source);
+        return true;
+      }
+      if (canServeDrink(glass, drinkKind)) {
+        const anyMatch = waiting.find((c) =>
+          getUnservedOrderItems(c.order).some((it) => it.dishId === drinkKind)
+        );
+        if (anyMatch) {
+          executeServe(anyMatch.uid, source);
+          return true;
+        }
+      }
+      return false;
+    },
+    [boards, executeServe, glassRef, glassesRef, saveRef]
+  );
+
   const handleQuickServeBoard = useCallback(
     (boardIdx: number) => {
+      if (serveLongestWaitingMatch({ kind: 'board', idx: boardIdx })) return;
       const board = boards[boardIdx];
       const inferred = inferDishFromBoard(board);
-      const waiting = customersRef.current.filter((c) => c.status === 'waiting');
+      const waiting = customersRef.current
+        .filter((c) => c.status === 'waiting')
+        .sort((a, b) => b.elapsedMs - a.elapsedMs);
       const matching = waiting.find((c) =>
         getUnservedOrderItems(c.order).some((it) => boardMatchesDish(board, it.dishId))
       );
@@ -1358,63 +1807,89 @@ export function useCustomers({
       }
       executeServe(target.uid, { kind: 'board', idx: boardIdx });
     },
-    [boards, executeServe, showToast]
+    [boards, executeServe, serveLongestWaitingMatch, showToast]
   );
 
-  const handleQuickServeDrink = useCallback(() => {
-    const glass = glassRef.current;
-    const waiting = customersRef.current.filter((c) => c.status === 'waiting');
-    const drinkKind = inferDrinkFromGlass(glass);
-    const matching =
-      waiting.find((c) =>
-        getUnservedOrderItems(c.order).some((it) => it.dishId === drinkKind)
-      ) ||
-      waiting.find((c) => getUnservedOrderItems(c.order).some((it) => isDrinkDish(it.dishId)));
+  const handleQuickServeDrink = useCallback(
+    (slotIdx?: 0 | 1) => {
+      if (serveLongestWaitingMatch({ kind: 'drink', idx: slotIdx })) return;
+      const glass =
+        slotIdx !== undefined && glassesRef?.current[slotIdx]
+          ? glassesRef.current[slotIdx]
+          : glassRef.current;
+      const waiting = customersRef.current
+        .filter((c) => c.status === 'waiting')
+        .sort((a, b) => b.elapsedMs - a.elapsedMs);
+      const drinkKind = inferDrinkFromGlass(glass);
+      const matching =
+        waiting.find((c) =>
+          getUnservedOrderItems(c.order).some((it) => it.dishId === drinkKind)
+        ) ||
+        waiting.find((c) => getUnservedOrderItems(c.order).some((it) => isDrinkDish(it.dishId)));
 
-    const matchedItem = matching
-      ? getUnservedOrderItems(matching.order).find((it) => isDrinkDish(it.dishId))
-      : undefined;
-    const targetDrink: 'coffee' | 'lime_tea' | undefined = matchedItem
-      ? (matchedItem.dishId as 'coffee' | 'lime_tea')
-      : drinkKind || undefined;
+      const matchedItem = matching
+        ? getUnservedOrderItems(matching.order).find((it) => isDrinkDish(it.dishId))
+        : undefined;
+      const targetDrink: 'coffee' | 'lime_tea' | 'sugarcane' | undefined = matchedItem
+        ? (matchedItem.dishId as 'coffee' | 'lime_tea' | 'sugarcane')
+        : drinkKind || undefined;
 
-    const missing = getMissingDrinkMainIngredients(glass, targetDrink);
-    if (missing.length > 0) {
-      const label = targetDrink ? DISH_SPECS[targetDrink].shortName : 'drink';
-      showToast(`Can't serve ${label} — missing ${formatMissingItems(missing)}!`, 2600);
-      return;
-    }
+      const missing = getMissingDrinkMainIngredients(glass, targetDrink);
+      if (missing.length > 0) {
+        const label = targetDrink ? DISH_SPECS[targetDrink].shortName : 'drink';
+        showToast(`Can't serve ${label} — missing ${formatMissingItems(missing)}!`, 2600);
+        return;
+      }
 
-    if (!matching) {
-      showToast('No waiting customer ordered a drink right now.');
-      return;
-    }
-    executeServe(matching.uid, { kind: 'drink' });
-  }, [executeServe, glassRef, showToast]);
+      if (!matching) {
+        showToast('No waiting customer ordered a drink right now.');
+        return;
+      }
+      executeServe(matching.uid, { kind: 'drink', idx: slotIdx });
+    },
+    [executeServe, glassRef, glassesRef, serveLongestWaitingMatch, showToast]
+  );
 
   const handleServeCustomerClick = useCallback(
     (customerUid: number) => {
       const cust = customersRef.current.find((c) => c.uid === customerUid && c.status === 'waiting');
       if (!cust) return;
-      const glass = glassRef.current;
+      const allGlasses: Array<{ idx: 0 | 1; g: DrinkGlassState }> = glassesRef?.current
+        ? glassesRef.current.map((g, i) => ({ idx: i as 0 | 1, g }))
+        : [{ idx: 0 as 0 | 1, g: glassRef.current }];
       const unserved = getUnservedOrderItems(cust.order);
       if (unserved.length === 0) return;
 
       // 1) Prefer any unserved item that is 100% COMPLETE first
       for (const item of unserved) {
+        if (isDrinkDish(item.dishId)) {
+          const hit = allGlasses.find(
+            ({ g }) =>
+              g.hasGlass &&
+              evaluateSingleItemReadiness(
+                item.dishId,
+                item.modifiers,
+                boards,
+                g,
+                undefined,
+                saveRef.current.mode
+              ).isComplete
+          );
+          if (hit) {
+            executeServe(customerUid, { kind: 'drink', idx: hit.idx });
+            return;
+          }
+          continue;
+        }
         const check = evaluateSingleItemReadiness(
           item.dishId,
           item.modifiers,
           boards,
-          glass,
+          glassRef.current,
           undefined,
           saveRef.current.mode
         );
         if (!check.isComplete) continue;
-        if (isDrinkDish(item.dishId)) {
-          executeServe(customerUid, { kind: 'drink' });
-          return;
-        }
         const boardIdx =
           check.matchedBoardIdx ??
           boards.findIndex((b) => boardMatchesDish(b, item.dishId) && canServeBoard(b));
@@ -1427,12 +1902,15 @@ export function useCustomers({
       // 2) Otherwise allow serving any unserved item whose core main ingredients are ready
       for (const item of unserved) {
         if (isDrinkDish(item.dishId)) {
-          const missing = getMissingDrinkMainIngredients(
-            glass,
-            item.dishId as 'coffee' | 'lime_tea'
+          const readyGlass = allGlasses.find(
+            ({ g }) =>
+              getMissingDrinkMainIngredients(
+                g,
+                item.dishId as 'coffee' | 'lime_tea' | 'sugarcane'
+              ).length === 0
           );
-          if (missing.length === 0) {
-            executeServe(customerUid, { kind: 'drink' });
+          if (readyGlass) {
+            executeServe(customerUid, { kind: 'drink', idx: readyGlass.idx });
             return;
           }
         } else {
@@ -1450,8 +1928,8 @@ export function useCustomers({
       const first = unserved[0];
       if (isDrinkDish(first.dishId)) {
         const missing = getMissingDrinkMainIngredients(
-          glass,
-          first.dishId as 'coffee' | 'lime_tea'
+          glassRef.current,
+          first.dishId as 'coffee' | 'lime_tea' | 'sugarcane'
         );
         showToast(
           `Can't serve ${DISH_SPECS[first.dishId].shortName} — missing ${formatMissingItems(missing)}!`,
@@ -1466,7 +1944,7 @@ export function useCustomers({
         2600
       );
     },
-    [boards, executeServe, glassRef, showToast]
+    [boards, executeServe, glassRef, glassesRef, saveRef, showToast]
   );
 
   const handleRingBell = useCallback(() => {
@@ -1474,12 +1952,14 @@ export function useCustomers({
     setBellRinging(true);
     window.setTimeout(() => setBellRinging(false), 380);
 
-    const glass = glassRef.current;
+    const glassList = glassesRef?.current ?? [glassRef.current];
     const waiting = customers.filter((c) => c.status === 'waiting');
 
     // Only auto-serve via bell when at least one unserved item on a ticket is 100% complete
-    const completeCust = waiting.find(
-      (c) => evaluateOrderReadiness(c.order, boards, glass, undefined, saveRef.current.mode).isComplete
+    const completeCust = waiting.find((c) =>
+      glassList.some(
+        (g) => evaluateOrderReadiness(c.order, boards, g, undefined, saveRef.current.mode).isComplete
+      )
     );
     if (completeCust) {
       handleServeCustomerClick(completeCust.uid);
@@ -1487,6 +1967,7 @@ export function useCustomers({
     }
 
     // Otherwise tell the chef exactly what's still missing on an in-progress dish
+    const activeGlass = glassList.find((g) => g.hasGlass) || glassRef.current;
     for (const c of waiting) {
       const unserved = getUnservedOrderItems(c.order);
       for (const item of unserved) {
@@ -1494,11 +1975,11 @@ export function useCustomers({
           item.dishId,
           item.modifiers,
           boards,
-          glass,
+          activeGlass,
           undefined,
           saveRef.current.mode
         );
-        if (isDrinkDish(item.dishId) && glass.hasGlass && readiness.missingItems.length > 0) {
+        if (isDrinkDish(item.dishId) && activeGlass.hasGlass && readiness.missingItems.length > 0) {
           showToast(
             `${DISH_SPECS[item.dishId].shortName} not done yet — missing ${formatMissingItems(readiness.missingItems)}`,
             2600
@@ -1515,7 +1996,7 @@ export function useCustomers({
         }
       }
     }
-  }, [boards, customers, glassRef, handleServeCustomerClick, showToast]);
+  }, [boards, customers, glassRef, glassesRef, handleServeCustomerClick, saveRef, showToast]);
 
   const shiftNetProfit = Math.max(
     0,
@@ -1550,6 +2031,14 @@ export function useCustomers({
     wasteCost,
     shiftNetProfit,
     isRushHourActive,
+    quickCombo,
+    bestQuickComboToday,
+    feverMeter,
+    feverRemainingMs,
+    feverRemainingRef,
+    setFeverRemainingMs,
+    isFeverActive: feverRemainingMs > 0,
+    feverCountToday,
     itemsSold,
     comboBonusTotal,
     specialBonusTotal,
@@ -1570,12 +2059,31 @@ export function useCustomers({
     resetShiftCustomers,
     restoreShiftCustomers,
     finishShift,
+    endEndlessShift: () => {
+      finishShift(
+        servedRef.current,
+        grossSalesRef.current,
+        craftTipsRef.current,
+        streakBonusRef.current,
+        wasteCostRef.current,
+        perfectTodayRef.current,
+        bestStreakTodayRef.current,
+        itemsSoldRef.current,
+        comboBonusRef.current,
+        specialBonusRef.current,
+        deliveryBonusRef.current,
+        festivalBonusRef.current,
+        freshCutBonusRef.current
+      );
+    },
     spawnCustomer,
     handleServeDeliveryImpact,
+    handleCustomerPatienceExpired,
     handleCustomerWalkedOut,
     executeServe,
     handleQuickServeBoard,
     handleQuickServeDrink,
+    serveLongestWaitingMatch,
     handleServeCustomerClick,
     handleRingBell,
   };

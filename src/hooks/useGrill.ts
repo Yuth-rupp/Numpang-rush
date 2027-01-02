@@ -1,6 +1,12 @@
 import { useCallback, useRef, useState } from 'react';
 import { soundEngine } from '../audio/soundEngine';
-import { CHAR_LIMIT, getGrillSlotCount, getSearWindow } from '../data/culinaryCatalog';
+import {
+  CHAR_LIMIT,
+  getGrillSlotCount,
+  getSearWindow,
+  getWarmingRackCapacity,
+  hasToastRack,
+} from '../data/culinaryCatalog';
 import {
   computePorkOverallSear,
   computeSingleSideScore,
@@ -101,6 +107,28 @@ export function useGrill({
         return;
       }
 
+      if (type === 'baguette' && hasToastRack(upgrades)) {
+        if (grillItems.some((g) => g.slotIndex === 4)) {
+          showToast('Toasting rack already has a baguette — tap to pull it.');
+          return;
+        }
+        soundEngine.playBreadCrunch();
+        setSizzleBurstAt(performance.now());
+        setGrillItems((prev) => [
+          ...prev,
+          {
+            uid: nextUidRef.current++,
+            type: 'baguette',
+            slotIndex: 4,
+            side: 1,
+            side1Progress: 0,
+            side2Progress: 0,
+            flipped: true,
+          },
+        ]);
+        return;
+      }
+
       const maxSlots = getGrillSlotCount(upgrades);
       const freeSlots = Array.from({ length: maxSlots }, (_, i) => i).filter(
         (idx) => !grillItems.some((g) => g.slotIndex === idx)
@@ -187,9 +215,10 @@ export function useGrill({
       const goldenMid = Math.round((searWindow[0] + searWindow[1]) * 0.5);
       const curProg = item.side === 1 ? item.side1Progress : item.side2Progress;
 
-      if (curProg > CHAR_LIMIT) {
+      if (item.burnt || curProg > CHAR_LIMIT) {
+        soundEngine.playTrashToss();
         setGrillItems((prev) => prev.filter((g) => g.uid !== item.uid));
-        chargeWaste(`Burnt ${item.type} tossed`);
+        showToast('Tossed burnt pork (0¢)', 1400);
         return;
       }
 
@@ -248,7 +277,8 @@ export function useGrill({
         return;
       }
 
-      if (restingItems.length >= 3) {
+      const rackCap = getWarmingRackCapacity(upgrades);
+      if (restingItems.length >= rackCap) {
         showToast('Warming rack is full — plate an item onto the board first.');
         return;
       }
@@ -266,10 +296,16 @@ export function useGrill({
         onSoftShake?.();
         return;
       }
+      const target = grillItems.find((g) => g.uid === uid);
       setGrillItems((prev) => prev.filter((g) => g.uid !== uid));
+      if (target?.burnt) {
+        soundEngine.playTrashToss();
+        showToast('Tossed burnt pork (0¢)', 1400);
+        return;
+      }
       chargeWaste('Item tossed from grill');
     },
-    [chargeWaste, mode, onSoftShake]
+    [chargeWaste, grillItems, mode, onSoftShake, showToast]
   );
 
   const handleRestingItemClick = useCallback(

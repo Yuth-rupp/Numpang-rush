@@ -4,7 +4,38 @@ export type LanguageCode = 'en' | 'km';
 
 export type ScreenMode = 'title' | 'playing' | 'paused' | 'dayend';
 
-export type ModalType = 'recipes' | 'shop' | 'badges' | 'howto' | null;
+export type ModalType =
+  | 'recipes'
+  | 'shop'
+  | 'badges'
+  | 'howto'
+  | 'map'
+  | 'saves'
+  | 'newgame'
+  | 'settings'
+  | null;
+
+export type SaveSlotId = 1 | 2 | 3;
+
+export interface SaveSlotRecord {
+  id: SaveSlotId;
+  name: string;
+  savedAt: number;
+  data: SaveData;
+}
+
+export interface SaveStore {
+  version: 3;
+  activeSlotId: SaveSlotId | null;
+  slots: Record<'1' | '2' | '3', SaveSlotRecord | null>;
+}
+
+export type DistrictId =
+  | 'riverside'
+  | 'central_market'
+  | 'russian_market'
+  | 'night_market'
+  | 'bkk1_sunset';
 
 export type StationTab = 'grill' | 'board' | 'drinks';
 
@@ -12,6 +43,7 @@ export type DishId =
   | 'num_pang'
   | 'coffee'
   | 'lime_tea'
+  | 'sugarcane'
   | 'num_banh_chok'
   | 'mango_rice'
   | 'bai_sach_chrouk'
@@ -38,6 +70,12 @@ export interface GrillSlotItem {
   glazed?: boolean;
   flipAnimAt?: number;
   glazeAnimAt?: number;
+  /** Milliseconds spent resting past golden sweet spot on Day 3+ Street Rush */
+  overcookMs?: number;
+  /** True during the 4.8s burn warning window before pork burns */
+  burnWarned?: boolean;
+  /** True once pork has burnt; tossing costs 0 coins */
+  burnt?: boolean;
 }
 
 export interface RestingItem {
@@ -99,7 +137,7 @@ export interface FoodBoardState {
   lastActionLabel?: string;
 }
 
-export type DrinkBaseKind = 'coffee' | 'tea' | null;
+export type DrinkBaseKind = 'coffee' | 'tea' | 'sugarcane' | null;
 
 export interface DrinkGlassState {
   hasGlass: boolean;
@@ -147,6 +185,8 @@ export interface GravyPotState {
 
 export type OrderModifier =
   | 'no_chili'
+  | 'no_pickles'
+  | 'no_herbs'
   | 'extra_pickles'
   | 'double_pork'
   | 'add_egg'
@@ -181,8 +221,10 @@ export interface CustomerOrder {
   isSpecialOrder?: boolean;
   /** True when spawned during the friendly Rush Hour window */
   isRushHour?: boolean;
-  /** True when ordered on Khmer New Year (Choul Chnam Thmey) event day */
+  /** True when ordered on Khmer New Year / District Finale festival day */
   isFestivalOrder?: boolean;
+  /** True for Phnom Penh Food Vlogger VIP guest (camera badge; patience > 50% -> 2× coins & +50% Fever) */
+  isVlogger?: boolean;
 }
 
 export type CustomerStatus = 'walking_in' | 'waiting' | 'serving' | 'walking_out';
@@ -219,6 +261,8 @@ export interface ActiveCustomer {
   greetUntil: number;
   visits: number;
   lastGrade?: CraftEvaluation;
+  /** True when a customer left due to patience running out (Day 4+ Street Rush) */
+  leftEarly?: boolean;
 }
 
 export interface QueuedCustomer {
@@ -280,6 +324,7 @@ export interface ActiveShiftSave {
   festivalBonusTotal?: number;
   freshCutBonusTotal?: number;
   helperRestocks?: number;
+  missedCount?: number;
 }
 
 export interface SaveData {
@@ -303,13 +348,25 @@ export interface SaveData {
   seenDishes: Record<string, boolean>;
   introSeenDishes: Record<string, boolean>;
   tutorialSeen?: boolean;
+  failedAttempts?: Record<string, number>;
+  extraPatienceDays?: Record<string, boolean>;
+  levelStars?: Record<string, 1 | 2 | 3>;
+  unlockedLevel?: number;
+  bestQuickCombo?: number;
+  dishServes?: Record<string, number>;
+  claimedGoals?: Record<string, boolean>;
+  bestEndlessCoins?: number;
+  bestEndlessStreak?: number;
+  reducedMotion?: boolean;
   activeShift: ActiveShiftSave | null;
 }
 
 export interface DayShiftStats {
   completedDay: number;
+  districtId?: DistrictId;
   ordersTarget: number;
   servedCount: number;
+  missedCount?: number;
   itemsSoldTotal: number;
   bestSellerDishId?: DishId;
   bestSellerCount: number;
@@ -323,11 +380,17 @@ export interface DayShiftStats {
   freshCutBonus?: number;
   dailyReward?: number;
   isFestivalDay?: boolean;
+  isMonsoonDay?: boolean;
+  isEndless?: boolean;
   wasteCost: number;
   netProfit: number;
   perfectCount: number;
   bestStreak: number;
-  stars: 1 | 2 | 3;
+  quickComboBest?: number;
+  feverCount?: number;
+  stars: 0 | 1 | 2 | 3;
+  passed?: boolean;
+  oneStarGoal?: number;
   isNewBest: boolean;
   unlockNote: string;
   headline: string;

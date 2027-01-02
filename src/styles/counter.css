@@ -121,20 +121,83 @@
 
 .cart-signboard {
   position: absolute;
-  top: 5px;
-  left: 50%;
-  transform: translateX(-50%);
+  top: 7px;
+  left: 14px;
+  transform: none;
+  z-index: 6;
+  max-width: min(290px, calc(100% - 28px));
   padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #b86a2b 0%, #864314 100%);
-  border: 2px solid #ffe270;
-  box-shadow: var(--shadow-contact);
-  display: flex;
+  border-radius: 9px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 232, 188, 0.04) 0px,
+      rgba(255, 232, 188, 0.04) 6px,
+      rgba(38, 16, 4, 0.08) 6px,
+      rgba(38, 16, 4, 0.08) 12px
+    ),
+    linear-gradient(180deg, #8b5428 0%, #643615 58%, #4d260c 100%);
+  border: 2px solid #3c1e09;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 224, 174, 0.34),
+    inset 0 -2px 3px rgba(24, 10, 2, 0.48),
+    0 3px 8px rgba(18, 8, 2, 0.45);
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  color: #fffdf6;
+  justify-content: center;
+  gap: 7px;
+  color: #fff5df;
+  font-family: var(--font-display);
   font-size: 13px;
   font-weight: 800;
+  letter-spacing: 0.05em;
+  text-shadow: 0 1px 2px rgba(24, 10, 2, 0.85);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.cart-signboard .sign-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cart-signboard .sign-text.khmer {
+  font-family: 'Noto Sans Khmer', var(--font-body);
+  letter-spacing: 0;
+  font-size: 13px;
+}
+
+.cart-signboard.decor-tier-0 {
+  border-color: #3e200b;
+}
+
+.cart-signboard.decor-tier-1 {
+  border-color: #d9a441;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 176, 0.48),
+    0 0 0 1px rgba(120, 62, 12, 0.6),
+    0 3px 10px rgba(18, 8, 2, 0.5);
+}
+
+.cart-signboard.decor-tier-2 {
+  border-color: #fde047;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 200, 0.7),
+    0 0 0 1.5px #b45309,
+    0 0 14px rgba(253, 224, 71, 0.52),
+    0 4px 12px rgba(18, 8, 2, 0.52);
+}
+
+.cart-signboard.decor-tier-2::before,
+.cart-signboard.decor-tier-2::after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #fef08a;
+  box-shadow: 0 0 4px rgba(253, 224, 71, 0.9);
+  flex-shrink: 0;
 }
 
 .sign-sub {
@@ -150,8 +213,8 @@
   z-index: 2;
   pointer-events: none;
   overflow: hidden;
-  opacity: 0.36;
-  filter: blur(2.4px) saturate(0.68) brightness(1.06);
+  opacity: 0.24;
+  filter: blur(3.2px) saturate(0.56) brightness(1.08);
 }
 
 .street-queue-person {
@@ -268,25 +331,25 @@
 }
 
 .painted-portrait-frame .painted-portrait-img {
-  height: clamp(188px, 34dvh, 256px);
+  height: clamp(210px, 38dvh, 290px);
   width: auto;
-  max-width: 230px;
+  max-width: clamp(190px, 20vw, 268px);
   display: block;
   object-fit: contain;
   object-position: bottom center;
-  filter: drop-shadow(0 6px 12px rgba(68, 28, 6, 0.42));
+  filter: drop-shadow(0 8px 14px rgba(64, 24, 4, 0.44));
   pointer-events: none;
 }
 
 .customer-seats.seats-count-3 .painted-portrait-frame .painted-portrait-img {
-  height: clamp(164px, 31dvh, 232px);
-  max-width: 196px;
+  height: clamp(184px, 34dvh, 256px);
+  max-width: clamp(160px, 16.5vw, 218px);
 }
 
 .customer-seats.seats-count-4 .painted-portrait-frame .painted-portrait-img,
 .customer-seats.has-seat-4 .painted-portrait-frame .painted-portrait-img {
-  height: clamp(142px, 27dvh, 200px);
-  max-width: 158px;
+  height: clamp(160px, 30dvh, 224px);
+  max-width: clamp(130px, 13.5vw, 178px);
 }
 
 .customer-portrait-wrap.ready-serve .painted-portrait-frame {
@@ -499,11 +562,11 @@
 
 .order-bubble {
   position: relative;
-  flex: 0 1 auto;
+  flex: 0 0 auto;
   align-self: flex-start;
   width: auto;
-  min-width: 248px;
-  max-width: 304px;
+  min-width: 256px;
+  max-width: 312px;
   margin-top: 12px;
   margin-bottom: 4px;
   padding: 6px 9px 7px;
@@ -543,8 +606,8 @@
 }
 
 .customer-seats.seats-count-3 .order-bubble {
-  max-width: 236px;
-  min-width: 138px;
+  max-width: 238px;
+  min-width: 204px;
 }
 
 .customer-seats.seats-count-4 .order-bubble,
@@ -806,6 +869,78 @@ button.order-bubble-main:hover {
   border: 1.5px solid #93c5fd;
 }
 
+/* Picture-icon topping preference strip (Pickles / Herbs / Chili with green tick or red X) */
+.ticket-topping-prefs {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 0 1px;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.topping-pref-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: #f0fdf4;
+  border: 1.5px solid #4ade80;
+  flex-shrink: 0;
+  box-shadow: 0 1px 2px rgba(20, 92, 60, 0.16);
+}
+
+.topping-pref-chip.is-skipped {
+  background: #fef2f2;
+  border-color: #f87171;
+  box-shadow: 0 1px 2px rgba(153, 27, 27, 0.18);
+}
+
+.topping-pref-art {
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.topping-pref-art > svg {
+  width: 22px !important;
+  height: 22px !important;
+  display: block;
+}
+
+.topping-pref-chip.is-skipped .topping-pref-art {
+  opacity: 0.48;
+  filter: grayscale(0.45);
+}
+
+.topping-pref-mark {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  color: #ffffff;
+  border: 1.5px solid #ffffff;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+}
+
+.topping-pref-mark.ok {
+  background: #16a34a;
+}
+
+.topping-pref-mark.no {
+  background: #dc2626;
+}
+
 /* Sales badges */
 .order-sales-badges {
   display: flex;
@@ -848,6 +983,13 @@ button.order-bubble-main:hover {
   background: #dc2626;
   border: 1.5px solid #fde047;
   color: #fef08a;
+}
+
+.sales-badge.is-vlogger {
+  background: linear-gradient(180deg, #a855f7 0%, #6d28d9 100%);
+  border: 1.5px solid #fef08a;
+  color: #ffffff;
+  box-shadow: 0 1px 6px rgba(109, 40, 217, 0.45);
 }
 
 .combo-items-row {
@@ -1819,9 +1961,21 @@ button.order-bubble-main:hover {
     min-height: 0;
   }
 
-  .counter-jasmine,
-  .cart-signboard {
+  .counter-jasmine {
     display: none;
+  }
+
+  .cart-signboard {
+    top: 3px;
+    left: 8px;
+    padding: 2px 10px;
+    font-size: 10.5px;
+    max-width: min(200px, calc(100% - 16px));
+    border-radius: 7px;
+  }
+
+  .cart-signboard .sign-text.khmer {
+    font-size: 11px;
   }
 
   .customer-seats {
@@ -1950,16 +2104,29 @@ button.order-bubble-main:hover {
   }
 
   .counter-jasmine,
-  .cart-signboard,
   .lantern-canopy {
     display: none;
+  }
+
+  .cart-signboard {
+    top: 3px;
+    left: 8px;
+    padding: 1.5px 9px;
+    font-size: 10.5px;
+    max-width: min(205px, calc(100% - 18px));
+    border-width: 1.5px;
+    border-radius: 6px;
+  }
+
+  .cart-signboard .sign-text.khmer {
+    font-size: 10.5px;
   }
 
   .street-queue-layer {
     display: block;
     bottom: 40px;
-    opacity: 0.34;
-    filter: blur(2.2px) saturate(0.66) brightness(1.06);
+    opacity: 0.22;
+    filter: blur(2.8px) saturate(0.58) brightness(1.08);
   }
 
   .street-queue-img {
@@ -2047,8 +2214,8 @@ button.order-bubble-main:hover {
     margin-bottom: 0;
     width: auto;
     min-width: 100px;
-    max-width: 186px;
-    padding: 2px 5px;
+    max-width: 214px;
+    padding: 2px 6px;
     border-radius: 14px;
     border-width: 2px;
     gap: 0;
@@ -2059,8 +2226,8 @@ button.order-bubble-main:hover {
   }
 
   .customer-seats.seats-count-3 .order-bubble {
-    min-width: 92px;
-    max-width: 152px;
+    min-width: 112px;
+    max-width: 162px;
   }
 
   .customer-seats.seats-count-4 .order-bubble,
@@ -2084,8 +2251,9 @@ button.order-bubble-main:hover {
 
   .order-bubble.ready {
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 3px;
+    gap: 2px 3px;
   }
 
   .order-bubble.ready .order-bubble-top-row {
@@ -2101,6 +2269,35 @@ button.order-bubble-main:hover {
     height: 44px;
     padding: 0 7px;
     font-size: 12px;
+  }
+
+  .ticket-topping-prefs.is-compact {
+    gap: 4px;
+    padding: 1px 2px 2px;
+  }
+
+  .ticket-topping-prefs.is-compact .topping-pref-chip {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+  }
+
+  .ticket-topping-prefs.is-compact .topping-pref-art,
+  .ticket-topping-prefs.is-compact .topping-pref-art > svg {
+    width: 18px !important;
+    height: 18px !important;
+  }
+
+  .ticket-topping-prefs.is-compact .topping-pref-mark {
+    width: 13px;
+    height: 13px;
+    right: -3px;
+    bottom: -3px;
+  }
+
+  .ticket-topping-prefs.is-compact .topping-pref-mark > svg {
+    width: 9px;
+    height: 9px;
   }
 
   .order-bubble-top-row {
@@ -2202,8 +2399,13 @@ button.order-bubble-main:hover {
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    margin-bottom: -6px;
+    margin-bottom: -10px;
     z-index: 3;
+  }
+
+  .portrait-turn-shell {
+    height: 100%;
+    align-items: flex-end;
   }
 
   .painted-portrait-frame {
@@ -2211,24 +2413,26 @@ button.order-bubble-main:hover {
     align-items: flex-end;
   }
 
-  .painted-portrait-frame .painted-portrait-img {
-    height: clamp(104px, 31dvh, 152px);
-    max-height: calc(100% + 4px);
+  .painted-portrait-frame .painted-portrait-img,
+  .customer-seats.seats-count-1 .painted-portrait-frame .painted-portrait-img,
+  .customer-seats.seats-count-2 .painted-portrait-frame .painted-portrait-img {
+    height: clamp(112px, 34dvh, 174px);
+    max-height: calc(100% + 12px);
     width: auto;
-    max-width: 138px;
+    max-width: clamp(112px, 19vw, 162px);
     object-fit: contain;
     object-position: bottom center;
   }
 
   .customer-seats.seats-count-3 .painted-portrait-frame .painted-portrait-img {
-    height: clamp(94px, 28dvh, 136px);
-    max-width: 112px;
+    height: clamp(102px, 31dvh, 152px);
+    max-width: clamp(92px, 14.5vw, 128px);
   }
 
   .customer-seats.seats-count-4 .painted-portrait-frame .painted-portrait-img,
   .customer-seats.has-seat-4 .painted-portrait-frame .painted-portrait-img {
-    height: clamp(84px, 25dvh, 120px);
-    max-width: 88px;
+    height: clamp(90px, 28dvh, 134px);
+    max-width: clamp(70px, 11vw, 98px);
   }
 
   .customer-nameplate {
@@ -2415,3 +2619,195 @@ button.order-bubble-main:hover {
 .cozy-tutorial-skip:active {
   transform: scale(0.95);
 }
+
+/* Warm Day 1 Tutorial Completion Celebration Banner */
+@keyframes chefNowPop {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, -12px, 0) scale(0.88);
+  }
+  16% {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0) scale(1.04);
+  }
+  82% {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-50%, -8px, 0) scale(0.96);
+  }
+}
+
+.chef-now-banner {
+  position: fixed;
+  top: calc(64px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translate3d(-50%, 0, 0);
+  z-index: 80;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 22px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fffdf0 0%, #ffe694 100%);
+  border: 3px solid #ffffff;
+  color: #5a2404;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 900;
+  white-space: nowrap;
+  max-width: calc(100dvw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  box-shadow:
+    0 4px 0 #b86c08,
+    0 10px 26px rgba(64, 24, 4, 0.36);
+  pointer-events: none;
+  animation: chefNowPop 2.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .chef-now-banner {
+    top: calc(52px + env(safe-area-inset-top, 0px));
+    padding: 7px 16px;
+    font-size: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chef-now-banner {
+    animation: none;
+  }
+  .cozy-tutorial-pointer {
+    animation: none;
+  }
+}
+
+/* ==========================================================================
+   PHNOM PENH DISTRICTS (Riverside, Central Market, Russian Market) & FEVER
+   ========================================================================== */
+
+.district-atmosphere-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  mix-blend-mode: soft-light;
+}
+
+.district-landmark {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 44px;
+  width: 100%;
+  height: min(140px, 66%);
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.72;
+}
+
+.counter-stage.district-central_market .street-backdrop-canvas {
+  filter: saturate(1.08) brightness(1.03);
+}
+
+.counter-stage.district-russian_market .street-backdrop-canvas {
+  filter: saturate(1.12) sepia(0.08) brightness(0.96);
+}
+
+.cart-signboard.district-sign-riverside.decor-tier-1 {
+  border-color: #d9a441;
+}
+
+.cart-signboard.district-sign-central_market.decor-tier-1 {
+  border-color: #eab308;
+}
+
+.cart-signboard.district-sign-russian_market.decor-tier-1 {
+  border-color: #fb923c;
+}
+
+/* Tuk-Tuk Fever warm golden energy */
+@keyframes feverGoldenPulse {
+  0%,
+  100% {
+    opacity: 0.32;
+  }
+  50% {
+    opacity: 0.56;
+  }
+}
+
+.counter-stage.is-fever::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 86% 72% at 50% 42%,
+    rgba(254, 240, 138, 0.38) 0%,
+    rgba(245, 158, 11, 0.16) 58%,
+    transparent 100%
+  );
+  animation: feverGoldenPulse 1.1s ease-in-out infinite;
+}
+
+/* Phase 6: Night Market & BKK1 Sunset atmosphere + Monsoon Rain overlay */
+.counter-stage.district-night_market .street-backdrop-canvas {
+  filter: saturate(1.18) brightness(0.84) hue-rotate(-8deg);
+}
+
+.counter-stage.district-bkk1_sunset .street-backdrop-canvas {
+  filter: saturate(1.16) sepia(0.14) brightness(0.95);
+}
+
+.monsoon-rain-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.24) 0%, rgba(30, 58, 138, 0.08) 100%);
+}
+
+@keyframes monsoonDrop {
+  0% {
+    transform: translate3d(0, -28px, 0) rotate(14deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.72;
+  }
+  88% {
+    opacity: 0.52;
+  }
+  100% {
+    transform: translate3d(-44px, 240px, 0) rotate(14deg);
+    opacity: 0;
+  }
+}
+
+.monsoon-drop {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  height: 22px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(224, 242, 254, 0) 0%, rgba(186, 230, 253, 0.85) 100%);
+  animation: monsoonDrop 0.65s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .counter-stage.is-fever::after {
+    animation: none;
+    opacity: 0.35;
+  }
+  .monsoon-drop {
+    animation: none;
+    opacity: 0.28;
+    top: 25%;
+    transform: rotate(14deg);
+  }
+}
+

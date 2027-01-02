@@ -91,10 +91,88 @@ export interface UiStrings {
   shopSub: string;
   installedOnCart: string;
   buyLabel: (cost: number) => string;
-  recipesTab: (count: number) => string;
+  recipesTab: (count: number, total?: number) => string;
   regularsTab: string;
   badgesTitle: string;
   badgesEarned: (earned: number, total: number) => string;
+  shopTabGear: string;
+  shopTabIngredients: string;
+  shopTabService: string;
+  shopAffordAria: string;
+  caneLabel: string;
+  toastRackLabel: string;
+  heatLampBadge: string;
+  tipJarLabel: string;
+  masteryLabel: (stars: number) => string;
+  masteryNextLabel: (serves: number, nextAt: number) => string;
+  masteryMaxLabel: string;
+  masteryBonusLabel: (bonus: number) => string;
+  vloggerBadge: string;
+  vloggerBonusTag: string;
+  monsoonShort: string;
+  monsoonBanner: string;
+  goalsTitle: string;
+  claimChestBtn: (coins: number) => string;
+  claimedLabel: string;
+  endlessBtn: string;
+  endlessTitle: string;
+  endlessLockedHint: string;
+  endlessEndBtn: string;
+  endlessHudChip: string;
+  districtStarsReq: (stars: number) => string;
+  festivalFinaleTag: string;
+  ledgerEndlessBest: string;
+  ledgerEndlessStreak: string;
+
+  // Phase 7: Main Menu, 3-Slot Saves & Settings
+  menuContinue: string;
+  menuNewGame: string;
+  menuLoadGame: string;
+  menuSettings: string;
+  slotLabel: (id: number) => string;
+  slotMeta: (id: number, level: number, stars: number, coins: number) => string;
+  activeSlotBadge: string;
+  newGameTitle: string;
+  newGameSub: string;
+  cartNameLabel: string;
+  cartNamePlaceholder: string;
+  pickSlotLabel: string;
+  overwriteWarn: (name: string) => string;
+  startNewCartBtn: string;
+  overwriteStartBtn: string;
+  emptySlotTag: string;
+  savesTitle: string;
+  savesSub: string;
+  loadPlayBtn: string;
+  renameBtn: string;
+  saveNameBtn: string;
+  deleteBtn: string;
+  confirmDeleteBtn: string;
+  emptySlotCta: string;
+  lastSavedLabel: string;
+  backupTitle: string;
+  copyCodeBtn: string;
+  copyCodeSuccess: string;
+  copyCodeFallback: string;
+  importPlaceholder: string;
+  importBtn: string;
+  importTargetLabel: string;
+  importSuccess: (slotId: number) => string;
+  manualSaveBtn: string;
+  switchLoadSlotBtn: string;
+  savedChipLabel: string;
+  manualSavedToast: string;
+  settingsTitle: string;
+  settingsSub: string;
+  sectionAudio: string;
+  sectionGameplay: string;
+  sectionSavesHelp: string;
+  masterMuteLabel: string;
+  showHintBtnLabel: string;
+  reducedMotionLabel: string;
+  reducedMotionHint: string;
+  manageSavesBtn: string;
+  switchSlotShort: string;
 
   // Counter & Station Controls
   serveBtn: string;
@@ -219,6 +297,37 @@ export interface UiStrings {
   chiliShort: string;
   mangoShort: string;
   cozyVeggiesShort: string;
+  hintBtnAria: string;
+  tutorialChefNowBanner: string;
+  noPicklesShort: string;
+  noHerbsShort: string;
+  noChiliShort: string;
+  removedToppingToast: (item: string) => string;
+  burnWarnBadge: string;
+  burntTossBadge: string;
+  burntTossToast: string;
+  burnWarnToast: string;
+  guestLeftToast: (name: string) => string;
+  missedGuestsRow: string;
+  tryAgainBtn: string;
+  soCloseHeadline: string;
+  oneStarGoalLine: (coins: number) => string;
+  extraPatienceLabel: string;
+  extraPatienceHint: string;
+  mapBtn: string;
+  mapTitle: string;
+  mapSub: string;
+  mapPlayLevel: (level: number) => string;
+  mapLockedHint: string;
+  mapProgressLabel: (unlocked: number, total: number, stars: number) => string;
+  nextLevelBtn: (level: number) => string;
+  retryBtn: string;
+  feverBanner: string;
+  feverShort: string;
+  feverMeterLabel: string;
+  quickComboBadge: (count: number) => string;
+  feverRowLabel: string;
+  quickBestRowLabel: string;
 }
 
 const EN: UiStrings = {
@@ -243,7 +352,7 @@ const EN: UiStrings = {
   startCooking: 'Start Cooking',
   continueShift: 'Continue Shift',
   startDay: (day) => `Start Day ${day}`,
-  modeChef: 'Chef',
+  modeChef: 'Street Rush',
   modeCozy: 'Cozy',
   howToPlay: 'How to Play',
   codex: 'Codex',
@@ -258,15 +367,15 @@ const EN: UiStrings = {
   howToSteps: [
     {
       title: '1. Check the Ticket',
-      body: 'Tap any customer ticket to see their order steps, combos, and extra requests.',
+      body: 'Check the big food icons on each ticket — green ticks show wanted toppings, red X skips them.',
     },
     {
       title: '2. Quick Tap Cooking',
-      body: 'In Cozy mode, Num Pang takes just 4 taps: Bread, Pâté, Pork, and Veggies — slicing, grilling, sauce, wrapping, and serving happen automatically. In Chef mode, follow every craft step.',
+      body: 'In Street Rush, tap Pickles, Herbs, or Chili to add — tap again to remove. In Cozy, one Veggies tap matches the ticket automatically.',
     },
     {
-      title: '3. Serve for 3 Stars',
-      body: 'Cozy mode serves finished dishes automatically. In Chef mode, tap the guest or ring the brass bell to serve and collect tips.',
+      title: '3. Tap to Serve',
+      body: 'Tap any finished dish or drink to auto-serve the longest-waiting matching guest, or tap the guest directly.',
     },
   ],
   gotItCook: "Got it, let's cook!",
@@ -314,10 +423,87 @@ const EN: UiStrings = {
   shopSub: 'Every upgrade appears right on your street cart',
   installedOnCart: 'Installed on Cart',
   buyLabel: (cost) => `Buy · ${cost}¢`,
-  recipesTab: (count) => `Recipes (${count}/7)`,
+  recipesTab: (count, total = 8) => `Recipes (${count}/${total})`,
   regularsTab: 'Phnom Penh Regulars',
   badgesTitle: 'Street Chef Badges',
   badgesEarned: (earned, total) => `${earned} of ${total} earned`,
+  shopTabGear: 'Kitchen Gear',
+  shopTabIngredients: 'Ingredients',
+  shopTabService: 'Cart & Service',
+  shopAffordAria: 'New upgrade available to buy',
+  caneLabel: 'Cane',
+  toastRackLabel: 'Toast Rack',
+  heatLampBadge: 'HOT LAMP',
+  tipJarLabel: 'Tips',
+  masteryLabel: (stars) => (stars > 0 ? `Mastery ${stars}★` : 'Mastery'),
+  masteryNextLabel: (serves, nextAt) => `${serves}/${nextAt} serves`,
+  masteryMaxLabel: 'Max Mastery (+4¢)',
+  masteryBonusLabel: (bonus) => `+${bonus}¢`,
+  vloggerBadge: 'VIP Vlog',
+  vloggerBonusTag: '2× VLOG!',
+  monsoonShort: 'Rain +40%',
+  monsoonBanner: 'Monsoon Rain Shower · Faster waves & +40% tips!',
+  goalsTitle: 'Chef Goals',
+  claimChestBtn: (coins) => `Claim +${coins}¢`,
+  claimedLabel: 'Claimed',
+  endlessBtn: 'Endless Night Shift',
+  endlessTitle: 'Endless Night Shift',
+  endlessLockedHint: 'Clear Riverside (Lv 6) to unlock',
+  endlessEndBtn: 'End Shift',
+  endlessHudChip: 'ENDLESS',
+  districtStarsReq: (stars) => `${stars}★`,
+  festivalFinaleTag: 'FEST',
+  ledgerEndlessBest: 'Best Endless Coins',
+  ledgerEndlessStreak: 'Longest Endless Streak',
+
+  menuContinue: 'Continue',
+  menuNewGame: 'New Game',
+  menuLoadGame: 'Load Game',
+  menuSettings: 'Settings',
+  slotLabel: (id) => `Slot ${id}`,
+  slotMeta: (id, level, stars, coins) => `Slot ${id} · Level ${level} · ${stars}★ · ${coins}¢`,
+  activeSlotBadge: 'ACTIVE',
+  newGameTitle: 'Start New Cart',
+  newGameSub: 'Pick a save slot, name your cart, and choose your pace',
+  cartNameLabel: 'Cart / Chef Name',
+  cartNamePlaceholder: 'Phnom Penh Cart',
+  pickSlotLabel: 'Choose Save Slot',
+  overwriteWarn: (name) => `This will replace "${name}".`,
+  startNewCartBtn: 'Start New Cart',
+  overwriteStartBtn: 'Overwrite & Start',
+  emptySlotTag: 'Empty',
+  savesTitle: 'Save Manager',
+  savesSub: '3 independent carts saved on this device',
+  loadPlayBtn: 'Play',
+  renameBtn: 'Rename',
+  saveNameBtn: 'Save',
+  deleteBtn: 'Delete',
+  confirmDeleteBtn: 'Confirm Delete',
+  emptySlotCta: 'Start New Game Here',
+  lastSavedLabel: 'Saved',
+  backupTitle: 'Backup Save (Export / Import)',
+  copyCodeBtn: 'Copy Save Code',
+  copyCodeSuccess: 'Save code copied! Paste it on another device to transfer.',
+  copyCodeFallback: 'Copy the code from the box below.',
+  importPlaceholder: 'Paste a save code starting with NPR3: ...',
+  importBtn: 'Import',
+  importTargetLabel: 'Into Slot',
+  importSuccess: (slotId) => `Imported into Slot ${slotId}!`,
+  manualSaveBtn: 'Save Progress',
+  switchLoadSlotBtn: 'Switch / Load Slot',
+  savedChipLabel: 'Saved ✓',
+  manualSavedToast: 'Progress saved ✓',
+  settingsTitle: 'Settings',
+  settingsSub: 'Audio, display, and save preferences',
+  sectionAudio: 'Audio',
+  sectionGameplay: 'Gameplay & Display',
+  sectionSavesHelp: 'Saves & Help',
+  masterMuteLabel: 'Master Mute',
+  showHintBtnLabel: 'Show Hint ? Button',
+  reducedMotionLabel: 'Reduced Motion',
+  reducedMotionHint: 'Gentle minimal animations',
+  manageSavesBtn: 'Load / Manage Saves',
+  switchSlotShort: 'Saves',
 
   serveBtn: 'Serve',
   serveAnywayBtn: 'Serve anyway',
@@ -427,14 +613,14 @@ const EN: UiStrings = {
   ledgerDaysCompleted: 'Days Completed',
   ledgerCurrentDay: 'Current Day',
   ledgerDishesServed: 'Dishes Served',
-  ledgerPerfects: 'S-Rank Perfects',
+  ledgerPerfects: 'Perfect Dishes',
   ledgerBestProfit: 'Best Day Profit',
   ledgerWallet: 'Current Wallet',
   ledgerBestStreak: 'Best Streak',
   ledgerFreshCutBatches: 'Fresh-Cut Batches',
   ledgerUpgrades: 'Upgrades Installed',
   ledgerBadges: 'Badges Earned',
-  ledgerAccuracy: (pct) => `${pct}% S-Rank`,
+  ledgerAccuracy: (pct) => `${pct}% Perfect!`,
   groupGrill: 'Bread & Grill',
   groupToppings: 'Toppings & Board',
   groupDrinks: 'Drinks',
@@ -444,6 +630,37 @@ const EN: UiStrings = {
   chiliShort: 'Chili',
   mangoShort: 'Mango',
   cozyVeggiesShort: 'Veggies',
+  hintBtnAria: 'Show next-step hint for 4 seconds',
+  tutorialChefNowBanner: "You're the chef now!",
+  noPicklesShort: 'No Pickles',
+  noHerbsShort: 'No Herbs',
+  noChiliShort: 'No Chili',
+  removedToppingToast: (item) => `Removed ${item}`,
+  burnWarnBadge: 'BURN!',
+  burntTossBadge: 'TOSS 0¢',
+  burntTossToast: 'Tossed burnt pork (0¢)',
+  burnWarnToast: 'Pull pork soon — getting hot!',
+  guestLeftToast: (name) => `${name} had to head out — catch them next time!`,
+  missedGuestsRow: 'Left Early',
+  tryAgainBtn: 'Try Again',
+  soCloseHeadline: 'So close — warm up the coals and try again!',
+  oneStarGoalLine: (coins) => `1★ Goal: ${coins}¢`,
+  extraPatienceLabel: 'Extra Patience',
+  extraPatienceHint: 'Optional boost (+45% guest patience) for this level',
+  mapBtn: 'Map',
+  mapTitle: 'Phnom Penh Map',
+  mapSub: '5 districts · 30 levels · replay anytime for 3 stars',
+  mapPlayLevel: (level) => `Play L${level}`,
+  mapLockedHint: 'Clear the previous level to unlock',
+  mapProgressLabel: (unlocked, total, stars) => `${unlocked}/${total} open · ${stars}★`,
+  nextLevelBtn: (level) => `Next Level ${level}`,
+  retryBtn: 'Retry',
+  feverBanner: 'Tuk-Tuk Fever · 2× Coins!',
+  feverShort: 'FEVER 2×',
+  feverMeterLabel: 'Tuk-Tuk Fever',
+  quickComboBadge: (count) => `Quick ${count}×`,
+  feverRowLabel: 'Tuk-Tuk Fevers',
+  quickBestRowLabel: 'Best Quick Combo',
 };
 
 const KM: UiStrings = {
@@ -468,7 +685,7 @@ const KM: UiStrings = {
   startCooking: 'ចាប់ផ្តើមចម្អិន',
   continueShift: 'បន្តវេនលក់',
   startDay: (day) => `ចាប់ផ្តើមថ្ងៃទី ${day}`,
-  modeChef: 'ចុងភៅ',
+  modeChef: 'ប្រញាប់',
   modeCozy: 'សម្រាក',
   howToPlay: 'របៀបលេង',
   codex: 'សៀវភៅរូបមន្ត',
@@ -483,15 +700,15 @@ const KM: UiStrings = {
   howToSteps: [
     {
       title: '១. មើលប័ណ្ណភ្ញៀវ',
-      body: 'ចុចលើប័ណ្ណភ្ញៀវ ដើម្បីមើលជំហានម្ហូប ឈុត និងការស្នើសុំពិសេស។',
+      body: 'មើលរូបគ្រឿងផ្សំធំៗលើប័ណ្ណ — សញ្ញាធីកបៃតងគឺយក សញ្ញាខ្វែងក្រហមគឺមិនយក។',
     },
     {
       title: '២. ចុចងាយ រួចរាល់លឿន',
-      body: 'ក្នុងរបៀបសម្រាក នំប៉័ងត្រូវចុចតែ ៤ ដង៖ នំប៉័ង ប៉ាតេ សាច់ និងបន្លែ — កាត់ អាំង ទឹកត្រី ខ្ចប់ និងបម្រើធ្វើដោយស្វ័យប្រវត្តិ។',
+      body: 'ក្នុងរបៀបប្រញាប់ ចុច ជ្រក់ ជី ឬ ម្ទេស ដើម្បីដាក់ — ចុចម្តងទៀតដើម្បីដកចេញ។ ក្នុងរបៀបសម្រាក ចុច បន្លែ ម្តងត្រូវតាមប័ណ្ណ។',
     },
     {
-      title: '៣. បម្រើដើម្បីបានផ្កាយ ៣',
-      body: 'របៀបសម្រាកបម្រើដោយស្វ័យប្រវត្តិ។ របៀបចុងភៅ ចុចលើភ្ញៀវ ឬរោទ៍កណ្តឹង ដើម្បីបម្រើ។',
+      title: '៣. ចុចដើម្បីបម្រើ',
+      body: 'ចុចលើម្ហូប ឬភេសជ្ជៈដែលរួចរាល់ ដើម្បីបម្រើភ្ញៀវដែលរង់ចាំយូរជាងគេភ្លាមៗ។',
     },
   ],
   gotItCook: 'យល់ហើយ តោះចម្អិន!',
@@ -539,10 +756,87 @@ const KM: UiStrings = {
   shopSub: 'ឧបករណ៍ថ្មីៗនឹងបង្ហាញផ្ទាល់លើរទេះរបស់អ្នក',
   installedOnCart: 'បានដំឡើងរួច',
   buyLabel: (cost) => `ទិញ · ${cost}¢`,
-  recipesTab: (count) => `រូបមន្ត (${count}/7)`,
+  recipesTab: (count, total = 8) => `រូបមន្ត (${count}/${total})`,
   regularsTab: 'ភ្ញៀវប្រចាំ',
   badgesTitle: 'ផ្លាកសញ្ញាចុងភៅ',
   badgesEarned: (earned, total) => `ទទួលបាន ${earned}/${total}`,
+  shopTabGear: 'ឧបករណ៍',
+  shopTabIngredients: 'គ្រឿងផ្សំ',
+  shopTabService: 'រទេះ និងសេវា',
+  shopAffordAria: 'មានឧបករណ៍ថ្មីអាចទិញបាន',
+  caneLabel: 'អំពៅ',
+  toastRackLabel: 'រនាំងអាំង',
+  heatLampBadge: 'កម្តៅ',
+  tipJarLabel: 'ធីប',
+  masteryLabel: (stars) => (stars > 0 ? `ជំនាញ ${stars}★` : 'ជំនាញ'),
+  masteryNextLabel: (serves, nextAt) => `បម្រើ ${serves}/${nextAt}`,
+  masteryMaxLabel: 'ជំនាញកំពូល (+4¢)',
+  masteryBonusLabel: (bonus) => `+${bonus}¢`,
+  vloggerBadge: 'VIP ថត',
+  vloggerBonusTag: '2× ថត!',
+  monsoonShort: 'ភ្លៀង +40%',
+  monsoonBanner: 'ភ្លៀងរលឹម · ភ្ញៀវមកលឿន និងប្រាក់ធីប +40%!',
+  goalsTitle: 'គោលដៅចុងភៅ',
+  claimChestBtn: (coins) => `ទទួល +${coins}¢`,
+  claimedLabel: 'បានទទួល',
+  endlessBtn: 'វេនយប់គ្មានទីបញ្ចប់',
+  endlessTitle: 'វេនយប់គ្មានទីបញ្ចប់',
+  endlessLockedHint: 'បញ្ចប់មាត់ទន្លេ (វគ្គ ៦) ដើម្បីបើក',
+  endlessEndBtn: 'បញ្ចប់វេន',
+  endlessHudChip: 'គ្មានទីបញ្ចប់',
+  districtStarsReq: (stars) => `${stars}★`,
+  festivalFinaleTag: 'បុណ្យ',
+  ledgerEndlessBest: 'កាក់វេនយប់ខ្ពស់បំផុត',
+  ledgerEndlessStreak: 'បន្តឈ្នះវេនយប់យូរបំផុត',
+
+  menuContinue: 'បន្តលេង',
+  menuNewGame: 'ហ្គេមថ្មី',
+  menuLoadGame: 'បើកឯកសាររក្សាទុក',
+  menuSettings: 'ការកំណត់',
+  slotLabel: (id) => `ប្រអប់ ${id}`,
+  slotMeta: (id, level, stars, coins) => `ប្រអប់ ${id} · វគ្គ ${level} · ${stars}★ · ${coins}¢`,
+  activeSlotBadge: 'កំពុងប្រើ',
+  newGameTitle: 'បើករទេះថ្មី',
+  newGameSub: 'ជ្រើសប្រអប់រក្សាទុក ដាក់ឈ្មោះរទេះ និងរបៀបលេង',
+  cartNameLabel: 'ឈ្មោះរទេះ / ចុងភៅ',
+  cartNamePlaceholder: 'Phnom Penh Cart',
+  pickSlotLabel: 'ជ្រើសប្រអប់រក្សាទុក',
+  overwriteWarn: (name) => `វានឹងជំនួស "${name}"។`,
+  startNewCartBtn: 'ចាប់ផ្តើមរទេះថ្មី',
+  overwriteStartBtn: 'ជំនួស និងចាប់ផ្តើម',
+  emptySlotTag: 'ទទេ',
+  savesTitle: 'គ្រប់គ្រងការរក្សាទុក',
+  savesSub: 'រទេះ ៣ ដាច់ដោយឡែកនៅលើឧបករណ៍នេះ',
+  loadPlayBtn: 'លេង',
+  renameBtn: 'ប្តូរឈ្មោះ',
+  saveNameBtn: 'រក្សាទុក',
+  deleteBtn: 'លុប',
+  confirmDeleteBtn: 'បញ្ជាក់ការលុប',
+  emptySlotCta: 'ចាប់ផ្តើមហ្គេមថ្មីនៅទីនេះ',
+  lastSavedLabel: 'បានរក្សាទុក',
+  backupTitle: 'បម្រុងទុក (នាំចេញ / នាំចូល)',
+  copyCodeBtn: 'ចម្លងកូដរក្សាទុក',
+  copyCodeSuccess: 'បានចម្លងកូដ! អាចបិទភ្ជាប់លើឧបករណ៍ផ្សេងបាន។',
+  copyCodeFallback: 'ចម្លងកូដពីប្រអប់ខាងក្រោម។',
+  importPlaceholder: 'បិទភ្ជាប់កូដ NPR3: ...',
+  importBtn: 'នាំចូល',
+  importTargetLabel: 'ចូលប្រអប់',
+  importSuccess: (slotId) => `បាននាំចូលទៅប្រអប់ ${slotId}!`,
+  manualSaveBtn: 'រក្សាទុកវឌ្ឍនភាព',
+  switchLoadSlotBtn: 'ប្តូរ / បើកប្រអប់',
+  savedChipLabel: 'បានរក្សាទុក ✓',
+  manualSavedToast: 'បានរក្សាទុករួចរាល់ ✓',
+  settingsTitle: 'ការកំណត់',
+  settingsSub: 'សំឡេង ការបង្ហាញ និងការរក្សាទុក',
+  sectionAudio: 'សំឡេង',
+  sectionGameplay: 'ការលេង និងការបង្ហាញ',
+  sectionSavesHelp: 'ការរក្សាទុក និងជំនួយ',
+  masterMuteLabel: 'បិទសំឡេងទាំងអស់',
+  showHintBtnLabel: 'បង្ហាញប៊ូតុងជំនួយ ?',
+  reducedMotionLabel: 'បន្ថយចលនា',
+  reducedMotionHint: 'ចលនាស្រាលៗងាយមើល',
+  manageSavesBtn: 'បើក / គ្រប់គ្រងប្រអប់',
+  switchSlotShort: 'រក្សាទុក',
 
   serveBtn: 'បម្រើ',
   serveAnywayBtn: 'បម្រើទាំងនេះ',
@@ -650,14 +944,14 @@ const KM: UiStrings = {
   ledgerDaysCompleted: 'ថ្ងៃបានបញ្ចប់',
   ledgerCurrentDay: 'ថ្ងៃបច្ចុប្បន្ន',
   ledgerDishesServed: 'ចានបានបម្រើសរុប',
-  ledgerPerfects: 'កម្រិតល្អឥតខ្ចោះ (S)',
+  ledgerPerfects: 'ម្ហូបល្អឥតខ្ចោះ',
   ledgerBestProfit: 'ចំណូលថ្ងៃខ្ពស់បំផុត',
   ledgerWallet: 'ប្រាក់ក្នុងកាបូប',
   ledgerBestStreak: 'ជាប់ៗគ្នាល្អបំផុត',
   ledgerFreshCutBatches: 'លើកហាន់ថ្មីៗ',
   ledgerUpgrades: 'ឧបករណ៍បានដំឡើង',
   ledgerBadges: 'ផ្លាកសញ្ញាទទួលបាន',
-  ledgerAccuracy: (pct) => `${pct}% S-Rank`,
+  ledgerAccuracy: (pct) => `${pct}% ល្អឥតខ្ចោះ!`,
   groupGrill: 'នំប៉័ង និងចង្ក្រាន',
   groupToppings: 'គ្រឿងផ្សំ និងជ្រុញ',
   groupDrinks: 'ភេសជ្ជៈ',
@@ -667,6 +961,37 @@ const KM: UiStrings = {
   chiliShort: 'ម្ទេស',
   mangoShort: 'ស្វាយ',
   cozyVeggiesShort: 'បន្លែ',
+  hintBtnAria: 'បង្ហាញការណែនាំ ៤ វិនាទី',
+  tutorialChefNowBanner: 'អ្នកជាចុងភៅពិតប្រាកដហើយ!',
+  noPicklesShort: 'គ្មានជ្រក់',
+  noHerbsShort: 'គ្មានជី',
+  noChiliShort: 'គ្មានម្ទេស',
+  removedToppingToast: (item) => `បានដក ${item}`,
+  burnWarnBadge: 'ខ្លោច!',
+  burntTossBadge: 'ចោល 0¢',
+  burntTossToast: 'បានបោះសាច់ខ្លោចចោល (0¢)',
+  burnWarnToast: 'ប្រញាប់លើកសាច់ — ជិតខ្លោចហើយ!',
+  guestLeftToast: (name) => `${name} ប្រញាប់ចេញទៅហើយ — ជួបគ្នាពេលក្រោយ!`,
+  missedGuestsRow: 'ចេញមុន',
+  tryAgainBtn: 'សាកម្តងទៀត',
+  soCloseHeadline: 'ជិតដល់ហើយ — ដុតធ្យូងសាកម្តងទៀត!',
+  oneStarGoalLine: (coins) => `គោលដៅ 1★: ${coins}¢`,
+  extraPatienceLabel: 'បន្ថែមពេលអត់ធ្មត់',
+  extraPatienceHint: 'ជំនួយបន្ថែម (+45% ពេលភ្ញៀវរង់ចាំ) សម្រាប់វគ្គនេះ',
+  mapBtn: 'ផែនទី',
+  mapTitle: 'ផែនទីភ្នំពេញ',
+  mapSub: '៥ តំបន់ · ៣០ វគ្គ · លេងឡើងវិញយក ៣ ផ្កាយបាន',
+  mapPlayLevel: (level) => `លេង ${level}`,
+  mapLockedHint: 'បញ្ចប់វគ្គមុនសិនដើម្បីបើក',
+  mapProgressLabel: (unlocked, total, stars) => `បើក ${unlocked}/${total} · ${stars}★`,
+  nextLevelBtn: (level) => `វគ្គបន្ទាប់ ${level}`,
+  retryBtn: 'លេងឡើងវិញ',
+  feverBanner: 'ទុកទុកហ្វីវើ · កាក់ ២×!',
+  feverShort: 'ហ្វីវើ ២×',
+  feverMeterLabel: 'ទុកទុកហ្វីវើ',
+  quickComboBadge: (count) => `រហ័ស ${count}×`,
+  feverRowLabel: 'ទុកទុកហ្វីវើ',
+  quickBestRowLabel: 'បម្រើរហ័សជាប់គ្នា',
 };
 
 export function getUi(lang: LanguageCode): UiStrings {
@@ -735,6 +1060,11 @@ export function localizeGuideInstruction(english: string, lang: LanguageCode): s
     'Gravy simmering — almost ready…': 'សម្លកំពុងរម្ងាស់ — ជិតក្តៅហើយ…',
     'Tap Gravy Pot to ladle': 'ចុចឆ្នាំងសម្ល ដើម្បីដួសស្រោច',
     'Tap guest to serve Num Banh Chok!': 'ចុចភ្ញៀវ បម្រើនំបញ្ចុក!',
+    'Tap Pickles to remove': 'ចុចជ្រក់ ដើម្បីដកចេញ',
+    'Tap Herbs to remove': 'ចុចជី ដើម្បីដកចេញ',
+    'Tap Chili to remove': 'ចុចម្ទេស ដើម្បីដកចេញ',
+    'Tap Cane Press to pour juice': 'ចុចម៉ាស៊ីនគាបអំពៅ ដើម្បីចាក់ទឹកអំពៅ',
+    'Tap guest to serve Sugarcane!': 'ចុចភ្ញៀវ ដើម្បីបម្រើទឹកអំពៅ!',
   };
 
   if (exactMap[english]) return exactMap[english];
