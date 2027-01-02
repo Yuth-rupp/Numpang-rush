@@ -292,6 +292,31 @@
   background: linear-gradient(180deg, #f7d9c4 0%, #d99f7c 100%);
   border-color: #fff3e8;
   color: #6b2912;
+  transition: opacity 140ms ease, transform 110ms ease, filter 130ms ease, box-shadow 140ms ease;
+}
+
+.wb-bin-btn.is-compact-bin {
+  flex: 0 0 44px;
+  width: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  gap: 0;
+}
+
+.wb-bin-btn.is-compact-bin.is-empty,
+.wb-bin-btn.is-compact-bin:disabled {
+  opacity: 0.35;
+  box-shadow: 0 1px 0 rgba(107, 41, 18, 0.35);
+  filter: saturate(0.65);
+}
+
+.wb-bin-btn.is-compact-bin.has-waste:not(:disabled) {
+  opacity: 1;
+  background: linear-gradient(180deg, #fed7aa 0%, #ea580c 100%);
+  border-color: #fff7ed;
+  color: #ffffff;
+  box-shadow: 0 2.5px 0 #9a3412, 0 0 10px rgba(234, 88, 12, 0.42);
 }
 
 .wb-bin-btn:hover:not(:disabled) {
@@ -302,6 +327,18 @@
 .wb-bin-btn:hover:not(:disabled) .wb-label {
   color: #ffffff;
   text-shadow: 0 1px 2px rgba(92, 16, 8, 0.6);
+}
+
+.wb-finish-bar {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  min-width: 0;
+}
+
+.wb-finish-bar .wb-finish-tile {
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 .wb-special-btn {
@@ -1674,7 +1711,20 @@
   height: 100%;
   object-fit: contain;
   display: block;
-  filter: drop-shadow(0 2px 4px rgba(68, 28, 6, 0.34));
+  filter: saturate(1.06) drop-shadow(0 2px 4px rgba(68, 28, 6, 0.36));
+}
+
+/* Harmonize Day 2–4 bowls/pots (Mango, Num Banh Chok, Bai Sach Chrouk, Gravy Pot) with warm glossy depth */
+.wb-starter-img,
+.wb-nbc-tile .wb-art-img,
+.painted-board-dish.kind-mango .board-dish-img,
+.painted-board-dish.kind-noodle-bowl .board-dish-img,
+.painted-board-dish.kind-baisach .board-dish-img {
+  filter:
+    saturate(1.09)
+    contrast(1.03)
+    drop-shadow(0 5px 8px rgba(66, 26, 4, 0.44))
+    drop-shadow(0 1px 1px rgba(255, 240, 200, 0.25));
 }
 
 .special-crown-dot {
@@ -1720,34 +1770,35 @@
     height: calc(100% + 4px);
   }
 
-  /* ~45% bigger ingredient art on packed Day 4 rows while keeping strict 44px hit rects */
   .wb-zone-toppings.has-nbc-row .wb-art-img,
   .wb-zone-toppings.has-nbc-row .wb-prop-img {
-    width: 50px;
-    height: 34px;
+    width: 46px;
+    height: 28px;
     max-height: none;
   }
 
   .wb-zone-toppings.has-nbc-row .wb-pan-icon {
-    width: 32px;
-    height: 30px;
+    width: 28px;
+    height: 26px;
   }
 
   .wb-zone-toppings.has-nbc-row .wb-pan-icon > svg {
-    width: 30px !important;
-    height: 30px !important;
-    max-width: 30px;
-    max-height: 30px;
+    width: 26px !important;
+    height: 26px !important;
+    max-width: 26px;
+    max-height: 26px;
   }
 
   .wb-zone-toppings.has-nbc-row .wb-starter-img {
-    width: 48px;
-    height: 32px;
+    width: 46px;
+    height: 30px;
     max-height: none;
   }
 
   .wb-zone-toppings.has-nbc-row .wb-label {
-    margin-top: -5px;
+    margin-top: 0;
+    font-size: 11px;
+    line-height: 1.1;
   }
 
   .wb-zone-toppings.has-nbc-row .wb-finish-tile .wb-label,
@@ -1767,54 +1818,74 @@
   .wb-tile {
     min-width: 44px;
     min-height: 44px;
-    padding: 0 1px;
+    padding: 2px 2px 3px;
     border-radius: 10px;
-    gap: 0;
+    gap: 1px;
   }
 
-  /* Large crisp ingredient art on phone landscape with strict >=44px hit rects */
+  /* Crisp ingredient art sized cleanly above labels with zero brazier overlap */
   .wb-art-img,
   .wb-prop-img {
-    width: 70px;
-    height: 48px;
-    max-width: 104%;
+    width: 58px;
+    height: 35px;
+    max-width: 98%;
     max-height: none;
   }
 
   .wb-glaze-art {
-    width: 48px;
-    height: 40px;
+    width: 42px;
+    height: 33px;
   }
 
   .wb-zone-drinks .wb-art-img,
   .wb-zone-drinks .wb-prop-img {
-    width: 62px;
-    height: 44px;
+    width: 54px;
+    height: 33px;
   }
 
   .wb-pan-icon {
-    width: 40px;
-    height: 36px;
+    width: 34px;
+    height: 30px;
   }
 
   .wb-pan-icon > svg {
-    width: 36px !important;
-    height: 36px !important;
-    max-width: 36px;
-    max-height: 36px;
+    width: 30px !important;
+    height: 30px !important;
+    max-width: 30px;
+    max-height: 30px;
+  }
+
+  /* Tighter bottom finish row icons so Sauce & Wrap labels stay 100% visible above screen edge */
+  .wb-finish-tile {
+    padding: 2px 3px 3px;
+    gap: 1px;
+  }
+
+  .wb-finish-tile .wb-pan-icon {
+    width: 24px;
+    height: 22px;
+  }
+
+  .wb-finish-tile .wb-pan-icon > svg {
+    width: 22px !important;
+    height: 22px !important;
+    max-width: 22px;
+    max-height: 22px;
   }
 
   .wb-label {
-    margin-top: -3px;
-    font-size: 12px;
-    line-height: 1.06;
-    padding: 0 1px;
+    margin-top: 1px;
+    font-size: 11.5px;
+    line-height: 1.1;
+    padding: 0 2px;
   }
 
   .wb-compact-tool .wb-label,
   .wb-finish-tile .wb-label,
   .wb-bin-btn .wb-label {
     margin-top: 0;
+    font-size: 11px;
+    line-height: 1.1;
   }
 
   .whisper-kbd {
@@ -1826,8 +1897,8 @@
   }
 
   .wb-brazier-bed {
-    min-height: 54px;
-    padding: 4px 8px 8px;
+    min-height: 52px;
+    padding: 4px 8px 6px;
     gap: 3px;
   }
 
@@ -1844,15 +1915,15 @@
 
   .wb-grate-slot.is-skillet {
     aspect-ratio: 1 / 1;
-    width: min(100%, 54px);
+    width: min(100%, 52px);
     height: auto;
-    max-height: 54px;
+    max-height: 52px;
     margin-top: 2px;
   }
 
   .wb-grate-food {
-    width: 60px;
-    height: 45px;
+    width: 58px;
+    height: 44px;
   }
 
   .wb-flex-bar {
@@ -1866,14 +1937,15 @@
     min-width: 44px;
     min-height: 44px;
     height: 44px;
+    padding: 2px 2px 3px;
     border-radius: 10px;
     border-width: 1.5px;
     box-shadow: 0 2px 0 #8a4916;
   }
 
   .wb-compact-tool.wb-special-btn {
-    flex: 0 0 52px;
-    width: 52px;
+    flex: 0 0 50px;
+    width: 50px;
   }
 
   .wb-resting-rack {

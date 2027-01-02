@@ -10,12 +10,14 @@ export function StreetBackdropCanvas({
   decorLevel,
   paused,
   isFestivalDay = false,
+  isMonsoon = false,
   festiveDecorLevel = 0,
   reducedMotion = false,
 }: {
   decorLevel: number;
   paused: boolean;
   isFestivalDay?: boolean;
+  isMonsoon?: boolean;
   festiveDecorLevel?: number;
   reducedMotion?: boolean;
 }): React.ReactElement {
@@ -35,6 +37,7 @@ export function StreetBackdropCanvas({
       vr: number;
       color: string;
     }>;
+    rain: Array<{ x: number; y: number; len: number; speed: number; alpha: number }>;
     simTime: number;
   } | null>(null);
 
@@ -56,6 +59,13 @@ export function StreetBackdropCanvas({
         rot: i * 0.9,
         vr: (i % 2 === 0 ? 1 : -1) * (1.2 + (i % 3) * 0.4),
         color: i % 3 === 0 ? '#fde047' : i % 3 === 1 ? '#fb923c' : '#fecdd3',
+      })),
+      rain: Array.from({ length: 38 }, (_, i) => ({
+        x: (i * 0.067 + (i % 5) * 0.031) % 1.12,
+        y: (i * 0.089 + (i % 3) * 0.14) % 1.05,
+        len: 15 + (i % 4) * 5,
+        speed: 0.95 + (i % 5) * 0.18,
+        alpha: 0.24 + (i % 4) * 0.08,
       })),
       simTime: 0,
     };
@@ -100,26 +110,36 @@ export function StreetBackdropCanvas({
 
       ctx.clearRect(0, 0, width, height);
 
-      // Cheerful sunny warm Phnom Penh morning/golden-hour sunlight bloom
-      const wash = ctx.createRadialGradient(
-        width * 0.72,
-        height * 0.1,
-        16,
-        width * 0.72,
-        height * 0.1,
-        width * 0.56
-      );
-      wash.addColorStop(
-        0,
-        `rgba(255, 236, 168, ${0.24 + decorLevel * 0.025 + (isFestivalDay ? 0.08 : 0) + festiveDecorLevel * 0.02})`
-      );
-      wash.addColorStop(0.55, 'rgba(255, 206, 108, 0.08)');
-      wash.addColorStop(1, 'rgba(255, 206, 108, 0)');
-      ctx.fillStyle = wash;
-      ctx.fillRect(0, 0, width, height);
+      if (isMonsoon) {
+        // Cool tropical monsoon overcast atmospheric wash
+        const stormGrad = ctx.createLinearGradient(0, 0, 0, height);
+        stormGrad.addColorStop(0, 'rgba(30, 58, 95, 0.34)');
+        stormGrad.addColorStop(0.55, 'rgba(51, 86, 128, 0.20)');
+        stormGrad.addColorStop(1, 'rgba(30, 41, 59, 0.14)');
+        ctx.fillStyle = stormGrad;
+        ctx.fillRect(0, 0, width, height);
+      } else {
+        // Cheerful sunny warm Phnom Penh morning/golden-hour sunlight bloom
+        const wash = ctx.createRadialGradient(
+          width * 0.72,
+          height * 0.1,
+          16,
+          width * 0.72,
+          height * 0.1,
+          width * 0.56
+        );
+        wash.addColorStop(
+          0,
+          `rgba(255, 236, 168, ${0.24 + decorLevel * 0.025 + (isFestivalDay ? 0.08 : 0) + festiveDecorLevel * 0.02})`
+        );
+        wash.addColorStop(0.55, 'rgba(255, 206, 108, 0.08)');
+        wash.addColorStop(1, 'rgba(255, 206, 108, 0)');
+        ctx.fillStyle = wash;
+        ctx.fillRect(0, 0, width, height);
+      }
 
-      // Sparkling sunlit dust motes drifting lazily
-      if (!reduced) {
+      // Sparkling sunlit dust motes drifting lazily (suppressed during heavy monsoon rain)
+      if (!reduced && !isMonsoon) {
         st.motes.forEach((m) => {
           if (!isPaused) {
             m.y -= m.sp * dt;
@@ -130,6 +150,33 @@ export function StreetBackdropCanvas({
           ctx.arc(m.x * width + Math.sin(ts + m.ph) * 5, m.y * height, m.r, 0, Math.PI * 2);
           ctx.fill();
         });
+      }
+
+      // Lightweight diagonal translucent monsoon rain streaks
+      if (isMonsoon) {
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineWidth = 1.35;
+        for (let i = 0; i < st.rain.length; i++) {
+          const r = st.rain[i];
+          if (!isPaused && !reduced) {
+            r.y += r.speed * dt;
+            r.x -= r.speed * 0.24 * dt;
+            if (r.y > 1.08) {
+              r.y = -0.08;
+              r.x = (((r.x + 0.37) % 1.12) + 1.12) % 1.12;
+            }
+            if (r.x < -0.06) r.x += 1.12;
+          }
+          const rx = r.x * width;
+          const ry = r.y * height;
+          ctx.strokeStyle = `rgba(219, 234, 254, ${r.alpha})`;
+          ctx.beginPath();
+          ctx.moveTo(rx, ry);
+          ctx.lineTo(rx - r.len * 0.26, ry + r.len);
+          ctx.stroke();
+        }
+        ctx.restore();
       }
 
       // Khmer New Year / festive golden marigold petals
@@ -186,7 +233,7 @@ export function StreetBackdropCanvas({
       if (rafId) cancelAnimationFrame(rafId);
       window.removeEventListener('resize', handleResize);
     };
-  }, [decorLevel, festiveDecorLevel, isFestivalDay, reducedMotion]);
+  }, [decorLevel, festiveDecorLevel, isFestivalDay, isMonsoon, reducedMotion]);
 
   return (
     <div className="street-backdrop-layer" aria-hidden="true">

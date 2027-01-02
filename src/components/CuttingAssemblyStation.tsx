@@ -593,7 +593,7 @@ export function CuttingAssemblyStation({
                             <button
                               type="button"
                               id={idx === activeBoardIndex ? 'obj-board-trash' : undefined}
-                              className={`wb-action-btn wb-bin-btn ${
+                              className={`wb-action-btn wb-bin-btn is-compact-bin has-waste ${
                                 idx === activeBoardIndex && guideTargetId === 'obj-board-trash'
                                   ? 'rim-guide'
                                   : ''
@@ -602,10 +602,10 @@ export function CuttingAssemblyStation({
                                 e.stopPropagation();
                                 onClearBoard(idx);
                               }}
-                              title="Clear active cutting board"
+                              title={ui.binLabel}
                               aria-label="Clear cutting board"
                             >
-                              <Trash2 size={15} aria-hidden="true" />
+                              <Trash2 size={17} aria-hidden="true" />
                             </button>
                           )}
                           {!isCozy && isComplete ? (
@@ -736,7 +736,7 @@ export function CuttingAssemblyStation({
 
       {/* Row 4: Finish & Tools (only shown when unlocked/needed for current mode & day) */}
       {showFinishRow && (
-        <div className={`wb-row wb-grid cols-${finishCount}`}>
+        <div className={`wb-row wb-finish-bar finish-items-${Math.max(1, finishCount - 1)}`}>
           {showSauceBtn && (
             <button
               type="button"
@@ -812,16 +812,15 @@ export function CuttingAssemblyStation({
             type="button"
             id="obj-board-trash"
             data-debug-label="board-bin"
-            className={`wb-tile wb-bin-btn ${
-              guideTargetId === 'obj-board-trash' ? 'rim-guide' : ''
-            }`}
+            className={`wb-tile wb-compact-tool wb-bin-btn is-compact-bin ${
+              activeBoard?.base ? 'has-waste' : 'is-empty'
+            } ${guideTargetId === 'obj-board-trash' ? 'rim-guide' : ''}`}
             disabled={!activeBoard?.base}
             onClick={() => onClearBoard(activeBoardIndex)}
-            title="Clear active cutting board"
+            title={ui.binLabel}
             aria-label="Clear cutting board"
           >
-            <Trash2 size={16} aria-hidden="true" />
-            <span className="wb-label">{ui.binLabel}</span>
+            <Trash2 size={18} aria-hidden="true" />
           </button>
         </div>
       )}

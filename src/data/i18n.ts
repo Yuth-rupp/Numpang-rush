@@ -8,6 +8,7 @@ export interface UiStrings {
   muteSound: string;
   unmuteSound: string;
   pauseTitle: string;
+  homeBtnTitle: string;
   tabGrill: string;
   tabBoard: string;
   tabDrinks: string;
@@ -339,6 +340,10 @@ export interface UiStrings {
   nextStarHint: (needed: number, nextStars: 2 | 3) => string;
   shopReadyTag: string;
   shopUpgradeNudge: string;
+  upgradeYourCartBadge: string;
+  mapCookBtn: string;
+  mapGoalsProgress: (done: number, total: number) => string;
+  monsoonPillShort: string;
   patienceUrgentAria: string;
 }
 
@@ -349,6 +354,7 @@ const EN: UiStrings = {
   muteSound: 'Mute sound',
   unmuteSound: 'Unmute sound',
   pauseTitle: 'Pause & Settings',
+  homeBtnTitle: 'Home Screen',
   tabGrill: 'Grill',
   tabBoard: 'Board',
   tabDrinks: 'Drinks',
@@ -413,7 +419,7 @@ const EN: UiStrings = {
   offLabel: 'OFF',
   muteBtn: 'Mute',
   unmuteBtn: 'Unmute',
-  titleScreenBtn: 'Title Screen',
+  titleScreenBtn: 'Home Screen',
   resetSaveBtn: 'Reset Save',
   confirmResetPrompt: 'Reset all progress?',
   yesResetBtn: 'Yes, Reset',
@@ -680,6 +686,10 @@ const EN: UiStrings = {
   nextStarHint: (needed, nextStars) => `+${needed}¢ for ${nextStars}★`,
   shopReadyTag: 'Ready',
   shopUpgradeNudge: 'Upgrade Ready',
+  upgradeYourCartBadge: 'Upgrade Your Cart!',
+  mapCookBtn: 'Cook!',
+  mapGoalsProgress: (done, total) => `${done}/${total} Goals`,
+  monsoonPillShort: 'Monsoon +40%',
   patienceUrgentAria: 'Guest waiting — serve soon',
 };
 
@@ -690,6 +700,7 @@ const KM: UiStrings = {
   muteSound: 'បិទសំឡេង',
   unmuteSound: 'បើកសំឡេង',
   pauseTitle: 'ផ្អាក និងការកំណត់',
+  homeBtnTitle: 'ទំព័រដើម',
   tabGrill: 'ចង្ក្រាន',
   tabBoard: 'ជ្រុញ',
   tabDrinks: 'ភេសជ្ជៈ',
@@ -1019,6 +1030,10 @@ const KM: UiStrings = {
   nextStarHint: (needed, nextStars) => `ថែម +${needed}¢ ដើម្បីបាន ${nextStars}★`,
   shopReadyTag: 'ទិញបាន',
   shopUpgradeNudge: 'ទិញឧបករណ៍ថ្មី',
+  upgradeYourCartBadge: 'ទិញឧបករណ៍ថ្មី!',
+  mapCookBtn: 'ចាប់ផ្តើមចម្អិន!',
+  mapGoalsProgress: (done, total) => `គោលដៅ ${done}/${total}`,
+  monsoonPillShort: 'ភ្លៀង +40%',
   patienceUrgentAria: 'ភ្ញៀវរង់ចាំយូរហើយ',
 };
 

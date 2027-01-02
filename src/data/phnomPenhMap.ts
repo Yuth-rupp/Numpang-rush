@@ -56,6 +56,24 @@ export const CHEF_GOALS: ChefGoalSpec[] = [
     target: 10,
   },
   {
+    id: 'upgrade_2',
+    titleEn: 'Cart Tinkerer',
+    titleKm: 'ជាងតុបតែងរទេះ',
+    descEn: 'Buy 2 cart upgrades',
+    descKm: 'ទិញឧបករណ៍ ២ ដង',
+    rewardCoins: 30,
+    target: 2,
+  },
+  {
+    id: 'quick_3',
+    titleEn: 'Street Rhythm',
+    titleKm: 'ចង្វាក់រហ័ស',
+    descEn: 'Reach a 3× Quick Combo',
+    descKm: 'បម្រើរហ័សជាប់ ៣×',
+    rewardCoins: 35,
+    target: 3,
+  },
+  {
     id: 'stars_10',
     titleEn: 'Market Star',
     titleKm: 'ផ្កាយផ្សារ',
@@ -73,7 +91,87 @@ export const CHEF_GOALS: ChefGoalSpec[] = [
     rewardCoins: 60,
     target: 1,
   },
+  {
+    id: 'mastery_3',
+    titleEn: 'Recipe Craft',
+    titleKm: 'ជំនាញម្ហូប',
+    descEn: 'Earn 3 Mastery Stars',
+    descKm: 'រកបានផ្កាយជំនាញ ៣',
+    rewardCoins: 50,
+    target: 3,
+  },
+  {
+    id: 'serve_40',
+    titleEn: 'Street Regulars',
+    titleKm: 'ភ្ញៀវប្រចាំផ្លូវ',
+    descEn: 'Serve 40 guests',
+    descKm: 'បម្រើភ្ញៀវ ៤០ នាក់',
+    rewardCoins: 55,
+    target: 40,
+  },
+  {
+    id: 'upgrade_6',
+    titleEn: 'Pro Cart Builder',
+    titleKm: 'មេជាងរទេះម្ហូប',
+    descEn: 'Buy 6 cart upgrades',
+    descKm: 'ទិញឧបករណ៍ ៦ ដង',
+    rewardCoins: 65,
+    target: 6,
+  },
+  {
+    id: 'clear_d2',
+    titleEn: 'Golden Dome Star',
+    titleKm: 'ផ្កាយផ្សារធំថ្មី',
+    descEn: 'Finish Central Market Lv 12',
+    descKm: 'បញ្ចប់ផ្សារធំថ្មី វគ្គ ១២',
+    rewardCoins: 80,
+    target: 1,
+  },
+  {
+    id: 'stars_30',
+    titleEn: 'Phnom Penh Rising',
+    titleKm: 'ផ្កាយភ្នំពេញ',
+    descEn: 'Earn 30 Map Stars',
+    descKm: 'រកបានផ្កាយ ៣០',
+    rewardCoins: 90,
+    target: 30,
+  },
+  {
+    id: 'endless_150',
+    titleEn: 'Night Owl Shift',
+    titleKm: 'ជើងឯកវេនយប់',
+    descEn: 'Earn 150¢ in Endless Shift',
+    descKm: 'រកបាន 150¢ វេនយប់គ្មានទីបញ្ចប់',
+    rewardCoins: 100,
+    target: 150,
+  },
+  {
+    id: 'clear_d3',
+    titleEn: 'Terracotta Master',
+    titleKm: 'ជើងឯកទួលទំពូង',
+    descEn: 'Finish Russian Market Lv 18',
+    descKm: 'បញ្ចប់ទួលទំពូង វគ្គ ១៨',
+    rewardCoins: 120,
+    target: 1,
+  },
 ];
+
+function countTotalUpgrades(save: SaveData): number {
+  return Object.values(save.upgrades || {}).reduce<number>((sum, v) => sum + (v || 0), 0);
+}
+
+function countTotalMasteryStars(save: SaveData): number {
+  const serves = save.dishServes || {};
+  let stars = 0;
+  for (const count of Object.values(serves)) {
+    const c = count || 0;
+    if (c >= 100) stars += 4;
+    else if (c >= 50) stars += 3;
+    else if (c >= 25) stars += 2;
+    else if (c >= 10) stars += 1;
+  }
+  return stars;
+}
 
 export function getChefGoalProgress(
   goal: ChefGoalSpec,
@@ -81,9 +179,40 @@ export function getChefGoalProgress(
   totalMapStars: number
 ): { current: number; pct: number; completed: boolean; claimed: boolean } {
   let current = 0;
-  if (goal.id === 'serve_10') current = save.totalServed || 0;
-  else if (goal.id === 'stars_10') current = totalMapStars;
-  else if (goal.id === 'clear_d1') current = (save.levelStars?.['6'] || 0) >= 1 || save.day >= 7 ? 1 : 0;
+  switch (goal.id) {
+    case 'serve_10':
+    case 'serve_40':
+      current = save.totalServed || 0;
+      break;
+    case 'stars_10':
+    case 'stars_30':
+      current = totalMapStars;
+      break;
+    case 'clear_d1':
+      current = (save.levelStars?.['6'] || 0) >= 1 || save.day >= 7 ? 1 : 0;
+      break;
+    case 'clear_d2':
+      current = (save.levelStars?.['12'] || 0) >= 1 || save.day >= 13 ? 1 : 0;
+      break;
+    case 'clear_d3':
+      current = (save.levelStars?.['18'] || 0) >= 1 || save.day >= 19 ? 1 : 0;
+      break;
+    case 'upgrade_2':
+    case 'upgrade_6':
+      current = countTotalUpgrades(save);
+      break;
+    case 'quick_3':
+      current = save.bestQuickCombo || 0;
+      break;
+    case 'mastery_3':
+      current = countTotalMasteryStars(save);
+      break;
+    case 'endless_150':
+      current = save.bestEndlessCoins || 0;
+      break;
+    default:
+      current = 0;
+  }
   const completed = current >= goal.target;
   const claimed = Boolean(save.claimedGoals?.[goal.id]);
   return {
@@ -92,6 +221,31 @@ export function getChefGoalProgress(
     completed,
     claimed,
   };
+}
+
+/** Returns the next 3 active/unclaimed Chef Goals (ready-to-claim first, then in order; last 3 if all claimed). */
+export function getVisibleChefGoals(
+  save: SaveData,
+  totalMapStars: number,
+  maxVisible = 3
+): ChefGoalSpec[] {
+  const ready: ChefGoalSpec[] = [];
+  const inProgress: ChefGoalSpec[] = [];
+  for (const goal of CHEF_GOALS) {
+    const prog = getChefGoalProgress(goal, save, totalMapStars);
+    if (prog.claimed) continue;
+    if (prog.completed) ready.push(goal);
+    else inProgress.push(goal);
+  }
+  const active = [...ready, ...inProgress];
+  if (active.length >= maxVisible) return active.slice(0, maxVisible);
+  if (active.length > 0) {
+    const claimedTail = CHEF_GOALS.filter((g) => Boolean(save.claimedGoals?.[g.id])).slice(
+      -(maxVisible - active.length)
+    );
+    return [...active, ...claimedTail];
+  }
+  return CHEF_GOALS.slice(-maxVisible);
 }
 
 export const DISTRICTS: DistrictSpec[] = [
@@ -112,7 +266,7 @@ export const DISTRICTS: DistrictSpec[] = [
       'linear-gradient(180deg, rgba(14, 116, 144, 0.22) 0%, rgba(245, 158, 11, 0.14) 55%, rgba(254, 243, 199, 0.06) 100%)',
     lanternColors: ['amber', 'gold', 'jade', 'amber', 'crimson'],
     regularIds: ['sovann', 'sok', 'dara', 'chenda'],
-    featuredDishes: ['coffee', 'num_pang', 'num_banh_chok', 'mango_rice', 'bai_sach_chrouk'],
+    featuredDishes: ['coffee', 'num_pang', 'lime_tea', 'mango_rice'],
   },
   {
     id: 'central_market',
@@ -131,7 +285,7 @@ export const DISTRICTS: DistrictSpec[] = [
       'linear-gradient(180deg, rgba(234, 179, 8, 0.24) 0%, rgba(251, 191, 36, 0.12) 52%, rgba(29, 78, 216, 0.08) 100%)',
     lanternColors: ['gold', 'amber', 'gold', 'crimson', 'gold'],
     regularIds: ['maly', 'bora', 'lina', 'rithy'],
-    featuredDishes: ['num_banh_chok', 'lime_tea', 'bai_sach_chrouk', 'num_pang_special', 'mango_rice'],
+    featuredDishes: ['num_banh_chok', 'lime_tea', 'mango_rice', 'num_pang', 'coffee'],
   },
   {
     id: 'russian_market',
@@ -226,29 +380,29 @@ function makeLevel(
 }
 
 export const LEVEL_SPECS: LevelSpec[] = [
-  // District 1: Riverside (1–6)
+  // District 1: Riverside (1–6) — Iced Coffee & Num Pang (Lv 1), Lime Tea (Lv 3), Mango Rice (Lv 5)
   makeLevel(1, 'riverside', 1, 'First Lanterns', 'ចង្កៀងដំបូង', 'coffee', 'Serve 6 riverside guests', 'បម្រើភ្ញៀវ ៦ នាក់', ['sovann', 'sok', 'dara']),
-  makeLevel(2, 'riverside', 2, 'Noodle Morning', 'ព្រឹកនំបញ្ចុក', 'num_banh_chok', 'Fresh herb noodle bowls', 'បម្រើនំបញ្ចុកស្រស់', ['sok', 'sreymom', 'chenda']),
-  makeLevel(3, 'riverside', 3, 'Quay Grill', 'ចង្ក្រានមាត់ទន្លេ', 'bai_sach_chrouk', 'Sizzling pork & egg rice', 'ចម្អិនបាយសាច់ជ្រូក', ['dara', 'rithy', 'sovann']),
-  makeLevel(4, 'riverside', 4, 'Monsoon Breeze', 'ភ្លៀងរលឹមមាត់ទន្លេ', 'num_pang_special', 'Rain shower tips +40%!', 'ភ្លៀងរលឹម ប្រាក់ធីប +40%!', ['vannak', 'chenda', 'dara']),
-  makeLevel(5, 'riverside', 5, 'Golden Dusk', 'ថ្ងៃលិចមាស', 'mango_rice', 'Pair hot plates & mango', 'ឈុតបាយ និងស្វាយទុំ', ['chenda', 'sreymom', 'sovann']),
+  makeLevel(2, 'riverside', 2, 'Quay Baguettes', 'នំប៉័ងមាត់ទន្លេ', 'num_pang', 'Crisp toasted pork baguettes', 'នំប៉័ងសាច់ជ្រូកអាំងស្រួយ', ['sok', 'sreymom', 'chenda']),
+  makeLevel(3, 'riverside', 3, 'Kampot Citrus', 'តែក្រូចឆ្មារកំពត', 'lime_tea', 'Unlock fresh Kampot Lime Tea', 'បើកតែក្រូចឆ្មារកំពត', ['dara', 'rithy', 'sovann']),
+  makeLevel(4, 'riverside', 4, 'Monsoon Breeze', 'ភ្លៀងរលឹមមាត់ទន្លេ', 'lime_tea', 'Rain shower tips +40%!', 'ភ្លៀងរលឹម ប្រាក់ធីប +40%!', ['vannak', 'chenda', 'dara']),
+  makeLevel(5, 'riverside', 5, 'Golden Mango Dusk', 'ថ្ងៃលិចស្វាយទុំ', 'mango_rice', 'Unlock Mango Sticky Rice', 'បើកបាយដំណើបស្វាយទុំ', ['chenda', 'sreymom', 'sovann']),
   makeLevel(6, 'riverside', 6, 'Mekong Festival', 'បុណ្យមាត់ទន្លេ', 'mango_rice', 'Festival Rush Finale!', 'ពិធីបុណ្យបញ្ចប់តំបន់!', ['chenda', 'sreymom', 'sovann']),
 
-  // District 2: Central Market (7–12)
-  makeLevel(7, 'central_market', 1, 'Golden Dome Open', 'បើកដំបូលមាស', 'num_banh_chok', 'Welcome the market crowd', 'ស្វាគមន៍ភ្ញៀវផ្សារធំថ្មី', ['maly', 'bora', 'lina']),
+  // District 2: Central Market (7–12) — Num Banh Chok unlocked at Lv 7!
+  makeLevel(7, 'central_market', 1, 'Golden Dome Open', 'បើកដំបូលមាស', 'num_banh_chok', 'Unlock Khmer Num Banh Chok!', 'បើកនំបញ្ចុកខ្មែរស្រស់!', ['maly', 'bora', 'lina']),
   makeLevel(8, 'central_market', 2, 'Citrus Arcade', 'ច្រកតែក្រូចឆ្មារ', 'lime_tea', 'Keep Kampot lime teas flowing', 'ឆុងតែក្រូចឆ្មារឱ្យលឿន', ['chenda', 'maly', 'rithy']),
-  makeLevel(9, 'central_market', 3, 'Rainy Noon Rush', 'ម៉ោងភ្លៀងថ្ងៃត្រង់', 'bai_sach_chrouk', 'Monsoon rain +40% tips', 'ភ្លៀងរលឹម ប្រាក់ធីប +40%', ['rithy', 'dara', 'bora']),
-  makeLevel(10, 'central_market', 4, 'Bakers Row', 'ជួរអ្នកដុតនំ', 'num_pang_special', 'Chain quick serves for 2×', 'បម្រើរហ័សយកកាក់ ២×', ['lina', 'maly', 'vannak']),
+  makeLevel(9, 'central_market', 3, 'Rainy Noon Rush', 'ម៉ោងភ្លៀងថ្ងៃត្រង់', 'num_banh_chok', 'Monsoon rain +40% tips', 'ភ្លៀងរលឹម ប្រាក់ធីប +40%', ['rithy', 'dara', 'bora']),
+  makeLevel(10, 'central_market', 4, 'Bakers Row', 'ជួរអ្នកដុតនំ', 'num_pang', 'Chain quick serves for 2×', 'បម្រើរហ័សយកកាក់ ២×', ['lina', 'maly', 'vannak']),
   makeLevel(11, 'central_market', 5, 'Vlogger Walk', 'ភ្ញៀវថតវីដេអូ', 'coffee', 'Impress VIP vloggers!', 'បម្រើភ្ញៀវ VIP ឱ្យលឿន!', ['bora', 'maly', 'chenda']),
-  makeLevel(12, 'central_market', 6, 'Dome Celebration', 'ពិធីដំបូលមាស', 'num_pang_special', 'Festival Rush Finale!', 'ពិធីបុណ្យបញ្ចប់តំបន់!', ['bora', 'sreymom', 'maly']),
+  makeLevel(12, 'central_market', 6, 'Dome Celebration', 'ពិធីដំបូលមាស', 'num_banh_chok', 'Festival Rush Finale!', 'ពិធីបុណ្យបញ្ចប់តំបន់!', ['bora', 'sreymom', 'maly']),
 
-  // District 3: Russian Market (13–18)
-  makeLevel(13, 'russian_market', 1, 'Terracotta Gate', 'ច្រកដំបូលដីឥដ្ឋ', 'num_pang', 'Open under terracotta arches', 'បើកតូបក្រោមដំបូលដីឥដ្ឋ', ['sreymom', 'dara', 'lina']),
+  // District 3: Russian Market (13–18) — Bai Sach Chrouk (Lv 13), Royal Special Num Pang (Lv 16)
+  makeLevel(13, 'russian_market', 1, 'Terracotta Grill', 'ចង្ក្រានទួលទំពូង', 'bai_sach_chrouk', 'Unlock Bai Sach Chrouk!', 'បើកបាយសាច់ជ្រូកពងចៀន!', ['sreymom', 'dara', 'lina']),
   makeLevel(14, 'russian_market', 2, 'Stormy Herb Alley', 'ច្រកជីស្រស់ភ្លៀង', 'num_banh_chok', 'Monsoon rain +40% tips', 'ភ្លៀងរលឹម ប្រាក់ធីប +40%', ['sreymom', 'chenda', 'sok']),
   makeLevel(15, 'russian_market', 3, 'Charcoal Craft', 'ចង្ក្រានធ្យូងក្តៅ', 'bai_sach_chrouk', 'Balance pork, egg & rice', 'អាំងសាច់ និងពងទាន់ពេល', ['rithy', 'vannak', 'dara']),
-  makeLevel(16, 'russian_market', 4, 'Sweet Mango Dusk', 'ល្ងាចស្វាយទុំ', 'mango_rice', 'Golden sweet combos', 'ឈុតស្វាយទុំផ្អែមឆ្ងាញ់', ['bora', 'sreymom', 'chenda']),
+  makeLevel(16, 'russian_market', 4, 'Royal Bread Dusk', 'នំប៉័ងពិសេសល្ងាច', 'num_pang_special', 'Unlock Royal Special Num Pang!', 'បើកនំប៉័ងប៉ាតេពិសេស!', ['bora', 'sreymom', 'chenda']),
   makeLevel(17, 'russian_market', 5, 'Market Buzz', 'ផ្សារទួលទំពូងអ៊ូអរ', 'num_pang_special', 'Fast Fever chains!', 'បន្ត Tuk-Tuk Fever លឿន!', ['vannak', 'dara', 'lina']),
-  makeLevel(18, 'russian_market', 6, 'Terracotta Festival', 'បុណ្យទួលទំពូង', 'num_banh_chok', 'Festival Rush Finale!', 'ពិធីបុណ្យបញ្ចប់តំបន់!', ['vannak', 'dara', 'chenda', 'sreymom']),
+  makeLevel(18, 'russian_market', 6, 'Terracotta Festival', 'បុណ្យទួលទំពូង', 'num_pang_special', 'Festival Rush Finale!', 'ពិធីបុណ្យបញ្ចប់តំបន់!', ['vannak', 'dara', 'chenda', 'sreymom']),
 
   // District 4: Night Market (19–24) — Sugarcane Juice featured!
   makeLevel(19, 'night_market', 1, 'Sugarcane Lanterns', 'ចង្កៀងទឹកអំពៅ', 'sugarcane', 'Press fresh Teuk Ompov!', 'កៀបទឹកអំពៅស្រស់!', ['chenda', 'rithy', 'maly']),
@@ -307,7 +461,7 @@ export function getLevelsInDistrict(districtId: DistrictId): LevelSpec[] {
 
 export function getNextLevelUnlockPreview(
   completedLevel: number,
-  mode: GameMode,
+  _mode: GameMode,
   lang: LanguageCode
 ): string {
   const nextLevel = completedLevel + 1;
@@ -323,11 +477,6 @@ export function getNextLevelUnlockPreview(
     return lang === 'km'
       ? `បន្ទាប់៖ តំបន់ ${nextDistrict.nameKm} (${nextDistrict.starsRequired}★)`
       : `Next District: ${nextDistrict.nameEn} (${nextDistrict.starsRequired}★)`;
-  }
-  if (mode === 'cozy' && completedLevel === 1) {
-    return lang === 'km'
-      ? 'បន្ទាប់៖ នំបញ្ចុក និងមាត់ទន្លេវគ្គ ២'
-      : 'Next: Num Banh Chok · Level 2';
   }
   return lang === 'km'
     ? `បន្ទាប់៖ វគ្គ ${nextLevel} · ${nextSpec.titleKm}`

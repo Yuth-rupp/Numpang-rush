@@ -480,7 +480,9 @@ export function GrillStation({
         <button
           type="button"
           data-debug-label="grill-bin"
-          className="wb-tile wb-compact-tool wb-bin-btn"
+          className={`wb-tile wb-compact-tool wb-bin-btn is-compact-bin ${
+            grillItems.length > 0 || restingItems.length > 0 ? 'has-waste' : 'is-empty'
+          }`}
           disabled={grillItems.length === 0 && restingItems.length === 0}
           onClick={() => {
             if (grillItems.length > 0) {
@@ -489,11 +491,10 @@ export function GrillStation({
               onTrashRestingItem(restingItems[restingItems.length - 1].uid);
             }
           }}
-          title="Clear grill item"
+          title={ui.binLabel}
           aria-label="Discard grill item"
         >
-          <Trash2 size={16} aria-hidden="true" />
-          <span className="wb-label">{ui.binLabel}</span>
+          <Trash2 size={18} aria-hidden="true" />
         </button>
       </div>
     </section>

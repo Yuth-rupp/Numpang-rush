@@ -606,16 +606,15 @@ export function DrinkSteamerStation({
           type="button"
           id="obj-drink-trash"
           data-debug-label="drink-bin"
-          className={`wb-tile wb-compact-tool wb-bin-btn ${
-            guideTargetId === 'obj-drink-trash' ? 'rim-guide' : ''
-          }`}
+          className={`wb-tile wb-compact-tool wb-bin-btn is-compact-bin ${
+            displayedGlasses.some((g) => g.hasGlass) ? 'has-waste' : 'is-empty'
+          } ${guideTargetId === 'obj-drink-trash' ? 'rim-guide' : ''}`}
           disabled={!displayedGlasses.some((g) => g.hasGlass)}
           onClick={onClearDrink}
-          title="Pour out glass and start fresh"
+          title={ui.binLabel}
           aria-label="Dump drink glass"
         >
-          <Trash2 size={16} aria-hidden="true" />
-          <span className="wb-label">{ui.binLabel}</span>
+          <Trash2 size={18} aria-hidden="true" />
         </button>
       </div>
     </section>

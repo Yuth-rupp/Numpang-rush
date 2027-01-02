@@ -301,38 +301,62 @@ export function GnPanArtSvg({ id }: { id: PrepIngredientId }): React.ReactElemen
   if (id === 'pickles') {
     return (
       <svg viewBox="0 0 44 28" width="38" height="24" aria-hidden="true">
-        <ellipse cx="22" cy="18" rx="18" ry="8.5" fill="rgba(255,237,213,0.16)" stroke="#fb923c" strokeWidth="1.2" />
-        <g strokeLinecap="round">
-          <path d="M6 19 Q15 11 25 14" stroke="#f97316" strokeWidth="4.2" fill="none" />
-          <path d="M11 22 Q21 13 33 16" stroke="#fff7ed" strokeWidth="3.8" fill="none" />
-          <path d="M16 18 Q26 9 38 13" stroke="#ea580c" strokeWidth="4.0" fill="none" />
-          <path d="M8 12 Q18 8 28 19" stroke="#fed7aa" strokeWidth="3.2" fill="none" />
-          <path d="M19 8 Q29 12 37 21" stroke="#fb923c" strokeWidth="3.6" fill="none" />
+        <defs>
+          <radialGradient id={`pk-bg-${uid}`} cx="40%" cy="30%" r="70%">
+            <stop offset="0%" stopColor="#ffedd5" />
+            <stop offset="100%" stopColor="#fdba74" />
+          </radialGradient>
+        </defs>
+        <ellipse cx="22" cy="21" rx="18" ry="6.2" fill="rgba(66,24,4,0.34)" />
+        <ellipse cx="22" cy="17" rx="17.5" ry="9" fill={`url(#pk-bg-${uid})`} stroke="#9a3412" strokeWidth="1.5" />
+        <g strokeLinecap="round" fill="none">
+          <path d="M6 18 Q15 10 25 13" stroke="#ea580c" strokeWidth="4.4" />
+          <path d="M7 17.5 Q15 10 24 12.5" stroke="#fdba74" strokeWidth="1.4" opacity="0.8" />
+          <path d="M11 21 Q21 12 33 15" stroke="#fffbeb" strokeWidth="3.8" />
+          <path d="M16 17 Q26 8 38 12" stroke="#c2410c" strokeWidth="4.1" />
+          <path d="M17 16.5 Q26 8.5 36 11.5" stroke="#fed7aa" strokeWidth="1.3" opacity="0.78" />
+          <path d="M8 11 Q18 7 28 18" stroke="#fef3c7" strokeWidth="3.2" />
+          <path d="M19 7 Q29 11 37 20" stroke="#f97316" strokeWidth="3.6" />
         </g>
+        <ellipse cx="16" cy="10.5" rx="6" ry="1.8" fill="#ffffff" opacity="0.42" />
       </svg>
     );
   }
   if (id === 'herbs') {
     return (
       <svg viewBox="0 0 44 28" width="38" height="24" aria-hidden="true">
-        {/* Crisp bright-green cucumber coins with seed centers */}
-        <circle cx="13" cy="17" r="8" fill="#bef264" stroke="#15803d" strokeWidth="2.2" />
-        <circle cx="13" cy="17" r="4.2" fill="#ecfccb" />
-        <circle cx="11.5" cy="16.5" r="0.9" fill="#65a30d" />
-        <circle cx="14.5" cy="17.5" r="0.9" fill="#65a30d" />
+        <defs>
+          <radialGradient id={`hb-cuc-${uid}`} cx="35%" cy="30%" r="70%">
+            <stop offset="0%" stopColor="#ecfccb" />
+            <stop offset="60%" stopColor="#a3e635" />
+            <stop offset="100%" stopColor="#4d7c0f" />
+          </radialGradient>
+          <linearGradient id={`hb-leaf-${uid}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#4ade80" />
+            <stop offset="55%" stopColor="#16a34a" />
+            <stop offset="100%" stopColor="#14532d" />
+          </linearGradient>
+        </defs>
+        <ellipse cx="22" cy="23.5" rx="17" ry="4" fill="rgba(20,45,16,0.34)" />
+        {/* Crisp glossy cucumber coin with seed center */}
+        <circle cx="13" cy="17" r="8.2" fill={`url(#hb-cuc-${uid})`} stroke="#14532d" strokeWidth="2" />
+        <circle cx="13" cy="17" r="4.2" fill="#f7fee7" />
+        <circle cx="11.5" cy="16.5" r="0.95" fill="#4d7c0f" />
+        <circle cx="14.5" cy="17.5" r="0.95" fill="#4d7c0f" />
+        <ellipse cx="10.5" cy="12.5" rx="2.6" ry="1.2" fill="#ffffff" opacity="0.58" transform="rotate(-24 10.5 12.5)" />
         {/* Lush veined cilantro / sweet basil leaves */}
         <path
           d="M19 16 C19 6, 30 4, 32 12 C39 9, 41 19, 32 21 C25 22, 19 20, 19 16 Z"
-          fill="#16a34a"
-          stroke="#14532d"
-          strokeWidth="1.4"
+          fill={`url(#hb-leaf-${uid})`}
+          stroke="#052e16"
+          strokeWidth="1.5"
         />
-        <path d="M22 16 Q29 13 35 16" stroke="#bbf7d0" strokeWidth="1.1" fill="none" strokeLinecap="round" />
+        <path d="M22 16 Q29 12.5 35 15.5" stroke="#dcfce7" strokeWidth="1.3" fill="none" strokeLinecap="round" opacity="0.88" />
         <path
           d="M14 9 C15 3, 24 3, 24 9 C20 12, 15 11, 14 9 Z"
-          fill="#22c55e"
-          stroke="#14532d"
-          strokeWidth="1.2"
+          fill={`url(#hb-leaf-${uid})`}
+          stroke="#052e16"
+          strokeWidth="1.3"
         />
       </svg>
     );
@@ -340,35 +364,52 @@ export function GnPanArtSvg({ id }: { id: PrepIngredientId }): React.ReactElemen
   if (id === 'chili') {
     return (
       <svg viewBox="0 0 44 28" width="38" height="24" aria-hidden="true">
+        <defs>
+          <linearGradient id={`ch-body-${uid}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#ff5a4e" />
+            <stop offset="52%" stopColor="#dc2626" />
+            <stop offset="100%" stopColor="#7f1d1d" />
+          </linearGradient>
+        </defs>
+        <ellipse cx="22" cy="24" rx="16" ry="3.4" fill="rgba(68,14,10,0.34)" />
         {/* Bold glossy curved crimson bird's-eye chili pepper with green stem */}
         <path
           d="M8 21 C12 24, 24 23, 33 14 C36 11, 34 7, 30 8 C24 10, 18 17, 10 18 C7 18.5, 6 20, 8 21 Z"
-          fill="#dc2626"
-          stroke="#7f1d1d"
+          fill={`url(#ch-body-${uid})`}
+          stroke="#450a0a"
           strokeWidth="1.6"
           strokeLinejoin="round"
         />
-        <path d="M16 19 C22 17, 27 13, 31 10" stroke="#fca5a5" strokeWidth="1.5" strokeLinecap="round" fill="none" opacity="0.85" />
-        <path d="M32 9 C35 6, 38 5, 40 7" stroke="#16a34a" strokeWidth="2.4" strokeLinecap="round" fill="none" />
-        <circle cx="31.5" cy="9.5" r="2.1" fill="#15803d" />
-        {/* Two bright sliced chili rings with yellow seeds */}
+        <path d="M15 19 C21 17, 27 13, 31 9.5" stroke="#ffffff" strokeWidth="1.7" strokeLinecap="round" fill="none" opacity="0.72" />
+        <path d="M32 9 C35 6, 38 5, 40 7" stroke="#16a34a" strokeWidth="2.5" strokeLinecap="round" fill="none" />
+        <circle cx="31.5" cy="9.5" r="2.2" fill="#14532d" />
+        {/* Two bright sliced chili rings with golden seeds */}
         <g transform="translate(14 10)">
-          <circle cx="0" cy="0" r="4.2" fill="#ef4444" stroke="#7f1d1d" strokeWidth="1.1" />
-          <circle cx="0" cy="0" r="1.7" fill="#fef08a" />
+          <circle cx="0" cy="0" r="4.3" fill={`url(#ch-body-${uid})`} stroke="#450a0a" strokeWidth="1.2" />
+          <circle cx="0" cy="0" r="1.8" fill="#fef08a" />
+          <circle cx="-1.3" cy="-1.3" r="0.8" fill="#ffffff" opacity="0.65" />
         </g>
         <g transform="translate(29 22)">
-          <circle cx="0" cy="0" r="3.8" fill="#dc2626" stroke="#7f1d1d" strokeWidth="1.1" />
-          <circle cx="0" cy="0" r="1.5" fill="#fef08a" />
+          <circle cx="0" cy="0" r="3.9" fill={`url(#ch-body-${uid})`} stroke="#450a0a" strokeWidth="1.2" />
+          <circle cx="0" cy="0" r="1.6" fill="#fef08a" />
         </g>
       </svg>
     );
   }
-  // Kampot mango cubes
+  // Kampot mango cubes — glossy golden-amber gradient with specular highlight & grounded shadow
   return (
     <svg viewBox="0 0 44 28" width="38" height="24" aria-hidden="true">
-      <ellipse cx="22" cy="15" rx="16" ry="10" fill="#f59e0b" stroke="#b45309" strokeWidth="1.4" />
-      <path d="M10 13 L34 11 M12 19 L33 17 M17 7 L19 23 M26 7 L28 23" stroke="#b45309" strokeWidth="1.1" opacity="0.65" />
-      <ellipse cx="18" cy="11" rx="6" ry="2.6" fill="#fef08a" opacity="0.55" />
+      <defs>
+        <radialGradient id={`mg-${uid}`} cx="36%" cy="28%" r="72%">
+          <stop offset="0%" stopColor="#fef08a" />
+          <stop offset="48%" stopColor="#f59e0b" />
+          <stop offset="100%" stopColor="#b45309" />
+        </radialGradient>
+      </defs>
+      <ellipse cx="22" cy="23.5" rx="16.5" ry="4" fill="rgba(76,34,6,0.36)" />
+      <ellipse cx="22" cy="14.5" rx="16.5" ry="10.2" fill={`url(#mg-${uid})`} stroke="#78350f" strokeWidth="1.6" />
+      <path d="M10 12.5 L34 10.5 M12 18.5 L33 16.5 M17 6.5 L19 22.5 M26 6.5 L28 22.5" stroke="#92400e" strokeWidth="1.2" opacity="0.65" />
+      <ellipse cx="17" cy="10" rx="6.8" ry="2.6" fill="#fffbeb" opacity="0.68" transform="rotate(-8 17 10)" />
     </svg>
   );
 }
@@ -1082,35 +1123,41 @@ export function BambooSteamerSvg({
     <svg viewBox="0 0 64 56" width={size} height={Math.round(size * 0.88)} aria-hidden="true">
       <defs>
         <linearGradient id={`bm-${uid}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#ebd09a" />
-          <stop offset="55%" stopColor="#c79553" />
-          <stop offset="100%" stopColor="#7a4a28" />
+          <stop offset="0%" stopColor="#fde6b2" />
+          <stop offset="48%" stopColor="#d19a4f" />
+          <stop offset="100%" stopColor="#6e3c18" />
+        </linearGradient>
+        <linearGradient id={`bm-lid-${uid}`} x1="0.2" y1="0" x2="0.8" y2="1">
+          <stop offset="0%" stopColor="#fff3d1" />
+          <stop offset="55%" stopColor="#d8a258" />
+          <stop offset="100%" stopColor="#7c441c" />
         </linearGradient>
       </defs>
-      <ellipse cx="32" cy="50" rx="24" ry="4.5" fill="rgba(0,0,0,0.42)" />
+      <ellipse cx="32" cy="50.5" rx="25" ry="4.8" fill="rgba(48,18,4,0.44)" />
       {(steaming || warm) && (
         <g
           className={steaming ? 'steam-wisp active' : 'steam-wisp'}
-          stroke="#fff4de"
-          strokeWidth="2"
+          stroke="#fff8e7"
+          strokeWidth="2.2"
           fill="none"
           strokeLinecap="round"
-          opacity={steaming ? 0.88 : 0.42}
+          opacity={steaming ? 0.92 : 0.45}
         >
           <path d="M21 17 Q17 10 22 4" />
           <path d="M32 14 Q36 8 31 2" />
           <path d="M43 17 Q39 10 44 4" />
         </g>
       )}
-      {/* Steamer woven dome lid */}
-      <path d="M10 27 Q32 13 54 27 Z" fill={`url(#bm-${uid})`} stroke="#6b3d17" strokeWidth="1.6" />
-      <path d="M26 19 Q32 15 38 19" fill="none" stroke="#6b3d17" strokeWidth="2.4" strokeLinecap="round" />
+      {/* Steamer woven dome lid with specular rim */}
+      <path d="M9.5 27 Q32 12 54.5 27 Z" fill={`url(#bm-lid-${uid})`} stroke="#4f260b" strokeWidth="1.8" />
+      <path d="M16 23 Q32 16 44 21" fill="none" stroke="#fffbeb" strokeWidth="1.6" opacity="0.55" strokeLinecap="round" />
+      <path d="M25 19 Q32 14.5 39 19" fill="none" stroke="#4f260b" strokeWidth="2.8" strokeLinecap="round" />
       {/* Pandan leaf edge peeking out when warm */}
-      {warm && <path d="M11 28 Q20 25 26 28 M39 28 Q47 25 53 28" stroke="#2e9e6b" strokeWidth="2.5" strokeLinecap="round" />}
+      {warm && <path d="M11 28 Q20 24.5 26 28 M39 28 Q47 24.5 53 28" stroke="#16a34a" strokeWidth="2.8" strokeLinecap="round" />}
       {/* Woven bamboo cylinder body */}
-      <rect x="9" y="27" width="46" height="21" rx="4" fill={`url(#bm-${uid})`} stroke="#6b3d17" strokeWidth="1.7" />
-      <path d="M9 34 L55 34 M9 41 L55 41 M20 27 L20 48 M32 27 L32 48 M44 27 L44 48" stroke="#854d1e" strokeWidth="1.2" opacity="0.55" />
-      <line x1="14" y1="30" x2="28" y2="30" stroke="#fff4de" strokeWidth="1.6" opacity="0.38" strokeLinecap="round" />
+      <rect x="9" y="27" width="46" height="21.5" rx="4.5" fill={`url(#bm-${uid})`} stroke="#4f260b" strokeWidth="1.8" />
+      <path d="M9 34 L55 34 M9 41 L55 41 M20 27 L20 48 M32 27 L32 48 M44 27 L44 48" stroke="#6b3814" strokeWidth="1.2" opacity="0.55" />
+      <line x1="13" y1="30" x2="29" y2="30" stroke="#fffbeb" strokeWidth="2" opacity="0.55" strokeLinecap="round" />
     </svg>
   );
 }
@@ -1188,38 +1235,68 @@ export function BambooFanSvg(): React.ReactElement {
 }
 
 export function SauceBottleSvg(): React.ReactElement {
+  const uid = useId().replace(/:/g, '');
   return (
     <svg viewBox="0 0 44 52" width="38" height="44" aria-hidden="true">
-      <ellipse cx="22" cy="48" rx="12" ry="3" fill="rgba(0,0,0,0.4)" />
-      <path d="M19 6 L25 6 L27 16 L17 16 Z" fill="#e4572e" stroke="#7c2d12" strokeWidth="1.3" />
-      <rect x="13" y="16" width="18" height="30" rx="5" fill="#d97706" stroke="#7c2d12" strokeWidth="1.6" />
-      <rect x="15" y="25" width="14" height="10" rx="2" fill="#fff4de" />
-      <circle cx="22" cy="30" r="2.6" fill="#dc2626" />
-      <line x1="16.5" y1="19" x2="16.5" y2="42" stroke="#fef3c7" strokeWidth="1.8" opacity="0.45" strokeLinecap="round" />
+      <defs>
+        <linearGradient id={`sb-body-${uid}`} x1="0" y1="0" x2="1" y2="0.4">
+          <stop offset="0%" stopColor="#fbbf24" />
+          <stop offset="45%" stopColor="#ea580c" />
+          <stop offset="100%" stopColor="#9a3412" />
+        </linearGradient>
+        <linearGradient id={`sb-cap-${uid}`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#ff6b4a" />
+          <stop offset="100%" stopColor="#b91c1c" />
+        </linearGradient>
+      </defs>
+      <ellipse cx="22" cy="48.5" rx="13" ry="3.2" fill="rgba(64,20,4,0.42)" />
+      <path d="M19 5 L25 5 L27 16 L17 16 Z" fill={`url(#sb-cap-${uid})`} stroke="#5c1708" strokeWidth="1.5" />
+      <rect x="13" y="16" width="18" height="30.5" rx="5.5" fill={`url(#sb-body-${uid})`} stroke="#5c1708" strokeWidth="1.7" />
+      <rect x="15" y="25" width="14" height="10.5" rx="2.5" fill="#fffbeb" stroke="#d97706" strokeWidth="0.9" />
+      <circle cx="22" cy="30.2" r="2.8" fill="#dc2626" />
+      <line x1="16.2" y1="19" x2="16.2" y2="42.5" stroke="#fffbeb" strokeWidth="2.2" opacity="0.62" strokeLinecap="round" />
     </svg>
   );
 }
 
 export function CoconutPitcherSvg(): React.ReactElement {
+  const uid = useId().replace(/:/g, '');
   return (
     <svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
-      <ellipse cx="24" cy="43" rx="14" ry="3.2" fill="rgba(0,0,0,0.38)" />
-      <path d="M12 16 L36 16 L33 40 Q24 43 15 40 Z" fill="#fffdf6" stroke="#0f766e" strokeWidth="1.8" />
-      <path d="M35 20 Q43 20 43 28 Q43 34 34 34" fill="none" stroke="#0f766e" strokeWidth="2.6" strokeLinecap="round" />
-      <path d="M12 16 L7 13 L13 21" fill="#fffdf6" stroke="#0f766e" strokeWidth="1.4" strokeLinejoin="round" />
-      <ellipse cx="24" cy="16" rx="11" ry="3.5" fill="#f0fdf4" stroke="#0f766e" strokeWidth="1.3" />
+      <defs>
+        <linearGradient id={`cp-${uid}`} x1="0" y1="0" x2="1" y2="0.5">
+          <stop offset="0%" stopColor="#ffffff" />
+          <stop offset="65%" stopColor="#f0fdfa" />
+          <stop offset="100%" stopColor="#99f6e4" />
+        </linearGradient>
+      </defs>
+      <ellipse cx="24" cy="43.5" rx="14.5" ry="3.4" fill="rgba(19,78,74,0.38)" />
+      <path d="M12 16 L36 16 L33 40 Q24 43.5 15 40 Z" fill={`url(#cp-${uid})`} stroke="#115e59" strokeWidth="1.9" />
+      <path d="M35 20 Q43.5 20 43.5 28 Q43.5 34 34 34" fill="none" stroke="#115e59" strokeWidth="2.8" strokeLinecap="round" />
+      <path d="M12 16 L6.5 12.5 L13 21" fill={`url(#cp-${uid})`} stroke="#115e59" strokeWidth="1.6" strokeLinejoin="round" />
+      <ellipse cx="24" cy="16" rx="11.5" ry="3.8" fill="#ffffff" stroke="#0f766e" strokeWidth="1.4" />
+      <line x1="16.5" y1="21" x2="17.5" y2="37" stroke="#ffffff" strokeWidth="2.4" opacity="0.85" strokeLinecap="round" />
     </svg>
   );
 }
 
 export function KraftPaperStackSvg(): React.ReactElement {
+  const uid = useId().replace(/:/g, '');
   return (
     <svg viewBox="0 0 54 44" width="46" height="38" aria-hidden="true">
-      <ellipse cx="27" cy="39" rx="22" ry="3.5" fill="rgba(0,0,0,0.38)" />
-      <rect x="9" y="15" width="36" height="22" rx="3" fill="#b89460" stroke="#7a5b32" strokeWidth="1.5" transform="rotate(-4 27 26)" />
-      <rect x="9" y="11" width="36" height="22" rx="3" fill="#d9bc8c" stroke="#7a5b32" strokeWidth="1.5" transform="rotate(2 27 22)" />
-      <line x1="27" y1="11" x2="27" y2="33" stroke="#b91c1c" strokeWidth="2.4" strokeDasharray="3 2" />
-      <circle cx="36" cy="22" r="5" fill="none" stroke="#8c2d19" strokeWidth="1.2" strokeDasharray="2 1.5" />
+      <defs>
+        <linearGradient id={`kp-top-${uid}`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#f6dfba" />
+          <stop offset="60%" stopColor="#d9b37c" />
+          <stop offset="100%" stopColor="#a87b43" />
+        </linearGradient>
+      </defs>
+      <ellipse cx="27" cy="39.5" rx="22.5" ry="3.8" fill="rgba(64,28,6,0.4)" />
+      <rect x="9" y="15" width="36" height="22" rx="3.5" fill="#9c723f" stroke="#5c3618" strokeWidth="1.6" transform="rotate(-4 27 26)" />
+      <rect x="9" y="11" width="36" height="22" rx="3.5" fill={`url(#kp-top-${uid})`} stroke="#5c3618" strokeWidth="1.7" transform="rotate(2 27 22)" />
+      <line x1="12" y1="14" x2="34" y2="15" stroke="#fffbeb" strokeWidth="1.6" opacity="0.55" strokeLinecap="round" />
+      <line x1="27" y1="11" x2="27" y2="33" stroke="#dc2626" strokeWidth="2.6" strokeDasharray="3 2" />
+      <circle cx="36" cy="22" r="5" fill="rgba(220,38,38,0.12)" stroke="#991b1b" strokeWidth="1.4" strokeDasharray="2 1.5" />
     </svg>
   );
 }
@@ -1268,15 +1345,29 @@ export function IceBucketSvg(): React.ReactElement {
 }
 
 export function LimeBasketSvg(): React.ReactElement {
+  const uid = useId().replace(/:/g, '');
   return (
     <svg viewBox="0 0 56 46" width="46" height="38" aria-hidden="true">
-      <ellipse cx="28" cy="41" rx="20" ry="3.6" fill="rgba(0,0,0,0.38)" />
-      <path d="M10 24 Q12 40 28 40 Q44 40 46 24 Z" fill="#9c6334" stroke="#5c3618" strokeWidth="1.5" />
-      <circle cx="20" cy="21" r="8" fill="#16a34a" stroke="#14532d" strokeWidth="1.4" />
-      <circle cx="35" cy="22" r="8" fill="#22c55e" stroke="#14532d" strokeWidth="1.4" />
-      <circle cx="28" cy="18" r="7.5" fill="#15803d" stroke="#14532d" strokeWidth="1.3" />
-      <circle cx="28" cy="18" r="5.3" fill="#bef264" />
-      <path d="M23 18 L33 18 M28 13 L28 23" stroke="#ecfccb" strokeWidth="1.1" />
+      <defs>
+        <radialGradient id={`lm-g-${uid}`} cx="35%" cy="28%" r="70%">
+          <stop offset="0%" stopColor="#86efac" />
+          <stop offset="55%" stopColor="#16a34a" />
+          <stop offset="100%" stopColor="#14532d" />
+        </radialGradient>
+        <linearGradient id={`lm-bsk-${uid}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#c98548" />
+          <stop offset="100%" stopColor="#6b3714" />
+        </linearGradient>
+      </defs>
+      <ellipse cx="28" cy="41.5" rx="20.5" ry="3.8" fill="rgba(56,22,4,0.42)" />
+      <path d="M10 24 Q12 40 28 40 Q44 40 46 24 Z" fill={`url(#lm-bsk-${uid})`} stroke="#451a03" strokeWidth="1.7" />
+      <circle cx="20" cy="21" r="8.2" fill={`url(#lm-g-${uid})`} stroke="#052e16" strokeWidth="1.5" />
+      <circle cx="35.5" cy="22" r="8.2" fill={`url(#lm-g-${uid})`} stroke="#052e16" strokeWidth="1.5" />
+      <circle cx="28" cy="18" r="7.8" fill="#15803d" stroke="#052e16" strokeWidth="1.5" />
+      <circle cx="28" cy="18" r="5.5" fill="#bef264" />
+      <path d="M23 18 L33 18 M28 13 L28 23" stroke="#f7fee7" strokeWidth="1.2" />
+      <ellipse cx="17.5" cy="17.5" rx="2.4" ry="1.2" fill="#ffffff" opacity="0.55" transform="rotate(-28 17.5 17.5)" />
+      <ellipse cx="33.5" cy="18" rx="2.2" ry="1.1" fill="#ffffff" opacity="0.52" transform="rotate(-24 33.5 18)" />
     </svg>
   );
 }
@@ -1550,50 +1641,11 @@ export function DishStepIconSvg({ iconKey }: { iconKey: string }): React.ReactEl
     case 'egg':
       return <GrillItemSvg type="egg" progress={70} />;
     case 'pickles':
-      return (
-        <svg viewBox="0 0 38 38" width="38" height="38" aria-hidden="true">
-          <ellipse cx="19" cy="24" rx="14.5" ry="9" fill="#ffedd5" stroke="#c2410c" strokeWidth="1.6" />
-          <g strokeLinecap="round" fill="none">
-            <path d="M8 23 Q15 14 25 18" stroke="#f97316" strokeWidth="3.8" />
-            <path d="M11 27 Q19 18 29 22" stroke="#fff7ed" strokeWidth="3.4" />
-            <path d="M14 21 Q22 12 31 16" stroke="#ea580c" strokeWidth="3.5" />
-            <path d="M10 17 Q18 14 27 25" stroke="#fb923c" strokeWidth="3.1" />
-          </g>
-        </svg>
-      );
+      return <GnPanArtSvg id="pickles" />;
     case 'herbs':
-      return (
-        <svg viewBox="0 0 38 38" width="38" height="38" aria-hidden="true">
-          <circle cx="13.5" cy="23" r="8.5" fill="#bef264" stroke="#15803d" strokeWidth="2.1" />
-          <circle cx="13.5" cy="23" r="4.5" fill="#ecfccb" />
-          <circle cx="12" cy="22.5" r="1" fill="#65a30d" />
-          <circle cx="15" cy="23.5" r="1" fill="#65a30d" />
-          <path
-            d="M17 18 C17 7, 29 6, 30 14 C36 12, 37 22, 29 24 C22 25, 17 22, 17 18 Z"
-            fill="#16a34a"
-            stroke="#14532d"
-            strokeWidth="1.5"
-          />
-          <path d="M20 18 Q26 15 31 18" stroke="#bbf7d0" strokeWidth="1.2" fill="none" strokeLinecap="round" />
-        </svg>
-      );
+      return <GnPanArtSvg id="herbs" />;
     case 'chili':
-      return (
-        <svg viewBox="0 0 38 38" width="38" height="38" aria-hidden="true">
-          <path
-            d="M7 26 C11 31, 22 30, 30 19 C33 15, 31 10, 26 12 C21 14, 16 21, 9 23 C6.5 23.5, 5.5 25, 7 26 Z"
-            fill="#dc2626"
-            stroke="#7f1d1d"
-            strokeWidth="1.8"
-            strokeLinejoin="round"
-          />
-          <path d="M14 25 C20 22, 25 18, 28 14" stroke="#fca5a5" strokeWidth="1.6" strokeLinecap="round" fill="none" opacity="0.85" />
-          <path d="M29 12 C32 9, 34 7, 36 9" stroke="#16a34a" strokeWidth="2.6" strokeLinecap="round" fill="none" />
-          <circle cx="28.5" cy="12.5" r="2.2" fill="#15803d" />
-          <circle cx="13" cy="12" r="4.5" fill="#ef4444" stroke="#7f1d1d" strokeWidth="1.2" />
-          <circle cx="13" cy="12" r="1.8" fill="#fef08a" />
-        </svg>
-      );
+      return <GnPanArtSvg id="chili" />;
     case 'veggies':
     case 'toppings':
       return (
@@ -1755,11 +1807,20 @@ export function DishPreviewSvg({ dishId, size = 28 }: { dishId: DishId; size?: n
   if (dishId === 'sugarcane') {
     return (
       <svg viewBox="0 0 36 36" width={size} height={size} aria-hidden="true">
-        <polygon points="9,8 27,8 24,32 12,32" fill="#a3e635" stroke="#cbd5e1" strokeWidth="1.8" />
-        <ellipse cx="18" cy="10" rx="8.5" ry="2.6" fill="#ecfccb" />
-        <rect x="12.5" y="13" width="5" height="5" rx="1" fill="#f0f9ff" opacity="0.88" />
-        <rect x="19" y="16" width="4.5" height="4.5" rx="1" fill="#e0f2fe" opacity="0.82" />
-        <line x1="21" y1="10" x2="26" y2="2" stroke="#65a30d" strokeWidth="2.8" strokeLinecap="round" />
+        <defs>
+          <linearGradient id="caneCupGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#d9f99d" />
+            <stop offset="48%" stopColor="#84cc16" />
+            <stop offset="100%" stopColor="#3f6212" />
+          </linearGradient>
+        </defs>
+        <ellipse cx="18" cy="33" rx="9" ry="2.2" fill="rgba(42,66,12,0.34)" />
+        <polygon points="8.5,8 27.5,8 24.5,32 11.5,32" fill="url(#caneCupGrad)" stroke="#365314" strokeWidth="1.7" />
+        <ellipse cx="18" cy="9.5" rx="8.8" ry="2.8" fill="#f7fee7" stroke="#65a30d" strokeWidth="1" />
+        <rect x="12" y="13" width="5.2" height="5.2" rx="1.2" fill="#ffffff" opacity="0.82" />
+        <rect x="18.8" y="16" width="4.6" height="4.6" rx="1.1" fill="#e0f2fe" opacity="0.8" />
+        <line x1="12.8" y1="12" x2="14.2" y2="29" stroke="#ffffff" strokeWidth="1.6" opacity="0.48" strokeLinecap="round" />
+        <line x1="21" y1="10" x2="26.5" y2="2" stroke="#15803d" strokeWidth="2.9" strokeLinecap="round" />
       </svg>
     );
   }

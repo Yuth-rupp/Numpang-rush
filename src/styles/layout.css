@@ -839,6 +839,7 @@
   .top-hud {
     flex: 0 0 calc(44px + env(safe-area-inset-top, 0px));
     height: calc(44px + env(safe-area-inset-top, 0px));
+    align-items: center;
     padding: env(safe-area-inset-top, 0px) max(6px, env(safe-area-inset-right, 0px)) 0
       max(6px, env(safe-area-inset-left, 0px));
     gap: 6px;
@@ -846,6 +847,7 @@
 
   .hud-left,
   .hud-right {
+    align-items: center;
     gap: 6px;
   }
 
@@ -885,11 +887,11 @@
     padding: 2px 7px;
   }
 
-  /* Prominent Big Star Goal Bar in landscape phone HUD */
+  /* Prominent Star Goal Bar cleanly centered inside mobile landscape HUD */
   .hud-goal-meter {
     min-width: 44px;
-    min-height: 44px;
-    height: 44px;
+    min-height: 34px;
+    height: 34px;
     padding: 0 10px 0 9px;
     gap: 7px;
     font-size: 12px;
@@ -926,11 +928,11 @@
   }
 
   .hud-icon-btn {
-    min-width: 44px;
-    min-height: 44px;
-    width: 44px;
-    height: 44px;
-    border-radius: 10px;
+    min-width: 38px;
+    min-height: 34px;
+    width: 38px;
+    height: 34px;
+    border-radius: 9px;
     border-width: 1.5px;
   }
 
@@ -945,14 +947,14 @@
     overflow: hidden;
   }
 
-  /* Exact Bottom 55% Open Wooden Worktop */
+  /* Exact Bottom 55% Open Wooden Worktop with bottom safe-area clearance */
   .cart-counter-surface {
     flex: 0 0 55%;
     height: 55%;
     min-height: 0;
     max-height: none;
     width: 100%;
-    padding: 1px max(5px, env(safe-area-inset-right, 0px)) max(1px, env(safe-area-inset-bottom, 0px))
+    padding: 2px max(5px, env(safe-area-inset-right, 0px)) max(6px, env(safe-area-inset-bottom, 0px))
       max(5px, env(safe-area-inset-left, 0px));
     overflow: hidden;
   }
@@ -995,6 +997,7 @@
 }
 
 @media (orientation: landscape) and (max-height: 520px) and (max-width: 760px) {
+  .hud-brand,
   .brand-name,
   .hud-divider,
   .hud-served-word {
@@ -1004,6 +1007,11 @@
   .hud-left,
   .hud-right {
     gap: 4px;
+  }
+
+  .hud-icon-btn {
+    min-width: 36px;
+    width: 36px;
   }
 
   .hud-stat {

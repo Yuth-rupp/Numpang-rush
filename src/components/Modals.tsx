@@ -14,6 +14,7 @@ import {
   HandPlatter,
   Heart,
   HelpCircle,
+  Home,
   Lightbulb,
   Lock,
   Map as MapIcon,
@@ -60,9 +61,12 @@ import {
   MAP_TOTAL_LEVELS,
   getChefGoalProgress,
   getDistrictForLevel,
+  getLevelSpec,
   getLevelsInDistrict,
+  getVisibleChefGoals,
   isDistrictUnlocked,
   isEndlessUnlocked,
+  isMonsoonLevel,
 } from '../data/phnomPenhMap';
 import {
   DEFAULT_CART_NAME,
@@ -207,6 +211,9 @@ export function Modals({
     if (lvl >= 7) return 'central_market';
     return 'riverside';
   });
+  const [selectedMapLevel, setSelectedMapLevel] = useState<number>(() =>
+    Math.min(MAP_TOTAL_LEVELS, Math.max(1, save.day))
+  );
   const [confirmReset, setConfirmReset] = useState(false);
 
   // Phase 7 local state for New Game, Save Manager & Backup Export/Import
@@ -248,7 +255,7 @@ export function Modals({
   );
   const levelStars = save.levelStars || {};
   const totalMapStars = Object.values(levelStars).reduce<number>((sum, v) => sum + (v || 0), 0);
-  const unlockedDishes = getUnlockedDishes(save.day, save.mode, save.upgrades);
+  const unlockedDishes = getUnlockedDishes(save.day, save.mode, save.upgrades, save.seenDishes);
   const dayKey = String(save.day);
   const failedForDay = save.failedAttempts?.[dayKey] || 0;
   const extraPatienceOn = Boolean(save.extraPatienceDays?.[dayKey]);
@@ -737,7 +744,8 @@ export function Modals({
             <div className="pause-footer">
               <div className="pause-footer-left">
                 <button type="button" className="btn-ghost-sm" onClick={onBackToTitle}>
-                  {ui.titleScreenBtn}
+                  <Home size={15} aria-hidden="true" />
+                  <span>{ui.titleScreenBtn}</span>
                 </button>
                 <button type="button" className="btn-ghost-sm" onClick={() => onOpenModal('map')}>
                   {ui.mapBtn}
@@ -1054,15 +1062,17 @@ export function Modals({
                     type="button"
                     className={`btn-receipt-sec has-afford-wrap ${
                       canBuyUpgrade ? 'is-shop-ready' : ''
-                    }`}
+                    } ${!shiftStats.isEndless && shiftStats.stars < 3 && canBuyUpgrade ? 'has-upgrade-nudge' : ''}`}
                     onClick={() => onOpenModal('shop')}
-                    title={canBuyUpgrade ? ui.shopUpgradeNudge : ui.cartShop}
+                    title={canBuyUpgrade ? ui.upgradeYourCartBadge : ui.cartShop}
                   >
                     <ShoppingCart size={15} aria-hidden="true" />
                     <span>{save.coins}¢</span>
-                    {canBuyUpgrade && (
+                    {!shiftStats.isEndless && shiftStats.stars < 3 && canBuyUpgrade ? (
+                      <span className="shop-nudge-badge">{ui.upgradeYourCartBadge}</span>
+                    ) : canBuyUpgrade ? (
                       <span className="shop-afford-dot" aria-label={ui.shopAffordAria} />
-                    )}
+                    ) : null}
                   </button>
                   <button type="button" className="btn-receipt-sec" onClick={copyReceipt} aria-label={ui.copyBtn}>
                     <Copy size={15} aria-hidden="true" />
@@ -1495,7 +1505,7 @@ export function Modals({
             </div>
 
             <div className="map-goals-strip" aria-label={ui.goalsTitle}>
-              {CHEF_GOALS.map((goal) => {
+              {getVisibleChefGoals(save, totalMapStars, 3).map((goal) => {
                 const prog = getChefGoalProgress(goal, save, totalMapStars);
                 return (
                   <div
@@ -1548,7 +1558,17 @@ export function Modals({
                     className={`map-district-tab district-tab-${dist.id} ${isSelected ? 'active' : ''} ${
                       distOpen ? '' : 'locked'
                     }`}
-                    onClick={() => setMapDistrict(dist.id)}
+                    onClick={() => {
+                      setMapDistrict(dist.id);
+                      if (distOpen) {
+                        const openInDist = distLevels.filter((l) => l.level <= unlockedLevel);
+                        const preferred =
+                          openInDist.find((l) => l.level === save.day) ||
+                          openInDist[openInDist.length - 1] ||
+                          distLevels[0];
+                        if (preferred) setSelectedMapLevel(preferred.level);
+                      }
+                    }}
                   >
                     <span className="map-tab-name">
                       {!distOpen && <Lock size={11} className="map-tab-lock" aria-hidden="true" />}
@@ -1568,6 +1588,20 @@ export function Modals({
               const activeDist = DISTRICTS.find((d) => d.id === mapDistrict) || DISTRICTS[0];
               const activeDistOpen = isDistrictUnlocked(activeDist, totalMapStars, unlockedLevel);
               const levels = getLevelsInDistrict(activeDist.id);
+              const clampedSelected =
+                selectedMapLevel >= activeDist.levelRange[0] &&
+                selectedMapLevel <= activeDist.levelRange[1] &&
+                selectedMapLevel <= unlockedLevel
+                  ? selectedMapLevel
+                  : Math.min(
+                      unlockedLevel,
+                      Math.max(activeDist.levelRange[0], Math.min(activeDist.levelRange[1], save.day))
+                    );
+              const previewLevel = getLevelSpec(clampedSelected);
+              const previewUnlocked = activeDistOpen && previewLevel.level <= unlockedLevel;
+              const previewTargets = getDayStarTargets(previewLevel.level);
+              const previewMonsoon = isMonsoonLevel(previewLevel.level);
+              const claimedGoalsCount = CHEF_GOALS.filter((g) => Boolean(save.claimedGoals?.[g.id])).length;
               return (
                 <div className={`map-district-panel district-panel-${activeDist.id}`}>
                   <div className="map-banner">
@@ -1586,9 +1620,7 @@ export function Modals({
                       <strong>{save.language === 'km' ? activeDist.nameKm : activeDist.nameEn}</strong>
                       <span>
                         {activeDistOpen
-                          ? save.language === 'km'
-                            ? activeDist.subtitleKm
-                            : activeDist.subtitleEn
+                          ? `${save.language === 'km' ? activeDist.subtitleKm : activeDist.subtitleEn} · ${ui.mapGoalsProgress(claimedGoalsCount, CHEF_GOALS.length)}`
                           : ui.districtStarsReq(activeDist.starsRequired)}
                       </span>
                     </div>
@@ -1599,17 +1631,19 @@ export function Modals({
                       const isUnlocked = activeDistOpen && lvl.level <= unlockedLevel;
                       const earned = levelStars[String(lvl.level)] || 0;
                       const isCurrent = lvl.level === save.day;
+                      const isSelectedLvl = isUnlocked && lvl.level === clampedSelected;
                       return (
                         <button
                           key={lvl.level}
                           type="button"
                           disabled={!isUnlocked}
+                          aria-pressed={isSelectedLvl}
                           className={`map-level-card ${isUnlocked ? 'open' : 'locked'} ${
                             isCurrent ? 'current' : ''
-                          } ${lvl.isFestival ? 'is-festival' : ''}`}
+                          } ${isSelectedLvl ? 'is-selected' : ''} ${lvl.isFestival ? 'is-festival' : ''}`}
                           onClick={() => {
                             if (!isUnlocked) return;
-                            if (onSelectLevel) onSelectLevel(lvl.level);
+                            setSelectedMapLevel(lvl.level);
                           }}
                           title={
                             isUnlocked
@@ -1652,6 +1686,51 @@ export function Modals({
                         </button>
                       );
                     })}
+                  </div>
+
+                  {/* Pre-Level Shift Preview Bar */}
+                  <div className="map-level-preview">
+                    <div className="map-preview-left">
+                      <div className="map-preview-art" aria-hidden="true">
+                        <PaintedDishPreview dishId={previewLevel.featuredDish} size={40} />
+                      </div>
+                      <div className="map-preview-copy">
+                        <div className="map-preview-head">
+                          <strong>
+                            L{previewLevel.level} ·{' '}
+                            {save.language === 'km' ? previewLevel.titleKm : previewLevel.titleEn}
+                          </strong>
+                          {previewMonsoon && (
+                            <span className="map-preview-pill is-monsoon">
+                              {ui.monsoonPillShort}
+                            </span>
+                          )}
+                          {previewLevel.isFestival && (
+                            <span className="map-preview-pill is-festival">
+                              {ui.festivalFinaleTag}
+                            </span>
+                          )}
+                        </div>
+                        <div className="map-preview-stars">
+                          <span>1★ {previewTargets.oneStarCoins}¢</span>
+                          <span>2★ {previewTargets.twoStarCoins}¢</span>
+                          <span>3★ {previewTargets.threeStarCoins}¢</span>
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn-map-cook"
+                      disabled={!previewUnlocked || !onSelectLevel}
+                      onClick={() => {
+                        if (previewUnlocked && onSelectLevel) {
+                          onSelectLevel(previewLevel.level);
+                        }
+                      }}
+                    >
+                      <Play size={16} fill="currentColor" aria-hidden="true" />
+                      <span>{ui.mapCookBtn}</span>
+                    </button>
                   </div>
                 </div>
               );

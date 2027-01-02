@@ -241,26 +241,20 @@ export function useCustomers({
       const target = getOrdersForDay(day);
       const remaining = Math.max(0, target - alreadySpawned);
       const count = Math.min(MAX_STREET_QUEUE, remaining);
-      const isCozy = saveRef.current.mode === 'cozy';
       const exclude = new Set<string>();
       const queue: QueuedCustomer[] = [];
       for (let i = 0; i < count; i++) {
         const idx = alreadySpawned + i;
         let preferredDish: DishId | undefined;
         if (day === 1) {
-          if (isCozy) {
-            preferredDish = idx % 2 === 0 ? 'coffee' : 'num_pang';
-          } else {
-            if (idx === 0) preferredDish = 'coffee';
-            else if (idx === 1) preferredDish = 'lime_tea';
-            else if (idx === 2) preferredDish = 'num_pang';
-          }
-        } else if (day === 2) {
-          if (idx === 0) preferredDish = 'num_banh_chok';
-          else if (!isCozy && idx === 1) preferredDish = 'mango_rice';
+          preferredDish = idx % 2 === 0 ? 'coffee' : 'num_pang';
         } else if (idx === 0) {
-          if (day === 3) preferredDish = 'bai_sach_chrouk';
-          else if (day === 4) preferredDish = 'num_pang_special';
+          if (day === 3) preferredDish = 'lime_tea';
+          else if (day === 5) preferredDish = 'mango_rice';
+          else if (day === 7) preferredDish = 'num_banh_chok';
+          else if (day === 13) preferredDish = 'bai_sach_chrouk';
+          else if (day === 16) preferredDish = 'num_pang_special';
+          else if (day === 19) preferredDish = 'sugarcane';
         }
         const reg = pickDistinctRegular(exclude, preferredDish);
         exclude.add(reg.id);
@@ -275,7 +269,7 @@ export function useCustomers({
       }
       return queue;
     },
-    [nextUidRef, pickDistinctRegular, saveRef]
+    [nextUidRef, pickDistinctRegular]
   );
 
   const resetShiftCustomers = useCallback(() => {
@@ -483,34 +477,29 @@ export function useCustomers({
 
       const mode = saveRef.current.mode;
       const isCozy = mode === 'cozy';
-      const unlocked = getUnlockedDishes(day, mode, saveRef.current.upgrades);
+      const unlocked = getUnlockedDishes(
+        day,
+        mode,
+        saveRef.current.upgrades,
+        saveRef.current.seenDishes
+      );
       const reduced = prefersReducedMotion(saveRef.current.reducedMotion);
 
-      // Gentle Day 1 scripted orders (Cozy: alternating Coffee & Num Pang only; Chef: Coffee, Lime Tea, Num Pang)
+      // Gentle Level 1 scripted orders (Iced Coffee & Num Pang only)
       let chosenForce = forceDish && unlocked.includes(forceDish) ? forceDish : undefined;
       if (!chosenForce && day === 1) {
         const idx = spawnedRef.current;
-        if (isCozy) {
-          chosenForce = idx % 2 === 0 ? 'coffee' : 'num_pang';
-        } else {
-          if (idx === 0) chosenForce = 'coffee';
-          else if (idx === 1) chosenForce = 'lime_tea';
-          else if (idx === 2) chosenForce = 'num_pang';
-        }
+        chosenForce = idx % 2 === 0 ? 'coffee' : 'num_pang';
       }
 
-      // First customer on Day 2/3/4 showcases the newly unlocked dish!
-      if (!chosenForce) {
-        if (day === 2) {
-          if (spawnedRef.current === 0 && unlocked.includes('num_banh_chok')) {
-            chosenForce = 'num_banh_chok';
-          } else if (!isCozy && spawnedRef.current === 1 && unlocked.includes('mango_rice')) {
-            chosenForce = 'mango_rice';
-          }
-        } else if (spawnedRef.current === 0) {
-          if (day === 3 && unlocked.includes('bai_sach_chrouk')) chosenForce = 'bai_sach_chrouk';
-          if (day === 4 && unlocked.includes('num_pang_special')) chosenForce = 'num_pang_special';
-        }
+      // First customer on district unlock levels showcases the newly unlocked dish!
+      if (!chosenForce && spawnedRef.current === 0) {
+        if (day === 3 && unlocked.includes('lime_tea')) chosenForce = 'lime_tea';
+        else if (day === 5 && unlocked.includes('mango_rice')) chosenForce = 'mango_rice';
+        else if (day === 7 && unlocked.includes('num_banh_chok')) chosenForce = 'num_banh_chok';
+        else if (day === 13 && unlocked.includes('bai_sach_chrouk')) chosenForce = 'bai_sach_chrouk';
+        else if (day === 16 && unlocked.includes('num_pang_special')) chosenForce = 'num_pang_special';
+        else if (day === 19 && unlocked.includes('sugarcane')) chosenForce = 'sugarcane';
       }
 
       // Pop the front regular from the street queue so the person waiting in line steps forward!
@@ -631,7 +620,12 @@ export function useCustomers({
 
       const orderZeroIdx = spawnedRef.current;
       const isRushHour = isOrderInRushHour(day, orderZeroIdx, mode);
-      const dailySpecial = getDailySpecial(day, mode);
+      const dailySpecial = getDailySpecial(
+        day,
+        mode,
+        saveRef.current.upgrades,
+        saveRef.current.seenDishes
+      );
 
       // Pair 1 food + 1 drink into 2-item combo orders (Day 4+ in Cozy mode, Day 2+ in Chef mode)
       let secondaryItem: SecondaryOrderItem | undefined;
@@ -1241,7 +1235,12 @@ export function useCustomers({
       const isComboOrder = Boolean(cust.order.secondaryItem);
       const isFinishingOrder = unserved.length === 1;
       const isFinishingCombo = isComboOrder && isFinishingOrder;
-      const dailySpecial = getDailySpecial(saveRef.current.day, saveRef.current.mode);
+      const dailySpecial = getDailySpecial(
+        saveRef.current.day,
+        saveRef.current.mode,
+        saveRef.current.upgrades,
+        saveRef.current.seenDishes
+      );
       const isSpecialItem = targetDishId === dailySpecial;
       const includeDeliveryFee = Boolean(cust.order.isDelivery && isFinishingOrder);
 

@@ -6,6 +6,7 @@ import {
   Coffee,
   Flame,
   HelpCircle,
+  Home,
   Moon,
   Pause,
   Sparkles,
@@ -480,9 +481,10 @@ export default function App(): React.ReactElement {
         save.day,
         save.mode,
         customers.customers.filter((c) => c.status === 'waiting').map((c) => c.order),
-        save.upgrades
+        save.upgrades,
+        save.seenDishes
       ),
-    [save.day, save.mode, customers.customers, save.upgrades]
+    [save.day, save.mode, customers.customers, save.upgrades, save.seenDishes]
   );
 
   // Cart Apprentice automatic restocker callback (pause-safe, driven by useGameLoop)
@@ -1211,6 +1213,25 @@ export default function App(): React.ReactElement {
     startDay();
   }, [startDay]);
 
+  const handleBackToTitle = useCallback(() => {
+    soundEngine.playClick();
+    soundEngine.setFeverMode(false);
+    clearShiftTimers();
+    saveGlobalPrefs(extractGlobalPrefs(saveRef.current));
+    const activeId = saveStoreRef.current.activeSlotId;
+    if (activeId) {
+      const nextStore = saveDataToSlot(saveStoreRef.current, activeId, saveRef.current);
+      saveStoreRef.current = nextStore;
+      setSaveStore(nextStore);
+    }
+    setGoalPopoverOpen(false);
+    setOrderDrawerOpen(false);
+    setCloseDrawerSeq((n) => n + 1);
+    setModal(null);
+    setIntroDish(null);
+    setScreen('title');
+  }, [clearShiftTimers]);
+
   const handleCreateNewGame = useCallback(
     (slotId: SaveSlotId, name: string, mode: GameMode) => {
       soundEngine.unlock();
@@ -1466,7 +1487,7 @@ export default function App(): React.ReactElement {
     ? customers.servedToday % 10 >= 6
     : isMonsoonLevel(save.day);
   isMonsoonRef.current = isMonsoonActive;
-  const dailySpecial = getDailySpecial(save.day, save.mode);
+  const dailySpecial = getDailySpecial(save.day, save.mode, save.upgrades, save.seenDishes);
   const starTargets = getDayStarTargets(save.day);
   const targetOrders = starTargets.ordersTarget;
   const servedRatio = customers.servedToday / Math.max(1, targetOrders);
@@ -1803,6 +1824,18 @@ export default function App(): React.ReactElement {
               title={`${ui.pauseTitle} (P)`}
             >
               <Pause size={18} />
+            </button>
+          )}
+
+          {screen === 'playing' && (
+            <button
+              type="button"
+              className="hud-icon-btn hud-home-btn"
+              onClick={handleBackToTitle}
+              aria-label={ui.homeBtnTitle}
+              title={ui.homeBtnTitle}
+            >
+              <Home size={18} aria-hidden="true" />
             </button>
           )}
         </div>
@@ -2235,14 +2268,7 @@ export default function App(): React.ReactElement {
         onOpenModal={setModal}
         onCloseModal={() => setModal(null)}
         onDismissIntro={handleDismissIntro}
-        onBackToTitle={() => {
-          soundEngine.setFeverMode(false);
-          setIsEndless(false);
-          isEndlessRef.current = false;
-          setModal(null);
-          setIntroDish(null);
-          setScreen('title');
-        }}
+        onBackToTitle={handleBackToTitle}
         onSetMode={(mode: GameMode) => updateSave((s) => ({ ...s, mode }))}
         onSetLanguage={(language: LanguageCode) => updateSave((s) => ({ ...s, language }))}
         onToggleMute={() => updateSave((s) => ({ ...s, muted: !s.muted }))}

@@ -427,6 +427,154 @@
   animation-delay: 0.42s;
 }
 
+/* Impatient (<25% patience) animated sweat-drop & urgent clock cue */
+.portrait-impatient-badge {
+  position: absolute;
+  top: 6%;
+  right: 6%;
+  z-index: 7;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px;
+  border-radius: 999px;
+  background: rgba(254, 242, 242, 0.92);
+  border: 1.5px solid #ef4444;
+  box-shadow: 0 2px 8px rgba(185, 28, 28, 0.36);
+  pointer-events: none;
+  animation: impatientBadgePulse 0.95s ease-in-out infinite;
+}
+
+.impatient-sweat-svg {
+  display: block;
+  filter: drop-shadow(0 1px 2px rgba(3, 105, 161, 0.35));
+}
+
+.impatient-clock-dot {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #dc2626;
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+}
+
+/* VIP Food Vlogger unmistakable golden camera badge & soft lens-sparkle halo */
+.painted-portrait-frame.is-vlogger {
+  filter: drop-shadow(0 0 14px rgba(250, 204, 21, 0.62));
+}
+
+.portrait-vlogger-fx {
+  position: absolute;
+  inset: -4% -6% 18% -6%;
+  pointer-events: none;
+  z-index: 7;
+}
+
+.portrait-vlogger-halo {
+  position: absolute;
+  inset: 6% 10% 10% 10%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(254, 240, 138, 0.44) 0%,
+    rgba(250, 204, 21, 0.16) 54%,
+    transparent 74%
+  );
+  animation: vloggerHaloPulse 2.1s ease-in-out infinite;
+}
+
+.portrait-vlogger-badge {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
+  border: 1.5px solid #fffbeb;
+  color: #451a03;
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(180, 83, 9, 0.48), 0 0 10px rgba(253, 224, 71, 0.72);
+}
+
+.vlogger-lens-spark {
+  position: absolute;
+  color: #fef08a;
+  filter: drop-shadow(0 0 6px rgba(245, 158, 11, 0.95));
+  animation: sparkFloat 1.45s ease-in-out infinite;
+}
+
+.vlogger-lens-spark.sp1 {
+  top: 16%;
+  left: 8%;
+}
+
+.vlogger-lens-spark.sp2 {
+  top: 20%;
+  right: 8%;
+  animation-delay: 0.55s;
+}
+
+@keyframes impatientBadgePulse {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -2px, 0) scale(1.08);
+  }
+}
+
+@keyframes vloggerHaloPulse {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+.dish-ring-wrap.is-urgent .ring-progress {
+  animation: urgentRingFlash 0.75s ease-in-out infinite;
+}
+
+@keyframes urgentRingFlash {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 2px rgba(239, 68, 68, 0.5));
+  }
+  50% {
+    filter: drop-shadow(0 0 7px rgba(239, 68, 68, 0.95));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portrait-impatient-badge,
+  .portrait-vlogger-halo,
+  .vlogger-lens-spark,
+  .dish-ring-wrap.is-urgent .ring-progress {
+    animation: none;
+  }
+}
+
+[data-reduced-motion='true'] .portrait-impatient-badge,
+[data-reduced-motion='true'] .portrait-vlogger-halo,
+[data-reduced-motion='true'] .vlogger-lens-spark,
+[data-reduced-motion='true'] .dish-ring-wrap.is-urgent .ring-progress {
+  animation: none !important;
+}
+
 .customer-nameplate {
   position: absolute;
   bottom: 10px;
@@ -924,6 +1072,17 @@ button.order-bubble-main:hover {
   background: #fef2f2;
   border-color: #f87171;
   box-shadow: 0 1px 2px rgba(153, 27, 27, 0.18);
+}
+
+.topping-pref-chip.is-step-pending {
+  background: #fff8eb;
+  border-color: #eab367;
+  box-shadow: 0 1px 2px rgba(146, 64, 14, 0.14);
+}
+
+.topping-pref-chip.is-extra-chip {
+  background: #fef9c3;
+  border-color: #eab308;
 }
 
 .topping-pref-art {
@@ -2399,6 +2558,48 @@ button.order-bubble-main:hover {
     width: 26px;
     height: 26px;
     border-radius: 8px;
+  }
+
+  /* Keep inline mini-step icon strip crisp and non-overlapping on mobile landscape tickets */
+  .ticket-topping-prefs.is-compact {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 2px 1px;
+    margin-top: 0;
+    border-top: 1px dashed rgba(217, 141, 69, 0.28);
+  }
+
+  .ticket-topping-prefs.is-compact .topping-pref-chip {
+    width: 23px;
+    height: 23px;
+    padding: 1px;
+    border-radius: 7px;
+  }
+
+  .ticket-topping-prefs.is-compact .topping-pref-art,
+  .ticket-topping-prefs.is-compact .topping-pref-art > svg {
+    width: 18px !important;
+    height: 18px !important;
+  }
+
+  .ticket-topping-prefs.is-compact .topping-pref-mark {
+    width: 12px;
+    height: 12px;
+    right: -3px;
+    bottom: -3px;
+  }
+
+  .portrait-vlogger-badge {
+    font-size: 9.5px;
+    padding: 1px 5px;
+  }
+
+  .portrait-impatient-badge {
+    top: 2%;
+    right: 2%;
+    padding: 1px 3px;
   }
 
   /* Keep bubble ultra-crisp beside head on short phone screens; tap arrow or bubble for full checklist */

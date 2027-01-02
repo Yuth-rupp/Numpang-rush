@@ -276,59 +276,142 @@ function ModifierIcon({ mod }: { mod: OrderModifier }): React.ReactElement {
 function ToppingPrefStrip({
   dishId,
   modifiers,
+  checklist,
   language,
   compact = false,
 }: {
   dishId: DishId;
   modifiers: OrderModifier[];
+  checklist?: Array<{ key: string; label: string; done: boolean }>;
   language: LanguageCode;
   compact?: boolean;
 }): React.ReactElement | null {
   if (
-    dishId !== 'num_pang' &&
-    dishId !== 'num_pang_special' &&
-    dishId !== 'bai_sach_chrouk'
+    dishId === 'num_pang' ||
+    dishId === 'num_pang_special' ||
+    dishId === 'bai_sach_chrouk'
   ) {
-    return null;
+    const hasSkip =
+      modifiers.includes('no_pickles') ||
+      modifiers.includes('no_herbs') ||
+      modifiers.includes('no_chili');
+    const items: Array<{ key: string; wanted: boolean; label: string; isExtra?: boolean }> = [
+      {
+        key: 'pickles',
+        wanted: !modifiers.includes('no_pickles'),
+        label: language === 'km' ? 'ជ្រក់' : 'Pickles',
+      },
+      {
+        key: 'herbs',
+        wanted: !modifiers.includes('no_herbs'),
+        label: language === 'km' ? 'ជី' : 'Herbs',
+      },
+      {
+        key: 'chili',
+        wanted: !modifiers.includes('no_chili'),
+        label: language === 'km' ? 'ម្ទេស' : 'Chili',
+      },
+    ];
+    if (modifiers.includes('add_egg') || dishId === 'bai_sach_chrouk') {
+      items.push({
+        key: 'egg',
+        wanted: true,
+        label: language === 'km' ? 'ពងចៀន' : 'Egg',
+        isExtra: true,
+      });
+    }
+    if (modifiers.includes('double_pork') || dishId === 'num_pang_special') {
+      items.push({
+        key: 'pork',
+        wanted: true,
+        label: language === 'km' ? 'សាច់ជ្រូក×២' : '2× Pork',
+        isExtra: true,
+      });
+    }
+    return (
+      <div
+        className={`ticket-topping-prefs ${compact ? 'is-compact' : ''} ${hasSkip ? 'has-skip' : ''}`}
+        aria-label={language === 'km' ? 'គ្រឿងផ្សំលើប័ណ្ណ' : 'Topping preferences'}
+      >
+        {items.map((it) => (
+          <span
+            key={it.key}
+            className={`topping-pref-chip ${it.wanted ? 'is-wanted' : 'is-skipped'} ${
+              it.isExtra ? 'is-extra-chip' : ''
+            }`}
+            title={it.wanted ? it.label : `${language === 'km' ? 'គ្មាន' : 'No'} ${it.label}`}
+          >
+            <span className="topping-pref-art" aria-hidden="true">
+              <DishStepIconSvg iconKey={it.key} />
+            </span>
+            <span className={`topping-pref-mark ${it.wanted ? 'ok' : 'no'}`} aria-hidden="true">
+              {it.wanted ? <Check size={10} strokeWidth={3.5} /> : <X size={10} strokeWidth={3.5} />}
+            </span>
+          </span>
+        ))}
+      </div>
+    );
   }
-  const hasSkip =
-    modifiers.includes('no_pickles') ||
-    modifiers.includes('no_herbs') ||
-    modifiers.includes('no_chili');
-  const items: Array<{ key: 'pickles' | 'herbs' | 'chili'; wanted: boolean; label: string }> = [
-    {
-      key: 'pickles',
-      wanted: !modifiers.includes('no_pickles'),
-      label: language === 'km' ? 'ជ្រក់' : 'Pickles',
-    },
-    {
-      key: 'herbs',
-      wanted: !modifiers.includes('no_herbs'),
-      label: language === 'km' ? 'ជី' : 'Herbs',
-    },
-    {
-      key: 'chili',
-      wanted: !modifiers.includes('no_chili'),
-      label: language === 'km' ? 'ម្ទេស' : 'Chili',
-    },
-  ];
+
+  // Inline mini-step icons for Drinks (Iced Coffee, Lime Tea, Sugarcane) & Bowls (Mango Rice, Num Banh Chok)
+  if (!checklist || checklist.length === 0) return null;
+  const noIce = modifiers.includes('no_ice');
+  const stepChips: Array<{
+    key: string;
+    iconKey: string;
+    label: string;
+    state: 'done' | 'pending' | 'skipped';
+  }> = checklist
+    .map((st, idx) => ({
+      key: `${st.key}-${idx}`,
+      iconKey: getStepIconKey(st.key, dishId, modifiers),
+      label: st.label,
+      state: (st.done ? 'done' : 'pending') as 'done' | 'pending',
+    }))
+    .filter((st) => st.iconKey !== 'glass')
+    .slice(0, 4);
+
+  if (noIce && (dishId === 'coffee' || dishId === 'lime_tea' || dishId === 'sugarcane')) {
+    stepChips.push({
+      key: 'ice-skip',
+      iconKey: 'ice',
+      label: language === 'km' ? 'គ្មានទឹកកក' : 'No Ice',
+      state: 'skipped',
+    });
+  }
+
   return (
     <div
-      className={`ticket-topping-prefs ${compact ? 'is-compact' : ''} ${hasSkip ? 'has-skip' : ''}`}
-      aria-label={language === 'km' ? 'គ្រឿងផ្សំលើប័ណ្ណ' : 'Topping preferences'}
+      className={`ticket-topping-prefs is-step-strip ${compact ? 'is-compact' : ''} ${
+        noIce ? 'has-skip' : ''
+      }`}
+      aria-label={language === 'km' ? 'ជំហានម្ហូប' : 'Order steps'}
     >
-      {items.map((it) => (
+      {stepChips.map((chip) => (
         <span
-          key={it.key}
-          className={`topping-pref-chip ${it.wanted ? 'is-wanted' : 'is-skipped'}`}
-          title={it.wanted ? it.label : `${language === 'km' ? 'គ្មាន' : 'No'} ${it.label}`}
+          key={chip.key}
+          className={`topping-pref-chip is-mini-step ${
+            chip.state === 'done'
+              ? 'is-wanted is-step-done'
+              : chip.state === 'skipped'
+              ? 'is-skipped'
+              : 'is-step-pending'
+          }`}
+          title={chip.label}
         >
           <span className="topping-pref-art" aria-hidden="true">
-            <DishStepIconSvg iconKey={it.key} />
+            <DishStepIconSvg iconKey={chip.iconKey} />
           </span>
-          <span className={`topping-pref-mark ${it.wanted ? 'ok' : 'no'}`} aria-hidden="true">
-            {it.wanted ? <Check size={11} strokeWidth={3.5} /> : <X size={11} strokeWidth={3.5} />}
-          </span>
+          {chip.state === 'done' && (
+            <span className="topping-pref-mark ok" aria-hidden="true">
+              <Check size={10} strokeWidth={3.5} />
+            </span>
+          )}
+          {chip.state === 'skipped' && (
+            <span className="topping-pref-mark no" aria-hidden="true">
+              <X size={10} strokeWidth={3.5} />
+            </span>
+          )}
         </span>
       ))}
     </div>
@@ -762,6 +845,7 @@ export function CustomerCounter({
         decorLevel={decorLevel}
         paused={paused}
         isFestivalDay={isFestivalDay}
+        isMonsoon={isMonsoonActive}
         festiveDecorLevel={festiveDecorLevel}
         reducedMotion={reducedMotion}
       />
@@ -771,21 +855,6 @@ export function CustomerCounter({
         aria-hidden="true"
       />
       <DistrictLandmark districtId={district.id} />
-      {isMonsoonActive && (
-        <div className="monsoon-rain-layer" aria-hidden="true">
-          {Array.from({ length: 28 }).map((_, i) => (
-            <span
-              key={i}
-              className="monsoon-drop"
-              style={{
-                left: `${(i * 3.7 + (i % 3) * 1.4) % 100}%`,
-                animationDelay: `${((i * 0.13) % 0.9).toFixed(2)}s`,
-                animationDuration: `${(0.56 + (i % 4) * 0.08).toFixed(2)}s`,
-              }}
-            />
-          ))}
-        </div>
-      )}
 
       {/* Hanging Phnom Penh silk lanterns, marigold garlands & Khmer New Year canopy */}
       <div className="lantern-canopy" aria-hidden="true">
@@ -981,6 +1050,8 @@ export function CustomerCounter({
             cust.receivedDishVisible
           ) {
             mood = 'happy';
+          } else if (isUrgentPatience) {
+            mood = 'impatient';
           } else if (cust.status === 'waiting' && cust.greetRemainingMs > 0) {
             mood = 'greeting';
           }
@@ -1179,11 +1250,12 @@ export function CustomerCounter({
                   )}
                 </div>
 
-                {/* Large picture icons (green tick = wanted, red X = skipped) visible on both desktop & phone landscape */}
+                {/* Inline picture icons (green tick = done/wanted, red X = skipped) visible on both desktop & phone landscape */}
                 {cust.status === 'waiting' && (
                   <ToppingPrefStrip
                     dishId={displayItem.dishId}
                     modifiers={displayItem.modifiers}
+                    checklist={checklist}
                     language={language}
                     compact
                   />
@@ -1403,7 +1475,11 @@ export function CustomerCounter({
                 }
               >
                 <div className="portrait-turn-shell" style={portraitTurnStyle}>
-                  <CustomerPortrait char={char} mood={isWalkingIn || isWalkingOut ? 'calm' : mood} />
+                  <CustomerPortrait
+                    char={char}
+                    mood={isWalkingIn || isWalkingOut ? 'calm' : mood}
+                    isVlogger={Boolean(cust.order.isVlogger)}
+                  />
                   {(cust.status === 'serving' || isWalkingOut) &&
                     cust.receivedDishVisible &&
                     cust.servedDishId && (

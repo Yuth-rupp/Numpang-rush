@@ -133,7 +133,7 @@ export const DISH_SPECS: Record<DishId, DishSpec> = {
     khmer: 'តែក្រូចឆ្មារទឹកកក',
     shortName: 'Lime Tea',
     basePrice: 9,
-    unlockDay: 1,
+    unlockDay: 3,
     stationHint: 'Drinks Bar',
     steps: [
       'Tap the brass kettle to steep amber red tea',
@@ -181,7 +181,7 @@ export const DISH_SPECS: Record<DishId, DishSpec> = {
     khmer: 'នំបញ្ចុក',
     shortName: 'Num Banh Chok',
     basePrice: 13,
-    unlockDay: 2,
+    unlockDay: 7,
     stationHint: 'Gravy Pot · Board',
     steps: [
       'Set a stoneware noodle bowl on the board',
@@ -206,7 +206,7 @@ export const DISH_SPECS: Record<DishId, DishSpec> = {
     khmer: 'បាយដំណើបស្វាយ',
     shortName: 'Mango Rice',
     basePrice: 11,
-    unlockDay: 2,
+    unlockDay: 5,
     stationHint: 'Steamer · Board',
     steps: [
       'Steam pandan sticky rice in the bamboo basket',
@@ -231,7 +231,7 @@ export const DISH_SPECS: Record<DishId, DishSpec> = {
     khmer: 'បាយសាច់ជ្រូក',
     shortName: 'Pork & Egg Rice',
     basePrice: 15,
-    unlockDay: 3,
+    unlockDay: 13,
     stationHint: 'Grill · Steamer · Board',
     steps: [
       'Place a ceramic plate & scoop steamed rice',
@@ -264,7 +264,7 @@ export const DISH_SPECS: Record<DishId, DishSpec> = {
     khmer: 'នំប៉័ងប៉ាតេពិសេស',
     shortName: 'Royal Special',
     basePrice: 18,
-    unlockDay: 4,
+    unlockDay: 16,
     stationHint: 'Grill · Skillet · Board',
     steps: [
       'Toast, slice baguette & spread liver pâté',
@@ -1016,24 +1016,16 @@ export function persistSave(save: SaveData): void {
 
 export function getUnlockedDishes(
   day: number,
-  mode?: 'cozy' | 'chef',
-  upgrades?: Record<string, number>
+  _mode?: 'cozy' | 'chef',
+  upgrades?: Record<string, number>,
+  seenDishes?: Record<string, boolean>
 ): DishId[] {
   const hasCane = (upgrades?.sugarcane_press || 0) >= 1;
-  if (mode === 'cozy') {
-    const base: DishId[] =
-      day <= 1
-        ? ['coffee', 'num_pang']
-        : day === 2
-        ? ['coffee', 'num_pang', 'num_banh_chok']
-        : day === 3
-        ? ['coffee', 'num_pang', 'num_banh_chok', 'bai_sach_chrouk']
-        : (Object.keys(DISH_SPECS) as DishId[]).filter((id) => DISH_SPECS[id].unlockDay <= day);
-    if (hasCane && !base.includes('sugarcane')) return [...base, 'sugarcane'];
-    return base;
-  }
   return (Object.keys(DISH_SPECS) as DishId[]).filter(
-    (id) => DISH_SPECS[id].unlockDay <= day || (id === 'sugarcane' && hasCane)
+    (id) =>
+      DISH_SPECS[id].unlockDay <= day ||
+      (id === 'sugarcane' && hasCane) ||
+      Boolean(seenDishes?.[id])
   );
 }
 
@@ -1052,9 +1044,10 @@ export function getUnlockedCounterFeatures(
   day: number,
   mode?: 'cozy' | 'chef',
   activeOrders?: Array<{ dishId: DishId; modifiers: OrderModifier[]; secondaryItem?: { dishId: DishId; modifiers: OrderModifier[] } }>,
-  upgrades?: Record<string, number>
+  upgrades?: Record<string, number>,
+  seenDishes?: Record<string, boolean>
 ): UnlockedCounterFeatures {
-  const dishes = getUnlockedDishes(day, mode, upgrades);
+  const dishes = getUnlockedDishes(day, mode, upgrades, seenDishes);
   const dishSet = new Set<DishId>(dishes);
   let orderNeedsEgg = false;
   if (activeOrders) {
@@ -1182,11 +1175,15 @@ export function getOrdersForDay(day: number): number {
 }
 
 /** Deterministic daily special rotating across dishes unlocked by that day. */
-export function getDailySpecial(day: number, mode?: 'cozy' | 'chef'): DishId {
+export function getDailySpecial(
+  day: number,
+  mode?: 'cozy' | 'chef',
+  upgrades?: Record<string, number>,
+  seenDishes?: Record<string, boolean>
+): DishId {
   if (day <= 1) return 'num_pang';
-  if (day === 2) return 'num_banh_chok';
-  if (day === 3) return 'bai_sach_chrouk';
-  const unlocked = getUnlockedDishes(day, mode);
+  const unlocked = getUnlockedDishes(day, mode, upgrades, seenDishes);
+  if (unlocked.length === 0) return 'num_pang';
   return unlocked[(day - 1) % unlocked.length] || 'num_pang';
 }
 
@@ -1227,29 +1224,31 @@ export function getDayStarTargets(day: number): {
   };
 }
 
-export function getNextDayUnlockNote(completedDay: number, mode?: 'cozy' | 'chef'): string {
-  if (mode === 'cozy') {
-    if (completedDay === 1) return 'Tomorrow: Num Banh Chok (Rice Noodles)';
-    if (completedDay === 2) return 'Tomorrow: Bai Sach Chrouk (Pork & Egg Rice)';
-    if (completedDay === 3) {
-      return 'Tomorrow: Lime Tea, Mango Rice, Special Num Pang, Combos & Tuk-Tuk Delivery!';
-    }
-    if (isKhmerNewYearDay(completedDay + 1)) {
-      return 'Tomorrow: Khmer New Year Festival Day! Festive decor & +5¢ special orders!';
-    }
-    return '';
+export function getNextDayUnlockNote(completedDay: number, _mode?: 'cozy' | 'chef'): string {
+  const next = completedDay + 1;
+  if (next === 3) {
+    return 'Next Level: Kampot Iced Lime Tea unlocked at the Drinks Bar!';
   }
-  if (completedDay === 1) {
-    return 'Tomorrow: Num Banh Chok, Mango Rice, 2-Item Combos & Rush Hour!';
+  if (next === 4) {
+    return 'Next Level: Tropical Monsoon Rush (+40% rain tips) & Tuk-Tuk Delivery!';
   }
-  if (completedDay === 2) {
-    return 'Tomorrow: Bai Sach Chrouk (Pork & Egg Rice) & Cast-Iron Skillet';
+  if (next === 5) {
+    return 'Next Level: Kampot Mango Sticky Rice & Bamboo Steamer unlocked!';
   }
-  if (completedDay === 3) {
-    return 'Tomorrow: Royal Special Num Pang & Tuk-Tuk Delivery Orders!';
+  if (next === 7) {
+    return 'Next District: Central Market & Khmer Num Banh Chok (Rice Noodles)!';
   }
-  if (isKhmerNewYearDay(completedDay + 1)) {
-    return 'Tomorrow: Khmer New Year Festival Day! Festive decor & +5¢ special orders!';
+  if (next === 13) {
+    return 'Next District: Russian Market & Bai Sach Chrouk (Pork & Egg Rice)!';
+  }
+  if (next === 16) {
+    return 'Next Level: Royal Special Num Pang (2× Glazed Pork & Crispy Egg)!';
+  }
+  if (next === 19) {
+    return 'Next District: Night Market & Fresh Sugarcane Press (Teuk Ompov)!';
+  }
+  if (isKhmerNewYearDay(next)) {
+    return 'Next Level: Festival Rush Finale! Festive decor & +5¢ special orders!';
   }
   return '';
 }
