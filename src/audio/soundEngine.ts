@@ -1356,6 +1356,19 @@ class SoundEngine {
     this.tone(659.25, 0.14, 'triangle', 0.18, 0.16);
     this.tone(880, 0.34, 'sine', 0.2, 0.24);
   }
+
+  /** Warm ascending pentatonic chime when crossing 1★, 2★, or 3★ mid-shift. */
+  public playStarMilestone(stars: 1 | 2 | 3): void {
+    this.duckMusic(0.42, 750);
+    const chords: Record<1 | 2 | 3, number[]> = {
+      1: [587.33, 880.0],
+      2: [587.33, 783.99, 1046.5],
+      3: [587.33, 783.99, 1046.5, 1318.5],
+    };
+    chords[stars].forEach((freq, idx) => {
+      this.tone(freq, 0.16 + idx * 0.04, idx === chords[stars].length - 1 ? 'sine' : 'triangle', 0.16, idx * 0.07);
+    });
+  }
 }
 
 export const soundEngine = new SoundEngine();

@@ -104,9 +104,8 @@ export function useDrinks({
   const glassRef = useRef(glass);
   glassRef.current = glass;
 
-  const setGlass = useCallback<React.Dispatch<React.SetStateAction<DrinkGlassState>>>(
-    (action) => {
-      const idx = activeGlassIdxRef.current;
+  const setGlassAt = useCallback(
+    (idx: 0 | 1, action: React.SetStateAction<DrinkGlassState>) => {
       setGlasses((prev) => {
         const cur = prev[idx];
         const nextVal =
@@ -120,6 +119,30 @@ export function useDrinks({
       });
     },
     []
+  );
+
+  const setGlass = useCallback<React.Dispatch<React.SetStateAction<DrinkGlassState>>>(
+    (action) => {
+      setGlassAt(activeGlassIdxRef.current, action);
+    },
+    [setGlassAt]
+  );
+
+  const pickTargetGlassSlot = useCallback(
+    (predicate: (g: DrinkGlassState) => boolean): 0 | 1 => {
+      const curIdx = activeGlassIdxRef.current;
+      if (getCoasterCount(upgrades) !== 2) return curIdx;
+      const curGlasses = glassesRef.current;
+      if (predicate(curGlasses[curIdx])) return curIdx;
+      const otherIdx: 0 | 1 = curIdx === 0 ? 1 : 0;
+      if (predicate(curGlasses[otherIdx])) {
+        activeGlassIdxRef.current = otherIdx;
+        setActiveGlassIndex(otherIdx);
+        return otherIdx;
+      }
+      return curIdx;
+    },
+    [upgrades]
   );
   const brewerRef = useRef(brewer);
   brewerRef.current = brewer;
@@ -181,30 +204,41 @@ export function useDrinks({
     return [];
   }, []);
 
+  const getTargetBandForGlass = useCallback(
+    (targetGlass: DrinkGlassState): [number, number] => {
+      const teaMods = findWaitingDrinkMods('lime_tea');
+      const coffeeMods = findWaitingDrinkMods('coffee');
+      const waitingTea = customersRef.current.some(
+        (c) =>
+          c.status === 'waiting' &&
+          getUnservedOrderItems(c.order).some((it) => it.dishId === 'lime_tea')
+      );
+      const waitingCoffee = customersRef.current.some(
+        (c) =>
+          c.status === 'waiting' &&
+          getUnservedOrderItems(c.order).some((it) => it.dishId === 'coffee')
+      );
+      const isTeaMode =
+        targetGlass.drinkBase === 'tea' ||
+        targetGlass.limeSqueezes > 0 ||
+        (targetGlass.drinkBase === null && waitingTea && !waitingCoffee);
+      const wantsLight = isTeaMode
+        ? teaMods.includes('light_sweet')
+        : coffeeMods.includes('light_sweet');
+      return isTeaMode
+        ? wantsLight
+          ? SYRUP_TARGET_LIGHT
+          : SYRUP_TARGET_REGULAR
+        : wantsLight
+        ? MILK_TARGET_LIGHT
+        : MILK_TARGET_REGULAR;
+    },
+    [findWaitingDrinkMods]
+  );
+
   const getActiveTargetBand = useCallback((): [number, number] => {
-    const teaMods = findWaitingDrinkMods('lime_tea');
-    const coffeeMods = findWaitingDrinkMods('coffee');
-    const waitingTea = customersRef.current.some(
-      (c) => c.status === 'waiting' && getUnservedOrderItems(c.order).some((it) => it.dishId === 'lime_tea')
-    );
-    const waitingCoffee = customersRef.current.some(
-      (c) => c.status === 'waiting' && getUnservedOrderItems(c.order).some((it) => it.dishId === 'coffee')
-    );
-    const isTeaMode =
-      glassRef.current.drinkBase === 'tea' ||
-      glassRef.current.limeSqueezes > 0 ||
-      (glassRef.current.drinkBase === null && waitingTea && !waitingCoffee);
-    const wantsLight = isTeaMode
-      ? teaMods.includes('light_sweet')
-      : coffeeMods.includes('light_sweet');
-    return isTeaMode
-      ? wantsLight
-        ? SYRUP_TARGET_LIGHT
-        : SYRUP_TARGET_REGULAR
-      : wantsLight
-      ? MILK_TARGET_LIGHT
-      : MILK_TARGET_REGULAR;
-  }, [findWaitingDrinkMods]);
+    return getTargetBandForGlass(glassRef.current);
+  }, [getTargetBandForGlass]);
 
   const resetDrinks = useCallback(
     (up: Record<string, number>, initialShots = 0) => {
@@ -307,50 +341,73 @@ export function useDrinks({
   const handleStartMilkPour = useCallback(() => {
     soundEngine.unlock();
     if (!allowTap('milk-pour')) return;
-    if (!glassRef.current.hasGlass) {
+    const targetIdx = pickTargetGlassSlot((g) => {
+      if (!g.hasGlass || g.drinkBase === 'sugarcane') return false;
+      const b = getTargetBandForGlass(g);
+      return !(g.milkPct >= b[0] && g.milkPct <= b[1]);
+    });
+    const targetGlass = glassesRef.current[targetIdx];
+    if (!targetGlass.hasGlass) {
       onSoftShake?.('obj-milk');
       showToast('Place a tall glass on the mat first!');
       return;
     }
-    const band = getActiveTargetBand();
+    if (targetGlass.drinkBase === 'sugarcane') {
+      onSoftShake?.('obj-milk');
+      showToast('Sugarcane juice does not use milk or syrup.');
+      return;
+    }
+    const band = getTargetBandForGlass(targetGlass);
     const targetPct = Math.round((band[0] + band[1]) * 0.5);
-    if (glassRef.current.milkPct >= band[0] && glassRef.current.milkPct <= band[1]) {
+    if (targetGlass.milkPct >= band[0] && targetGlass.milkPct <= band[1]) {
       return;
     }
     soundEngine.playPerfectChime();
     setPerfectPourAt(performance.now());
-    setGlass((prev) => ({
+    setGlassAt(targetIdx, (prev) => ({
       ...prev,
       isPouringMilk: false,
       milkPct: targetPct,
       lastActionAt: performance.now(),
     }));
-  }, [allowTap, getActiveTargetBand, onSoftShake, showToast]);
+  }, [allowTap, getTargetBandForGlass, onSoftShake, pickTargetGlassSlot, setGlassAt, showToast]);
 
   const handleEndMilkPour = useCallback(
     (_durationMs: number) => {
       // One-tap exact pour handles everything on click/tap; keep harmless no-op for legacy callers.
       setGlass((prev) => (prev.isPouringMilk ? { ...prev, isPouringMilk: false } : prev));
     },
-    []
+    [setGlass]
   );
 
   const handleAddIce = useCallback(() => {
     if (!allowTap('ice')) return;
-    if (!glassRef.current.hasGlass) {
+    const targetIdx = pickTargetGlassSlot((g) => g.hasGlass && !g.hasIce);
+    const targetGlass = glassesRef.current[targetIdx];
+    if (!targetGlass.hasGlass) {
       onSoftShake?.('obj-ice');
       showToast('Place a tall glass first to add crushed ice.');
       return;
     }
-    if (glassRef.current.hasIce) return;
+    if (targetGlass.hasIce) return;
     soundEngine.playIceClink();
-    setGlass((prev) => ({ ...prev, hasIce: true, lastActionAt: performance.now() }));
-  }, [allowTap, onSoftShake, showToast]);
+    setGlassAt(targetIdx, (prev) => ({ ...prev, hasIce: true, lastActionAt: performance.now() }));
+  }, [allowTap, onSoftShake, pickTargetGlassSlot, setGlassAt, showToast]);
 
   const handlePourEspresso = useCallback(() => {
     if (!allowTap('espresso')) return;
     const curBrewer = brewerRef.current;
-    if (!glassRef.current.hasGlass) {
+    const coffeeMods = findWaitingDrinkMods('coffee');
+    const reqShots = coffeeMods.includes('double_shot') ? 2 : 1;
+    const targetIdx = pickTargetGlassSlot(
+      (g) =>
+        g.hasGlass &&
+        g.drinkBase !== 'tea' &&
+        g.drinkBase !== 'sugarcane' &&
+        (g.espressoShots < reqShots || g.stirPct < 100)
+    );
+    const targetGlass = glassesRef.current[targetIdx];
+    if (!targetGlass.hasGlass) {
       onSoftShake?.('obj-espresso');
       showToast('Place a tall glass first.');
       return;
@@ -364,15 +421,17 @@ export function useDrinks({
       showToast('Kettle is empty — tap the brass kettle to brew fresh roast!');
       return;
     }
-    if (glassRef.current.drinkBase === 'tea') {
+    if (targetGlass.drinkBase === 'tea' || targetGlass.drinkBase === 'sugarcane') {
       onSoftShake?.('obj-espresso');
-      showToast(modeRef.current === 'cozy' ? 'Glass already has tea!' : 'This glass already has red tea — dump it first to make coffee.');
+      showToast(
+        modeRef.current === 'cozy'
+          ? 'Glass already has another drink — tap Bin (0¢) to clear!'
+          : 'This glass already has another drink — dump it first to make coffee.'
+      );
       return;
     }
-    const coffeeMods = findWaitingDrinkMods('coffee');
-    const reqShots = coffeeMods.includes('double_shot') ? 2 : 1;
-    const curShots = glassRef.current.espressoShots;
-    if (curShots >= reqShots && glassRef.current.stirPct >= 100) {
+    const curShots = targetGlass.espressoShots;
+    if (curShots >= reqShots && targetGlass.stirPct >= 100) {
       return;
     }
     const nextShots = Math.max(curShots, reqShots);
@@ -386,7 +445,7 @@ export function useDrinks({
         shotsRemaining: Math.max(0, prev.shotsRemaining - Math.min(prev.shotsRemaining, shotDelta)),
       }));
     }
-    setGlass((prev) => ({
+    setGlassAt(targetIdx, (prev) => ({
       ...prev,
       drinkBase: 'coffee',
       espressoShots: nextShots,
@@ -397,12 +456,20 @@ export function useDrinks({
     if (reqShots >= 2) {
       showToast('Double shot poured!', 1200);
     }
-  }, [allowTap, clearKettleConfirm, findWaitingDrinkMods, onSoftShake, showToast]);
+  }, [allowTap, clearKettleConfirm, findWaitingDrinkMods, onSoftShake, pickTargetGlassSlot, setGlassAt, showToast]);
 
   const handlePourTea = useCallback(() => {
     if (!allowTap('tea')) return;
     const curBrewer = brewerRef.current;
-    if (!glassRef.current.hasGlass) {
+    const targetIdx = pickTargetGlassSlot(
+      (g) =>
+        g.hasGlass &&
+        g.drinkBase !== 'coffee' &&
+        g.drinkBase !== 'sugarcane' &&
+        (g.espressoShots < 1 || g.stirPct < 100)
+    );
+    const targetGlass = glassesRef.current[targetIdx];
+    if (!targetGlass.hasGlass) {
       onSoftShake?.('obj-tea');
       showToast('Place a tall glass first.');
       return;
@@ -416,12 +483,16 @@ export function useDrinks({
       showToast('Kettle is empty — tap the brass kettle to steep amber tea!');
       return;
     }
-    if (glassRef.current.drinkBase === 'coffee') {
+    if (targetGlass.drinkBase === 'coffee' || targetGlass.drinkBase === 'sugarcane') {
       onSoftShake?.('obj-tea');
-      showToast(modeRef.current === 'cozy' ? 'Glass already has coffee!' : 'This glass already has espresso — dump it first to make lime tea.');
+      showToast(
+        modeRef.current === 'cozy'
+          ? 'Glass already has another drink — tap Bin (0¢) to clear!'
+          : 'This glass already has another drink — dump it first to make lime tea.'
+      );
       return;
     }
-    if (glassRef.current.espressoShots >= 1 && glassRef.current.stirPct >= 100) {
+    if (targetGlass.espressoShots >= 1 && targetGlass.stirPct >= 100) {
       return;
     }
     clearKettleConfirm();
@@ -430,7 +501,7 @@ export function useDrinks({
     if (modeRef.current !== 'cozy') {
       setBrewer((prev) => ({ ...prev, shotsRemaining: Math.max(0, prev.shotsRemaining - 1) }));
     }
-    setGlass((prev) => ({
+    setGlassAt(targetIdx, (prev) => ({
       ...prev,
       drinkBase: 'tea',
       espressoShots: Math.max(1, prev.espressoShots),
@@ -438,7 +509,7 @@ export function useDrinks({
       espressoWarmth: curBrewer.warmth,
       lastActionAt: performance.now(),
     }));
-  }, [allowTap, clearKettleConfirm, onSoftShake, showToast]);
+  }, [allowTap, clearKettleConfirm, onSoftShake, pickTargetGlassSlot, setGlassAt, showToast]);
 
   const handlePressSugarcane = useCallback(() => {
     if (!allowTap('sugarcane')) return;
@@ -515,16 +586,24 @@ export function useDrinks({
 
   const handleSqueezeLime = useCallback(() => {
     if (!allowTap('lime')) return;
-    if (!glassRef.current.hasGlass) {
+    const teaMods = findWaitingDrinkMods('lime_tea');
+    const reqLime = teaMods.includes('extra_lime') ? 2 : 1;
+    const targetIdx = pickTargetGlassSlot(
+      (g) =>
+        g.hasGlass &&
+        g.drinkBase !== 'coffee' &&
+        g.drinkBase !== 'sugarcane' &&
+        g.limeSqueezes < reqLime
+    );
+    const targetGlass = glassesRef.current[targetIdx];
+    if (!targetGlass.hasGlass) {
       onSoftShake?.('obj-lime');
       showToast('Place a tall glass first.');
       return;
     }
-    const teaMods = findWaitingDrinkMods('lime_tea');
-    const reqLime = teaMods.includes('extra_lime') ? 2 : 1;
-    if (glassRef.current.limeSqueezes >= reqLime) return;
+    if (targetGlass.limeSqueezes >= reqLime) return;
     soundEngine.playLimeSqueeze();
-    setGlass((prev) => ({
+    setGlassAt(targetIdx, (prev) => ({
       ...prev,
       limeSqueezes: reqLime,
       lastActionAt: performance.now(),
@@ -532,7 +611,7 @@ export function useDrinks({
     if (reqLime >= 2) {
       showToast('Extra Kampot lime squeezed (2×)!', 1100);
     }
-  }, [allowTap, findWaitingDrinkMods, onSoftShake, showToast]);
+  }, [allowTap, findWaitingDrinkMods, onSoftShake, pickTargetGlassSlot, setGlassAt, showToast]);
 
   const handleStirCoffee = useCallback(
     (_amount: number) => {
@@ -545,28 +624,41 @@ export function useDrinks({
       soundEngine.playSpoonStir();
       setGlass((prev) => ({ ...prev, stirPct: 100 }));
     },
-    [allowTap, onSoftShake, showToast]
+    [allowTap, onSoftShake, setGlass, showToast]
   );
+
+  const clearGlassSlotAt = useCallback((idx: 0 | 1) => {
+    setGlasses((prev) => {
+      const copy = [...prev];
+      copy[idx] = createEmptyGlass();
+      return copy;
+    });
+  }, []);
 
   const handleClearDrinkAt = useCallback(
     (idx: 0 | 1) => {
+      clearGlassSlotAt(idx);
       if (modeRef.current === 'cozy') {
-        onSoftShake?.('obj-glass');
+        soundEngine.playTrashToss();
+        showToast('Drink cleared (0¢)', 1200);
         return;
       }
-      setGlasses((prev) => {
-        const copy = [...prev];
-        copy[idx] = createEmptyGlass();
-        return copy;
-      });
       chargeWaste('Drink poured out');
     },
-    [chargeWaste, onSoftShake]
+    [chargeWaste, clearGlassSlotAt, showToast]
   );
 
   const handleClearDrink = useCallback(() => {
-    handleClearDrinkAt(activeGlassIdxRef.current);
-  }, [handleClearDrinkAt]);
+    const active = activeGlassIdxRef.current;
+    if (getCoasterCount(upgrades) === 2 && !glassesRef.current[active].hasGlass) {
+      const other: 0 | 1 = active === 0 ? 1 : 0;
+      if (glassesRef.current[other].hasGlass) {
+        handleClearDrinkAt(other);
+        return;
+      }
+    }
+    handleClearDrinkAt(active);
+  }, [handleClearDrinkAt, upgrades]);
 
   const handleStartSteam = useCallback(() => {
     const cur = steamerRef.current;
@@ -678,6 +770,7 @@ export function useDrinks({
     handleStirCoffee,
     handleClearDrink,
     handleClearDrinkAt,
+    clearGlassSlotAt,
     handleStartSteam,
     handleScoopRice,
   };

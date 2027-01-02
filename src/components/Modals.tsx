@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Award,
@@ -46,6 +46,7 @@ import {
   REGULARS,
   UPGRADES,
   type UpgradeCategory,
+  getDayStarTargets,
   getDishMastery,
   getFriendshipLevel,
   getOrdersForDay,
@@ -185,6 +186,19 @@ export function Modals({
 }: ModalsProps): React.ReactElement | null {
   const [codexTab, setCodexTab] = useState<'recipes' | 'regulars' | 'stats'>('recipes');
   const [shopTab, setShopTab] = useState<UpgradeCategory>('gear');
+  const [justBoughtId, setJustBoughtId] = useState<string | null>(null);
+  const justBoughtTimerRef = useRef<number | null>(null);
+  useEffect(() => {
+    return () => {
+      if (justBoughtTimerRef.current) window.clearTimeout(justBoughtTimerRef.current);
+    };
+  }, []);
+  const handleShopBuyClick = (id: string) => {
+    onBuyUpgrade(id);
+    setJustBoughtId(id);
+    if (justBoughtTimerRef.current) window.clearTimeout(justBoughtTimerRef.current);
+    justBoughtTimerRef.current = window.setTimeout(() => setJustBoughtId(null), 620);
+  };
   const [mapDistrict, setMapDistrict] = useState<DistrictId>(() => {
     const lvl = Math.min(MAP_TOTAL_LEVELS, Math.max(1, save.day));
     if (lvl >= 25) return 'bkk1_sunset';
@@ -356,12 +370,18 @@ export function Modals({
                     <span>{ui.menuContinue}</span>
                   </span>
                   <span className="menu-continue-sub">
-                    {ui.slotMeta(
-                      activeSlotRecord.id,
-                      activeSlotRecord.data.day,
-                      getSlotTotalStars(activeSlotRecord.data),
-                      activeSlotRecord.data.coins
-                    )}
+                    {(() => {
+                      const activeDist = getDistrictForLevel(activeSlotRecord.data.day);
+                      const distLabel =
+                        save.language === 'km' ? activeDist.nameKm : activeDist.nameEn;
+                      return ui.continueMeta(
+                        activeSlotRecord.name,
+                        distLabel,
+                        activeSlotRecord.data.day,
+                        getSlotTotalStars(activeSlotRecord.data),
+                        activeSlotRecord.data.coins
+                      );
+                    })()}
                   </span>
                 </button>
               )}
@@ -803,13 +823,27 @@ export function Modals({
                   <Star
                     key={n}
                     size={30}
-                    className={n <= shiftStats.stars ? 'star-lit' : 'star-dim'}
+                    className={n <= shiftStats.stars ? `star-lit star-pop-${n}` : 'star-dim'}
                     fill={n <= shiftStats.stars ? '#F2B134' : 'none'}
                     aria-hidden="true"
                   />
                 ))}
               </div>
               <div className="receipt-headline">{shiftStats.headline}</div>
+              {(() => {
+                if (shiftStats.isEndless || !shiftStats.passed || shiftStats.stars >= 3) return null;
+                const targets = getDayStarTargets(shiftStats.completedDay);
+                const nextStar: 2 | 3 = shiftStats.stars <= 1 ? 2 : 3;
+                const nextGoal = nextStar === 2 ? targets.twoStarCoins : targets.threeStarCoins;
+                const needed = Math.max(0, nextGoal - shiftStats.netProfit);
+                if (needed <= 0) return null;
+                return (
+                  <div className="receipt-next-star-pill">
+                    <Star size={12} fill="#F2B134" stroke="#92400e" aria-hidden="true" />
+                    <span>{ui.nextStarHint(needed, nextStar)}</span>
+                  </div>
+                );
+              })()}
 
               <div className="receipt-scroll-body">
               <div className="receipt-lines">
@@ -1018,8 +1052,11 @@ export function Modals({
                   </button>
                   <button
                     type="button"
-                    className="btn-receipt-sec has-afford-wrap"
+                    className={`btn-receipt-sec has-afford-wrap ${
+                      canBuyUpgrade ? 'is-shop-ready' : ''
+                    }`}
                     onClick={() => onOpenModal('shop')}
+                    title={canBuyUpgrade ? ui.shopUpgradeNudge : ui.cartShop}
                   >
                     <ShoppingCart size={15} aria-hidden="true" />
                     <span>{save.coins}¢</span>
@@ -1102,17 +1139,27 @@ export function Modals({
                 const desc = isMax ? up.descs[maxLvl - 1] : up.descs[lvl];
 
                 return (
-                  <div key={up.id} className={`shop-object-card ${isMax ? 'maxed' : ''}`}>
+                  <div
+                    key={up.id}
+                    className={`shop-object-card ${isMax ? 'maxed' : canAfford ? 'is-affordable' : ''} ${
+                      justBoughtId === up.id ? 'just-bought' : ''
+                    }`}
+                  >
                     <div className="shop-object-art">
                       <UpgradeObjectSvg id={up.id} />
                     </div>
                     <div className="shop-object-body">
                       <div className="shop-object-top">
                         <strong>{up.name}</strong>
-                        <div className="lvl-pips" aria-label={`Level ${lvl} of ${maxLvl}`}>
-                          {Array.from({ length: maxLvl }).map((_, idx) => (
-                            <span key={idx} className={idx < lvl ? 'lit' : ''} />
-                          ))}
+                        <div className="shop-object-meta-right">
+                          {canAfford && (
+                            <span className="shop-ready-tag">{ui.shopReadyTag}</span>
+                          )}
+                          <div className="lvl-pips" aria-label={`Level ${lvl} of ${maxLvl}`}>
+                            {Array.from({ length: maxLvl }).map((_, idx) => (
+                              <span key={idx} className={idx < lvl ? 'lit' : ''} />
+                            ))}
+                          </div>
                         </div>
                       </div>
                       <p>{desc}</p>
@@ -1120,7 +1167,7 @@ export function Modals({
                         type="button"
                         className={`btn-buy-obj ${isMax ? 'owned' : canAfford ? 'afford' : ''}`}
                         disabled={isMax || !canAfford}
-                        onClick={() => onBuyUpgrade(up.id)}
+                        onClick={() => handleShopBuyClick(up.id)}
                       >
                         {isMax ? (
                           <>
@@ -1339,7 +1386,12 @@ export function Modals({
                     <span className="ledger-label">{ui.ledgerBestStreak}</span>
                     <strong className="ledger-value">{save.bestStreak}×</strong>
                     <span className="ledger-sub-val">
-                      {ui.ledgerFreshCutBatches}: {save.choppedBatches}
+                      {ui.ledgerFreshCutBatches}:{' '}
+                      {(save.dishServes?.num_pang || 0) +
+                        (save.dishServes?.num_pang_special || 0) +
+                        (save.dishServes?.bai_sach_chrouk || 0) +
+                        (save.dishServes?.num_banh_chok || 0) +
+                        (save.dishServes?.mango_rice || 0)}
                     </span>
                   </div>
 
@@ -1686,7 +1738,7 @@ export function Modals({
                 <input
                   type="text"
                   className="newgame-input"
-                  maxLength={28}
+                  maxLength={22}
                   value={newGameName}
                   placeholder={ui.cartNamePlaceholder}
                   onChange={(e) => setNewGameName(e.target.value)}
@@ -1799,7 +1851,7 @@ export function Modals({
                           <input
                             type="text"
                             className="slot-rename-input"
-                            maxLength={28}
+                            maxLength={22}
                             value={renameDraft}
                             onChange={(e) => setRenameDraft(e.target.value)}
                             aria-label={ui.cartNameLabel}

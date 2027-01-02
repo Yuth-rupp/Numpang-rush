@@ -2,9 +2,15 @@ import type { GameMode, LanguageCode, SaveData, SaveSlotId, SaveSlotRecord, Save
 import { SAVE_STORAGE_KEY, defaultSave, sanitizeSaveData } from './culinaryCatalog';
 
 export const SAVE_STORE_KEY = 'num_pang_rush_slots_v3';
+export const GLOBAL_PREFS_KEY = 'num_pang_rush_global_prefs_v1';
 export const DEFAULT_CART_NAME = 'Phnom Penh Cart';
 export const DEFAULT_SIGN_NAME = 'NUM PANG RUSH';
 const SAVE_CODE_PREFIX = 'NPR3:';
+
+export type GlobalPrefs = Pick<
+  SaveData,
+  'muted' | 'volume' | 'ambienceVolume' | 'musicVolume' | 'language' | 'reducedMotion'
+>;
 
 function slotKey(id: SaveSlotId): '1' | '2' | '3' {
   return String(id) as '1' | '2' | '3';
@@ -12,8 +18,9 @@ function slotKey(id: SaveSlotId): '1' | '2' | '3' {
 
 export function sanitizeCartName(raw: unknown): string {
   if (typeof raw !== 'string') return DEFAULT_CART_NAME;
-  const cleaned = raw.trim().replace(/\s+/g, ' ').slice(0, 28);
-  return cleaned || DEFAULT_CART_NAME;
+  const cleaned = raw.trim().replace(/\s+/g, ' ');
+  const clipped = Array.from(cleaned).slice(0, 22).join('').trim();
+  return clipped || DEFAULT_CART_NAME;
 }
 
 export function formatCartSignName(raw?: string | null): string {
@@ -21,6 +28,77 @@ export function formatCartSignName(raw?: string | null): string {
   const cleaned = raw.trim().replace(/\s+/g, ' ');
   if (!cleaned) return DEFAULT_SIGN_NAME;
   return Array.from(cleaned).slice(0, 22).join('');
+}
+
+export function extractGlobalPrefs(data: SaveData): GlobalPrefs {
+  return {
+    muted: Boolean(data.muted),
+    volume: typeof data.volume === 'number' && Number.isFinite(data.volume) ? data.volume : 0.75,
+    ambienceVolume:
+      typeof data.ambienceVolume === 'number' && Number.isFinite(data.ambienceVolume)
+        ? data.ambienceVolume
+        : 0.45,
+    musicVolume:
+      typeof data.musicVolume === 'number' && Number.isFinite(data.musicVolume)
+        ? data.musicVolume
+        : 0.35,
+    language: data.language === 'km' ? 'km' : 'en',
+    reducedMotion: Boolean(data.reducedMotion),
+  };
+}
+
+export function loadGlobalPrefs(): Partial<GlobalPrefs> | null {
+  try {
+    const raw = localStorage.getItem(GLOBAL_PREFS_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<GlobalPrefs>;
+    if (!parsed || typeof parsed !== 'object') return null;
+    const out: Partial<GlobalPrefs> = {};
+    if (typeof parsed.muted === 'boolean') out.muted = parsed.muted;
+    if (typeof parsed.volume === 'number' && Number.isFinite(parsed.volume)) {
+      out.volume = Math.max(0, Math.min(1, parsed.volume));
+    }
+    if (typeof parsed.ambienceVolume === 'number' && Number.isFinite(parsed.ambienceVolume)) {
+      out.ambienceVolume = Math.max(0, Math.min(1, parsed.ambienceVolume));
+    }
+    if (typeof parsed.musicVolume === 'number' && Number.isFinite(parsed.musicVolume)) {
+      out.musicVolume = Math.max(0, Math.min(1, parsed.musicVolume));
+    }
+    if (parsed.language === 'en' || parsed.language === 'km') {
+      out.language = parsed.language;
+    }
+    if (typeof parsed.reducedMotion === 'boolean') {
+      out.reducedMotion = parsed.reducedMotion;
+    }
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+export function saveGlobalPrefs(prefs: GlobalPrefs): void {
+  try {
+    localStorage.setItem(GLOBAL_PREFS_KEY, JSON.stringify(prefs));
+  } catch {
+    // Ignore storage quota errors in private sandboxes
+  }
+}
+
+export function applyGlobalPrefs(
+  data: SaveData,
+  overridePrefs?: Partial<GlobalPrefs> | null
+): SaveData {
+  const prefs = overridePrefs ?? loadGlobalPrefs();
+  if (!prefs) return data;
+  return {
+    ...data,
+    ...(prefs.muted !== undefined ? { muted: prefs.muted } : {}),
+    ...(prefs.volume !== undefined ? { volume: prefs.volume } : {}),
+    ...(prefs.ambienceVolume !== undefined ? { ambienceVolume: prefs.ambienceVolume } : {}),
+    ...(prefs.musicVolume !== undefined ? { musicVolume: prefs.musicVolume } : {}),
+    ...(prefs.language !== undefined ? { language: prefs.language } : {}),
+    ...(prefs.reducedMotion !== undefined ? { reducedMotion: prefs.reducedMotion } : {}),
+  };
 }
 
 export function createEmptyStore(): SaveStore {

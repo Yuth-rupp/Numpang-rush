@@ -43,14 +43,17 @@ import {
   isKhmerNewYearDay,
 } from './data/culinaryCatalog';
 import {
+  applyGlobalPrefs,
   createNewSlot,
   decodeSaveCode,
   deleteSlot,
+  extractGlobalPrefs,
   getActiveSlot,
   loadSaveStore,
   persistSaveStore,
   renameSlot,
   saveDataToSlot,
+  saveGlobalPrefs,
 } from './data/saveStore';
 import { getUi, localizeGuideInstruction } from './data/i18n';
 import {
@@ -91,8 +94,8 @@ export default function App(): React.ReactElement {
     initialStoreRef.current = loadSaveStore();
   }
   const [saveStore, setSaveStore] = useState<SaveStore>(() => initialStoreRef.current!);
-  const [save, setSave] = useState<SaveData>(
-    () => getActiveSlot(initialStoreRef.current!)?.data ?? defaultSave()
+  const [save, setSave] = useState<SaveData>(() =>
+    applyGlobalPrefs(getActiveSlot(initialStoreRef.current!)?.data ?? defaultSave())
   );
   const [savedIndicator, setSavedIndicator] = useState(false);
   const [screen, setScreen] = useState<ScreenMode>('title');
@@ -110,6 +113,13 @@ export default function App(): React.ReactElement {
   const [tutorialReplayForced, setTutorialReplayForced] = useState(false);
   const [hintBurstActive, setHintBurstActive] = useState(false);
   const [tutorialCompleteBanner, setTutorialCompleteBanner] = useState(false);
+  const [milestoneBanner, setMilestoneBanner] = useState<{
+    kind: 'star' | 'fever';
+    text: string;
+    stars?: 1 | 2 | 3;
+    key: number;
+  } | null>(null);
+  const [justLitStar, setJustLitStar] = useState<0 | 1 | 2 | 3>(0);
   const [isEndless, setIsEndless] = useState(false);
   const [tutorialRect, setTutorialRect] = useState<{
     left: number;
@@ -134,6 +144,9 @@ export default function App(): React.ReactElement {
   const savedTimerRef = useRef<number | null>(null);
   const hintBurstTimerRef = useRef<number | null>(null);
   const tutorialBannerTimerRef = useRef<number | null>(null);
+  const milestoneTimerRef = useRef<number | null>(null);
+  const prevEarnedStarsRef = useRef<number>(0);
+  const prevFeverActiveRef = useRef<boolean>(false);
   const autoServedKeysRef = useRef<Set<string>>(new Set());
   const autoServeTimersRef = useRef<Map<string, number>>(new Map());
   const autoWrapTimersRef = useRef<Map<number, number>>(new Map());
@@ -179,9 +192,16 @@ export default function App(): React.ReactElement {
   }, [save.muted, save.volume, save.ambienceVolume, save.musicVolume]);
 
   useEffect(() => {
-    document.documentElement.classList.toggle('reduced-motion', Boolean(save.reducedMotion));
+    const isReduced = Boolean(save.reducedMotion);
+    document.documentElement.classList.toggle('reduced-motion', isReduced);
+    if (isReduced) {
+      document.documentElement.dataset.reducedMotion = 'true';
+    } else {
+      delete document.documentElement.dataset.reducedMotion;
+    }
     return () => {
       document.documentElement.classList.remove('reduced-motion');
+      delete document.documentElement.dataset.reducedMotion;
     };
   }, [save.reducedMotion]);
 
@@ -230,6 +250,7 @@ export default function App(): React.ReactElement {
     setSave((prev) => {
       const next = mutator(prev);
       saveRef.current = next;
+      saveGlobalPrefs(extractGlobalPrefs(next));
       const activeId = saveStoreRef.current.activeSlotId;
       if (activeId) {
         const nextStore = saveDataToSlot(saveStoreRef.current, activeId, next);
@@ -342,7 +363,9 @@ export default function App(): React.ReactElement {
           document.getElementById('obj-board-0');
       } else if (id in DRINK_FLY_MAP) {
         imgSrc = DRINK_FLY_MAP[id];
-        targetEl = document.querySelector('.wb-coaster-wrap');
+        targetEl =
+          document.querySelector('.wb-coaster-wrap.is-active-coaster') ||
+          document.querySelector('.wb-coaster-wrap');
       }
 
       if (!imgSrc || !targetEl) return;
@@ -435,7 +458,7 @@ export default function App(): React.ReactElement {
     glassesRef: drinks.glassesRef,
     clearBoardSlot: assembly.clearBoardSlot,
     clearGlass,
-    clearGlassAt: drinks.handleClearDrinkAt,
+    clearGlassAt: drinks.clearGlassSlotAt,
     updateSave,
     unlockBadge,
     showToast,
@@ -597,7 +620,6 @@ export default function App(): React.ReactElement {
       grillItems: grill.grillItems,
       restingItems: grill.restingItems,
       bins: assembly.bins,
-      choppingTask: assembly.choppingTask,
       boards: assembly.boards,
       activeBoardIndex: assembly.activeBoardIndex,
       brewer: drinks.brewer,
@@ -615,7 +637,6 @@ export default function App(): React.ReactElement {
     assembly.activeBoardIndex,
     assembly.bins,
     assembly.boards,
-    assembly.choppingTask,
     assembly.gravyPot,
     customers.customers,
     drinks.brewer,
@@ -940,8 +961,7 @@ export default function App(): React.ReactElement {
       const p = g.side === 1 ? g.side1Progress : g.side2Progress;
       return (g.type !== 'pork' || g.side === 2) && p >= searWindow[0];
     }) || nextStepHint?.station === 'grill';
-  const boardNeedsAttention =
-    Boolean(assembly.choppingTask) || nextStepHint?.station === 'board';
+  const boardNeedsAttention = nextStepHint?.station === 'board';
   const drinksNeedsAttention = nextStepHint?.station === 'drinks';
 
   // Start a new shift day OR continue an in-progress saved shift (prevents refresh coin farming)
@@ -1197,15 +1217,26 @@ export default function App(): React.ReactElement {
       soundEngine.playClick();
       clearShiftTimers();
       setTutorialReplayForced(false);
-      const cur = saveRef.current;
-      const nextStore = createNewSlot(saveStoreRef.current, slotId, name, mode, cur.language, {
-        muted: cur.muted,
-        volume: cur.volume,
-        ambienceVolume: cur.ambienceVolume,
-        musicVolume: cur.musicVolume,
-        reducedMotion: cur.reducedMotion,
-      });
-      const fresh = nextStore.slots[String(slotId) as '1' | '2' | '3']!.data;
+      const prefs = extractGlobalPrefs(saveRef.current);
+      saveGlobalPrefs(prefs);
+      const nextStore = createNewSlot(
+        saveStoreRef.current,
+        slotId,
+        name,
+        mode,
+        prefs.language,
+        {
+          muted: prefs.muted,
+          volume: prefs.volume,
+          ambienceVolume: prefs.ambienceVolume,
+          musicVolume: prefs.musicVolume,
+          reducedMotion: prefs.reducedMotion,
+        }
+      );
+      const fresh = applyGlobalPrefs(
+        nextStore.slots[String(slotId) as '1' | '2' | '3']!.data,
+        prefs
+      );
       saveStoreRef.current = nextStore;
       setSaveStore(nextStore);
       saveRef.current = fresh;
@@ -1224,12 +1255,15 @@ export default function App(): React.ReactElement {
       soundEngine.playClick();
       clearShiftTimers();
       setTutorialReplayForced(false);
-      const nextStore: SaveStore = { ...saveStoreRef.current, activeSlotId: slotId };
+      const prefs = extractGlobalPrefs(saveRef.current);
+      saveGlobalPrefs(prefs);
+      const syncedData = applyGlobalPrefs(record.data, prefs);
+      const nextStore = saveDataToSlot(saveStoreRef.current, slotId, syncedData, record.name);
       persistSaveStore(nextStore);
       saveStoreRef.current = nextStore;
       setSaveStore(nextStore);
-      saveRef.current = record.data;
-      setSave(record.data);
+      saveRef.current = syncedData;
+      setSave(syncedData);
       flashSaved();
       startDay();
     },
@@ -1254,18 +1288,12 @@ export default function App(): React.ReactElement {
       setSaveStore(nextStore);
       if (wasActive) {
         const nextActive = getActiveSlot(nextStore);
-        const cur = saveRef.current;
-        const nextSave: SaveData = nextActive
-          ? nextActive.data
-          : {
-              ...defaultSave(),
-              language: cur.language,
-              muted: cur.muted,
-              volume: cur.volume,
-              ambienceVolume: cur.ambienceVolume,
-              musicVolume: cur.musicVolume,
-              reducedMotion: cur.reducedMotion,
-            };
+        const prefs = extractGlobalPrefs(saveRef.current);
+        saveGlobalPrefs(prefs);
+        const nextSave: SaveData = applyGlobalPrefs(
+          nextActive ? nextActive.data : defaultSave(),
+          prefs
+        );
         saveRef.current = nextSave;
         setSave(nextSave);
         clearShiftTimers();
@@ -1282,6 +1310,7 @@ export default function App(): React.ReactElement {
 
   const handleManualSave = useCallback(() => {
     soundEngine.playClick();
+    saveGlobalPrefs(extractGlobalPrefs(saveRef.current));
     const targetSlot: SaveSlotId = saveStoreRef.current.activeSlotId || 1;
     const nextStore = saveDataToSlot(saveStoreRef.current, targetSlot, saveRef.current);
     saveStoreRef.current = nextStore;
@@ -1296,11 +1325,14 @@ export default function App(): React.ReactElement {
       if (!decoded.ok) {
         return { ok: false, error: decoded.error };
       }
-      const nextStore = saveDataToSlot(saveStoreRef.current, slotId, decoded.data, decoded.name);
+      const prefs = extractGlobalPrefs(saveRef.current);
+      saveGlobalPrefs(prefs);
+      const syncedData = applyGlobalPrefs(decoded.data, prefs);
+      const nextStore = saveDataToSlot(saveStoreRef.current, slotId, syncedData, decoded.name);
       saveStoreRef.current = nextStore;
       setSaveStore(nextStore);
-      saveRef.current = decoded.data;
-      setSave(decoded.data);
+      saveRef.current = syncedData;
+      setSave(syncedData);
       flashSaved();
       return { ok: true };
     },
@@ -1452,6 +1484,14 @@ export default function App(): React.ReactElement {
   }, [activeMusicTrack]);
 
   const shiftProfit = customers.shiftNetProfit;
+  const reachedStarsNow: 0 | 1 | 2 | 3 =
+    shiftProfit >= starTargets.threeStarCoins
+      ? 3
+      : shiftProfit >= starTargets.twoStarCoins
+      ? 2
+      : shiftProfit >= starTargets.oneStarCoins || customers.servedToday >= targetOrders
+      ? 1
+      : 0;
   const liveStars =
     shiftProfit >= starTargets.threeStarCoins
       ? 3
@@ -1471,6 +1511,59 @@ export default function App(): React.ReactElement {
         : lastInteractedStation
       : null;
 
+  // Mid-shift live star milestone celebration (1★, 2★, 3★)
+  useEffect(() => {
+    if (screen !== 'playing' || isEndless || customers.servedToday === 0) {
+      prevEarnedStarsRef.current = reachedStarsNow;
+      return;
+    }
+    if (reachedStarsNow > prevEarnedStarsRef.current && reachedStarsNow >= 1) {
+      const tier = reachedStarsNow as 1 | 2 | 3;
+      prevEarnedStarsRef.current = tier;
+      soundEngine.playStarMilestone(tier);
+      setJustLitStar(tier);
+      setMilestoneBanner({
+        kind: 'star',
+        text: ui.starMilestoneBanner(tier),
+        stars: tier,
+        key: Date.now(),
+      });
+      if (milestoneTimerRef.current) window.clearTimeout(milestoneTimerRef.current);
+      milestoneTimerRef.current = window.setTimeout(() => {
+        setMilestoneBanner(null);
+        setJustLitStar(0);
+      }, 1900);
+    } else if (reachedStarsNow < prevEarnedStarsRef.current) {
+      prevEarnedStarsRef.current = reachedStarsNow;
+    }
+  }, [customers.servedToday, isEndless, reachedStarsNow, screen, ui]);
+
+  // Tuk-Tuk Fever activation burst banner
+  useEffect(() => {
+    if (screen !== 'playing') {
+      prevFeverActiveRef.current = customers.isFeverActive;
+      return;
+    }
+    if (customers.isFeverActive && !prevFeverActiveRef.current) {
+      setMilestoneBanner({
+        kind: 'fever',
+        text: ui.feverBanner,
+        key: Date.now() + 1,
+      });
+      if (milestoneTimerRef.current) window.clearTimeout(milestoneTimerRef.current);
+      milestoneTimerRef.current = window.setTimeout(() => {
+        setMilestoneBanner(null);
+      }, 2100);
+    }
+    prevFeverActiveRef.current = customers.isFeverActive;
+  }, [customers.isFeverActive, screen, ui]);
+
+  useEffect(() => {
+    return () => {
+      if (milestoneTimerRef.current) window.clearTimeout(milestoneTimerRef.current);
+    };
+  }, []);
+
   const starMeterPct = Math.min(
     100,
     Math.max(0, Math.round((shiftProfit / Math.max(1, starTargets.threeStarCoins)) * 100))
@@ -1487,6 +1580,7 @@ export default function App(): React.ReactElement {
       } ${customers.isFeverActive ? 'is-fever' : ''} ${
         save.reducedMotion ? 'reduced-motion' : ''
       }`}
+      data-reduced-motion={save.reducedMotion ? 'true' : undefined}
       onContextMenu={(e) => e.preventDefault()}
     >
       {/* Slim Top Bar: Day, Orders Goal, Live Star Targets, Coins, Sound, Pause */}
@@ -1534,7 +1628,7 @@ export default function App(): React.ReactElement {
                 <span
                   className={`star-meter-pip ${
                     customers.servedToday >= targetOrders || liveStars >= 1 ? 'reached' : ''
-                  }`}
+                  } ${justLitStar === 1 ? 'just-lit' : ''}`}
                   style={{ left: '12%' }}
                 >
                   <Star size={10} fill="currentColor" />
@@ -1542,7 +1636,7 @@ export default function App(): React.ReactElement {
                 <span
                   className={`star-meter-pip ${
                     shiftProfit >= starTargets.twoStarCoins ? 'reached' : ''
-                  }`}
+                  } ${justLitStar === 2 ? 'just-lit' : ''}`}
                   style={{ left: `${star2PipPct}%` }}
                 >
                   <Star size={10} fill="currentColor" />
@@ -1550,7 +1644,7 @@ export default function App(): React.ReactElement {
                 <span
                   className={`star-meter-pip ${
                     shiftProfit >= starTargets.threeStarCoins ? 'reached' : ''
-                  }`}
+                  } ${justLitStar === 3 ? 'just-lit' : ''}`}
                   style={{ left: '100%' }}
                 >
                   <Star size={10} fill="currentColor" />
@@ -1750,6 +1844,7 @@ export default function App(): React.ReactElement {
           day={save.day}
           servedToday={customers.servedToday}
           paused={screen !== 'playing' || Boolean(modal) || Boolean(introDish) || isPhonePortrait}
+          reducedMotion={Boolean(save.reducedMotion)}
           bellRinging={customers.bellRinging}
           activeDrag={activeDrag}
           boards={assembly.boards}
@@ -1830,7 +1925,6 @@ export default function App(): React.ReactElement {
                 selectedCustomerUid={selectedCustomerUid}
                 unlocked={unlockedFeatures}
                 bins={assembly.bins}
-                choppingTask={assembly.choppingTask}
                 boards={assembly.boards}
                 boardHistory={assembly.boardHistory}
                 activeBoardIndex={assembly.activeBoardIndex}
@@ -1842,8 +1936,6 @@ export default function App(): React.ReactElement {
                 onSelectBoard={assembly.setActiveBoardIndex}
                 onUsePrepPan={assembly.handleUsePrepPan}
                 onUseCozyVeggies={assembly.handleUseCozyVeggies}
-                onStartChop={assembly.handleStartChop}
-                onPerformCut={assembly.handlePerformCut}
                 onPlaceBase={assembly.handlePlaceBase}
                 onPlaceNoodles={assembly.handlePlaceNoodles}
                 onAddNbcVeggies={assembly.handleAddNbcVeggies}
@@ -2056,6 +2148,27 @@ export default function App(): React.ReactElement {
           <Star size={18} fill="#FFD447" stroke="#6E3B00" aria-hidden="true" />
           <span>{ui.tutorialChefNowBanner}</span>
           <Star size={18} fill="#FFD447" stroke="#6E3B00" aria-hidden="true" />
+        </div>
+      )}
+
+      {/* Non-blocking Mid-Shift Star Milestone & Tuk-Tuk Fever Burst Banner */}
+      {screen === 'playing' && milestoneBanner && !tutorialCompleteBanner && (
+        <div
+          key={milestoneBanner.key}
+          className={`hud-milestone-banner kind-${milestoneBanner.kind}`}
+          role="status"
+          aria-live="polite"
+        >
+          {milestoneBanner.kind === 'star' ? (
+            <span className="milestone-stars" aria-hidden="true">
+              {Array.from({ length: milestoneBanner.stars || 1 }).map((_, idx) => (
+                <Star key={idx} size={15} fill="#FFE66D" stroke="#6E3B00" />
+              ))}
+            </span>
+          ) : (
+            <Sparkles size={16} aria-hidden="true" />
+          )}
+          <span>{milestoneBanner.text}</span>
         </div>
       )}
 

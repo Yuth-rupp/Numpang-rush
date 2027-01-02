@@ -317,7 +317,7 @@ export function useGrill({
         showToast('Clear the board first to place a toasted baguette.');
       } else {
         onSoftShake?.(`obj-rest-${item.uid}`);
-        showToast('Slice a baguette open or place a rice plate on the board first!');
+        showToast('Place a baguette or rice plate on the board first!');
       }
     },
     [onSoftShake, placeCookedOntoBoard, showToast]

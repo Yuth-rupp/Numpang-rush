@@ -11,11 +11,13 @@ export function StreetBackdropCanvas({
   paused,
   isFestivalDay = false,
   festiveDecorLevel = 0,
+  reducedMotion = false,
 }: {
   decorLevel: number;
   paused: boolean;
   isFestivalDay?: boolean;
   festiveDecorLevel?: number;
+  reducedMotion?: boolean;
 }): React.ReactElement {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const pausedRef = useRef(paused);
@@ -65,7 +67,8 @@ export function StreetBackdropCanvas({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced =
+      reducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let width = 1;
     let height = 1;
     let rafId = 0;
@@ -183,7 +186,7 @@ export function StreetBackdropCanvas({
       if (rafId) cancelAnimationFrame(rafId);
       window.removeEventListener('resize', handleResize);
     };
-  }, [decorLevel, festiveDecorLevel, isFestivalDay]);
+  }, [decorLevel, festiveDecorLevel, isFestivalDay, reducedMotion]);
 
   return (
     <div className="street-backdrop-layer" aria-hidden="true">

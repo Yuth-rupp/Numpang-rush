@@ -11,8 +11,6 @@ import {
 import { GRAVY_COLD_WARMTH } from '../hooks/useAssembly';
 import type {
   ActiveCustomer,
-  ChoppableId,
-  ChoppingTask,
   DragPayload,
   FoodBoardState,
   GameMode,
@@ -21,10 +19,7 @@ import type {
   PrepBinState,
   PrepIngredientId,
 } from '../types/game';
-import {
-  ChoppableProduceSvg,
-  DishStepIconSvg,
-} from './FoodArtSvg';
+import { DishStepIconSvg } from './FoodArtSvg';
 import { PaintedLiveBoardDish } from './PaintedFoodArt';
 
 interface CuttingAssemblyStationProps {
@@ -36,7 +31,6 @@ interface CuttingAssemblyStationProps {
   selectedCustomerUid?: number | null;
   unlocked: UnlockedCounterFeatures;
   bins: PrepBinState[];
-  choppingTask: ChoppingTask | null;
   boards: FoodBoardState[];
   boardHistory: Array<FoodBoardState | null>;
   activeBoardIndex: number;
@@ -48,8 +42,6 @@ interface CuttingAssemblyStationProps {
   onSelectBoard: (idx: number) => void;
   onUsePrepPan: (id: PrepIngredientId) => void;
   onUseCozyVeggies: () => void;
-  onStartChop: (id: ChoppableId) => void;
-  onPerformCut: () => void;
   onPlaceBase: (base: 'baguette' | 'bowl' | 'plate' | 'noodle_bowl', idx: number) => void;
   onPlaceNoodles: () => void;
   onAddNbcVeggies: () => void;
@@ -88,7 +80,6 @@ export function CuttingAssemblyStation({
   selectedCustomerUid = null,
   unlocked,
   bins,
-  choppingTask,
   boards,
   boardHistory,
   activeBoardIndex,
@@ -100,7 +91,6 @@ export function CuttingAssemblyStation({
   onSelectBoard,
   onUsePrepPan,
   onUseCozyVeggies,
-  onPerformCut,
   onPlaceBase,
   onPlaceNoodles,
   onAddNbcVeggies,
@@ -386,27 +376,7 @@ export function CuttingAssemblyStation({
           className="wb-board-bg-art"
           draggable={false}
         />
-        {choppingTask ? (
-          <button
-            type="button"
-            id="obj-chop-block"
-            className={`wb-chop-zone ${
-              guideTargetId === 'obj-chop-block' ? 'rim-guide' : ''
-            }`}
-            onClick={onPerformCut}
-            aria-label={`Chop ${PREP_INGREDIENTS[choppingTask.ingredientId].label}`}
-          >
-            <ChoppableProduceSvg
-              ingredientId={choppingTask.ingredientId}
-              cutsDone={choppingTask.cutsDone}
-              cutsRequired={choppingTask.cutsRequired}
-            />
-            <span className="wb-label">
-              {ui.tapToChop(PREP_INGREDIENTS[choppingTask.ingredientId].short)}
-            </span>
-          </button>
-        ) : (
-          <div className={`wb-boards-grid count-${boards.length}`}>
+        <div className={`wb-boards-grid count-${boards.length}`}>
             {boards.map((board, idx) => {
               const isActive = idx === activeBoardIndex;
               const readiness = evaluateBoardReadinessForCustomers(board, idx, customers, mode);
@@ -531,7 +501,9 @@ export function CuttingAssemblyStation({
                       <button
                         type="button"
                         id={`obj-board-split-${idx}`}
-                        className={`wb-live-dish-btn ${splitGuided ? 'rim-guide' : ''} ${
+                        className={`wb-live-dish-btn ${isComplete ? 'ready-serve' : ''} ${
+                          splitGuided ? 'rim-guide' : ''
+                        } ${
                           showWrapAnim
                             ? 'wrap-pop-anim'
                             : showPopAnim
@@ -672,8 +644,7 @@ export function CuttingAssemblyStation({
                 </div>
               );
             })}
-          </div>
-        )}
+        </div>
       </div>
 
       {/* Row 3 (Day 2+ ONLY when Num Banh Chok is unlocked): Gravy Pot, Rice Noodles, Veg & Herbs */}

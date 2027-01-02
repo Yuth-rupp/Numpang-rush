@@ -7,6 +7,7 @@ import {
   ChevronDown,
   ChevronUp,
   Citrus,
+  Clock,
   Coffee,
   Egg,
   Flame,
@@ -146,6 +147,7 @@ interface CustomerCounterProps {
   counterCoins?: CounterCoinPile[];
   onCollectCounterCoin?: (pileId: number, x?: number, y?: number) => void;
   isFeverActive?: boolean;
+  reducedMotion?: boolean;
 }
 
 const QUEUE_SLOTS = [
@@ -368,6 +370,7 @@ export function CustomerCounter({
   counterCoins = [],
   onCollectCounterCoin,
   isFeverActive = false,
+  reducedMotion: reducedMotionPref = false,
 }: CustomerCounterProps): React.ReactElement {
   const ui = getUi(language);
   const [expandedUid, setExpandedUid] = useState<number | null>(null);
@@ -375,8 +378,9 @@ export function CustomerCounter({
   const confirmTimerRef = useRef<number | null>(null);
   const patienceFrozen = mode === 'cozy' || (day === 1 && servedToday < 3);
   const reducedMotion =
-    typeof window !== 'undefined' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    reducedMotionPref ||
+    (typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   const clearConfirmServe = () => {
     setConfirmServeUid(null);
@@ -759,6 +763,7 @@ export function CustomerCounter({
         paused={paused}
         isFestivalDay={isFestivalDay}
         festiveDecorLevel={festiveDecorLevel}
+        reducedMotion={reducedMotion}
       />
       <div
         className="district-atmosphere-overlay"
@@ -952,6 +957,8 @@ export function CustomerCounter({
             : ratio > 0.25
             ? '#F2B134'
             : '#E4572E';
+          const isUrgentPatience =
+            mode !== 'cozy' && !patienceFrozen && cust.status === 'waiting' && ratio <= 0.25;
 
           const isWalkingIn = cust.status === 'walking_in';
           const isWalkingOut = cust.status === 'walking_out';
@@ -1066,8 +1073,8 @@ export function CustomerCounter({
                 className={`order-bubble ${isComplete ? 'ready one-tap-serve' : ''} ${
                   isSelected ? 'is-selected' : ''
                 } ${cust.status === 'waiting' && !isComplete ? 'is-selectable' : ''} ${
-                  dragHit ? 'drag-hover' : ''
-                } ${isExpanded ? 'expanded' : ''}`}
+                  isUrgentPatience ? 'is-urgent' : ''
+                } ${dragHit ? 'drag-hover' : ''} ${isExpanded ? 'expanded' : ''}`}
               >
                 <div className="order-bubble-top-row">
                   {cust.status === 'waiting' ? (
@@ -1095,8 +1102,10 @@ export function CustomerCounter({
                       <div className="bubble-top">
                         {/* Dish art — calm solid frame in Cozy mode, patience ring in Chef mode */}
                         <div
-                          className={`dish-ring-wrap ${mode === 'cozy' ? 'is-cozy-calm' : ''}`}
-                          title={patienceFrozen ? 'No rush' : 'Patience'}
+                          className={`dish-ring-wrap ${mode === 'cozy' ? 'is-cozy-calm' : ''} ${
+                            isUrgentPatience ? 'is-urgent' : ''
+                          }`}
+                          title={patienceFrozen ? 'No rush' : isUrgentPatience ? ui.patienceUrgentAria : 'Patience'}
                         >
                           {mode !== 'cozy' && (
                             <svg className="patience-ring-svg" viewBox="0 0 48 48" aria-hidden="true">
@@ -1115,6 +1124,15 @@ export function CustomerCounter({
                           <div className="dish-ring-art">
                             <PaintedDishPreview dishId={displayItem.dishId} size={52} />
                           </div>
+                          {isUrgentPatience && (
+                            <span
+                              className="patience-urgent-pip"
+                              aria-label={ui.patienceUrgentAria}
+                              title={ui.patienceUrgentAria}
+                            >
+                              <Clock size={10} strokeWidth={2.8} aria-hidden="true" />
+                            </span>
+                          )}
                         </div>
 
                         <div className="bubble-heading">

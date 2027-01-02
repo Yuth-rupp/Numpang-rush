@@ -421,7 +421,17 @@
   gap: 2px;
   padding: 2px;
   overflow: visible;
-  transition: transform 120ms ease, filter 140ms ease;
+  transition: transform 140ms var(--ease-tactile), filter 140ms ease;
+}
+
+.wb-grate-slot.empty:not(.is-skillet):not(.is-toast-rack) {
+  border: 1.5px dashed rgba(255, 224, 152, 0.34);
+  background: radial-gradient(circle at 50% 54%, rgba(255, 166, 62, 0.12) 0%, transparent 72%);
+}
+
+.wb-grate-slot.empty:not(.is-skillet):not(.is-toast-rack):hover {
+  border-color: rgba(255, 232, 168, 0.62);
+  background: radial-gradient(circle at 50% 54%, rgba(255, 186, 82, 0.22) 0%, transparent 76%);
 }
 
 .wb-grate-slot.is-skillet {
@@ -572,13 +582,20 @@
 
 .glaze-dot {
   position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 10px;
-  height: 10px;
+  top: 3px;
+  right: 3px;
+  width: 17px;
+  height: 17px;
   border-radius: 50%;
-  background: var(--gold-bright);
-  box-shadow: 0 0 8px var(--gold);
+  background: linear-gradient(180deg, #fff5a8 0%, #f59e0b 100%);
+  border: 1.5px solid #ffffff;
+  color: #5c2503;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 6px rgba(180, 83, 9, 0.55), 0 0 8px rgba(255, 214, 70, 0.72);
   z-index: 5;
 }
 
@@ -920,11 +937,20 @@
   align-items: center;
   justify-content: center;
   background: transparent;
-  transition: transform 120ms ease;
+  transition: transform 140ms var(--ease-tactile), filter 140ms ease;
+}
+
+.wb-live-dish-btn.ready-serve {
+  filter: drop-shadow(0 0 12px rgba(34, 181, 107, 0.76));
+}
+
+.wb-live-dish-btn.ready-serve:hover {
+  transform: translate3d(0, -3px, 0) scale(1.04);
+  filter: drop-shadow(0 0 16px rgba(60, 224, 140, 0.88));
 }
 
 .wb-live-dish-btn:active {
-  transform: scale(0.96);
+  transform: scale(0.95);
 }
 
 .wb-live-dish-btn.wrap-pop-anim {
@@ -1058,24 +1084,34 @@
 
 .wb-finish-tile {
   background:
-    radial-gradient(ellipse 90% 60% at 50% 10%, rgba(255, 255, 255, 0.55), transparent 65%),
-    linear-gradient(180deg, #ffeec7 0%, #e7b164 100%);
-  border: 2px solid rgba(255, 249, 232, 0.92);
-  border-radius: 16px;
+    radial-gradient(ellipse 90% 56% at 50% 10%, rgba(255, 252, 238, 0.62), transparent 65%),
+    linear-gradient(180deg, #fff3d2 0%, #e5ac5c 100%);
+  border: 2px solid rgba(255, 249, 232, 0.94);
+  border-radius: 14px;
   box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.85),
-    0 3px 0 #8a4916,
-    0 6px 12px rgba(64, 24, 4, 0.28);
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.88),
+    0 2.5px 0 #7e4012,
+    0 5px 10px rgba(64, 24, 4, 0.28);
+  transition: transform 140ms var(--ease-tactile), filter 140ms ease;
+}
+
+.wb-finish-tile:hover {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+}
+
+.wb-finish-tile:active {
+  transform: scale(0.96);
 }
 
 .wb-finish-tile .wb-label {
-  color: #4f2005;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+  color: #4a1e04;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
 }
 
 .wb-finish-tile.wb-bin-btn {
-  background: linear-gradient(180deg, #f3cdb4 0%, #cf8f69 100%);
-  border-color: rgba(255, 236, 222, 0.9);
+  background: linear-gradient(180deg, #f4d3bc 0%, #cc8962 100%);
+  border-color: rgba(255, 238, 224, 0.92);
   color: #5c220e;
 }
 
@@ -1207,11 +1243,12 @@
 }
 
 .wb-live-glass-art.ready {
-  filter: drop-shadow(0 0 12px rgba(66, 232, 148, 0.72));
+  filter: drop-shadow(0 0 14px rgba(34, 181, 107, 0.82));
 }
 
 .wb-live-glass-art.ready:hover {
-  transform: translate3d(0, -3px, 0) scale(1.04);
+  transform: translate3d(0, -3px, 0) scale(1.05);
+  filter: drop-shadow(0 0 18px rgba(60, 224, 140, 0.92));
 }
 
 .wb-live-glass-art.ready:active {
@@ -2154,12 +2191,19 @@
   padding: 0 2px 4px;
   border-radius: 12px;
   cursor: pointer;
-  transition: transform 120ms ease, filter 120ms ease;
+  border: 2px solid transparent;
+  transition: transform 120ms ease, filter 120ms ease, border-color 140ms ease, box-shadow 140ms ease;
 }
 
 .wb-coaster-wrap.is-dual-slot .wb-coaster-bg-art {
   width: 94%;
   max-width: 112px;
+}
+
+.wb-coaster-wrap.is-dual-slot.is-active-coaster {
+  border-color: rgba(253, 224, 71, 0.85);
+  box-shadow: inset 0 0 10px rgba(253, 224, 71, 0.24), 0 0 10px rgba(253, 224, 71, 0.42);
+  background: rgba(254, 240, 138, 0.1);
 }
 
 .wb-coaster-wrap.is-dual-slot.is-active-coaster::after {
@@ -2176,7 +2220,35 @@
 }
 
 .wb-coaster-wrap.is-dual-slot:not(.is-active-coaster) {
-  opacity: 0.88;
+  opacity: 0.82;
+}
+
+.coaster-slot-badge {
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  z-index: 4;
+  min-width: 20px;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1;
+  color: #fef3c7;
+  background: rgba(67, 20, 7, 0.72);
+  border: 1px solid rgba(254, 243, 199, 0.35);
+  pointer-events: none;
+}
+
+.coaster-slot-badge.is-active {
+  color: #451a03;
+  background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
+  border-color: #fffbeb;
+  box-shadow: 0 1px 6px rgba(251, 191, 36, 0.65);
 }
 
 .wb-tile.is-cane-btn .wb-pan-icon {

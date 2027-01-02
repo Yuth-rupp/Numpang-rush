@@ -136,8 +136,9 @@ export function useGameLoop({
           const warmthDecay = getWarmthDecayMultiplier(up);
           const searWindow = getSearWindow(up);
           const reducedMotion =
-            typeof window !== 'undefined' &&
-            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            Boolean(saveRef.current.reducedMotion) ||
+            (typeof window !== 'undefined' &&
+              window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
           // Stoke cooldown
           setStokedRemainingMs((prev) => (prev <= 0 ? prev : Math.max(0, prev - dt)));

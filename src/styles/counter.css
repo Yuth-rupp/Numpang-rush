@@ -163,7 +163,7 @@
 }
 
 .cart-signboard .sign-text.khmer {
-  font-family: 'Noto Sans Khmer', var(--font-body);
+  font-family: 'Noto Sans Khmer', var(--font-ui);
   letter-spacing: 0;
   font-size: 13px;
 }
@@ -643,10 +643,19 @@
 .order-bubble.ready,
 .order-bubble.drag-hover {
   border-color: var(--pandan);
+  background: linear-gradient(180deg, #ffffff 0%, #edfdf4 100%);
   box-shadow:
     inset 0 2px 0 rgba(255, 255, 255, 0.96),
-    0 0 0 3px rgba(34, 181, 107, 0.42),
-    0 8px 20px rgba(21, 98, 62, 0.32);
+    0 0 0 3px rgba(34, 181, 107, 0.45),
+    0 8px 22px rgba(21, 98, 62, 0.36);
+}
+
+.order-bubble.is-urgent {
+  border-color: #e4572e;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.96),
+    0 0 0 2.5px rgba(228, 87, 46, 0.38),
+    0 8px 18px rgba(154, 38, 12, 0.28);
 }
 
 .order-bubble.ready::before,
@@ -779,6 +788,23 @@ button.order-bubble-main:hover {
   z-index: 1;
   display: grid;
   place-items: center;
+}
+
+.patience-urgent-pip {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  z-index: 3;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ff6b3d 0%, #c82b0c 100%);
+  border: 1.5px solid #ffffff;
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 6px rgba(154, 38, 12, 0.5);
+  animation: patienceUrgentPulse 0.95s ease-in-out infinite;
 }
 
 .dish-ring-art .painted-dish-thumb {

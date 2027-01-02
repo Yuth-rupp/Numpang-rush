@@ -131,6 +131,13 @@ export interface UiStrings {
   menuSettings: string;
   slotLabel: (id: number) => string;
   slotMeta: (id: number, level: number, stars: number, coins: number) => string;
+  continueMeta: (
+    cartName: string,
+    district: string,
+    level: number,
+    stars: number,
+    coins: number
+  ) => string;
   activeSlotBadge: string;
   newGameTitle: string;
   newGameSub: string;
@@ -328,6 +335,11 @@ export interface UiStrings {
   quickComboBadge: (count: number) => string;
   feverRowLabel: string;
   quickBestRowLabel: string;
+  starMilestoneBanner: (stars: 1 | 2 | 3) => string;
+  nextStarHint: (needed: number, nextStars: 2 | 3) => string;
+  shopReadyTag: string;
+  shopUpgradeNudge: string;
+  patienceUrgentAria: string;
 }
 
 const EN: UiStrings = {
@@ -462,6 +474,8 @@ const EN: UiStrings = {
   menuSettings: 'Settings',
   slotLabel: (id) => `Slot ${id}`,
   slotMeta: (id, level, stars, coins) => `Slot ${id} · Level ${level} · ${stars}★ · ${coins}¢`,
+  continueMeta: (cartName, district, level, stars, coins) =>
+    `${cartName} · ${district} · L${level} · ${stars}★ · ${coins}¢`,
   activeSlotBadge: 'ACTIVE',
   newGameTitle: 'Start New Cart',
   newGameSub: 'Pick a save slot, name your cart, and choose your pace',
@@ -603,8 +617,8 @@ const EN: UiStrings = {
   tutorialStepLabel: (step, total) => `Guide ${step}/${total}`,
   selectOrderAria: (name) => `Select ${name}'s order`,
   orderStepsTitle: 'Steps',
-  freshCutBuffToast: (item) => `Fresh-Cut ${item}! +2¢ bonus (5 portions)`,
-  freshCutBonusRow: 'Fresh-Cut Bonus',
+  freshCutBuffToast: (item) => `Fresh-Market ${item}!`,
+  freshCutBonusRow: 'Fresh-Market Bonus',
   dailySpecialInfoToast: (dish, bonus) => `Daily Special: ${dish} (+${bonus}¢)`,
   dailySpecialBtnLabel: 'Special',
   statsTab: 'Stats',
@@ -617,7 +631,7 @@ const EN: UiStrings = {
   ledgerBestProfit: 'Best Day Profit',
   ledgerWallet: 'Current Wallet',
   ledgerBestStreak: 'Best Streak',
-  ledgerFreshCutBatches: 'Fresh-Cut Batches',
+  ledgerFreshCutBatches: 'Topped Dishes',
   ledgerUpgrades: 'Upgrades Installed',
   ledgerBadges: 'Badges Earned',
   ledgerAccuracy: (pct) => `${pct}% Perfect!`,
@@ -661,6 +675,12 @@ const EN: UiStrings = {
   quickComboBadge: (count) => `Quick ${count}×`,
   feverRowLabel: 'Tuk-Tuk Fevers',
   quickBestRowLabel: 'Best Quick Combo',
+  starMilestoneBanner: (stars) =>
+    stars === 3 ? '3 Stars Reached!' : stars === 2 ? '2 Stars Reached!' : '1 Star Reached!',
+  nextStarHint: (needed, nextStars) => `+${needed}¢ for ${nextStars}★`,
+  shopReadyTag: 'Ready',
+  shopUpgradeNudge: 'Upgrade Ready',
+  patienceUrgentAria: 'Guest waiting — serve soon',
 };
 
 const KM: UiStrings = {
@@ -795,6 +815,8 @@ const KM: UiStrings = {
   menuSettings: 'ការកំណត់',
   slotLabel: (id) => `ប្រអប់ ${id}`,
   slotMeta: (id, level, stars, coins) => `ប្រអប់ ${id} · វគ្គ ${level} · ${stars}★ · ${coins}¢`,
+  continueMeta: (cartName, district, level, stars, coins) =>
+    `${cartName} · ${district} · វគ្គ ${level} · ${stars}★ · ${coins}¢`,
   activeSlotBadge: 'កំពុងប្រើ',
   newGameTitle: 'បើករទេះថ្មី',
   newGameSub: 'ជ្រើសប្រអប់រក្សាទុក ដាក់ឈ្មោះរទេះ និងរបៀបលេង',
@@ -934,8 +956,8 @@ const KM: UiStrings = {
   tutorialStepLabel: (step, total) => `ណែនាំ ${step}/${total}`,
   selectOrderAria: (name) => `ជ្រើសរើសប័ណ្ណរបស់ ${name}`,
   orderStepsTitle: 'ជំហាន',
-  freshCutBuffToast: (item) => `ហាន់ថ្មីៗ ${item}! +2¢ (5 ចំណែក)`,
-  freshCutBonusRow: 'ប្រាក់រង្វាន់ហាន់ថ្មីៗ',
+  freshCutBuffToast: (item) => `គ្រឿងស្រស់ ${item}!`,
+  freshCutBonusRow: 'ប្រាក់រង្វាន់គ្រឿងស្រស់',
   dailySpecialInfoToast: (dish, bonus) => `ម្ហូបពិសេសប្រចាំថ្ងៃ៖ ${dish} (+${bonus}¢)`,
   dailySpecialBtnLabel: 'ពិសេស',
   statsTab: 'ស្ថិតិ',
@@ -948,7 +970,7 @@ const KM: UiStrings = {
   ledgerBestProfit: 'ចំណូលថ្ងៃខ្ពស់បំផុត',
   ledgerWallet: 'ប្រាក់ក្នុងកាបូប',
   ledgerBestStreak: 'ជាប់ៗគ្នាល្អបំផុត',
-  ledgerFreshCutBatches: 'លើកហាន់ថ្មីៗ',
+  ledgerFreshCutBatches: 'ចានគ្រឿងស្រស់',
   ledgerUpgrades: 'ឧបករណ៍បានដំឡើង',
   ledgerBadges: 'ផ្លាកសញ្ញាទទួលបាន',
   ledgerAccuracy: (pct) => `${pct}% ល្អឥតខ្ចោះ!`,
@@ -992,6 +1014,12 @@ const KM: UiStrings = {
   quickComboBadge: (count) => `រហ័ស ${count}×`,
   feverRowLabel: 'ទុកទុកហ្វីវើ',
   quickBestRowLabel: 'បម្រើរហ័សជាប់គ្នា',
+  starMilestoneBanner: (stars) =>
+    stars === 3 ? 'សម្រេចបាន ៣ ផ្កាយ!' : stars === 2 ? 'សម្រេចបាន ២ ផ្កាយ!' : 'សម្រេចបាន ១ ផ្កាយ!',
+  nextStarHint: (needed, nextStars) => `ថែម +${needed}¢ ដើម្បីបាន ${nextStars}★`,
+  shopReadyTag: 'ទិញបាន',
+  shopUpgradeNudge: 'ទិញឧបករណ៍ថ្មី',
+  patienceUrgentAria: 'ភ្ញៀវរង់ចាំយូរហើយ',
 };
 
 export function getUi(lang: LanguageCode): UiStrings {

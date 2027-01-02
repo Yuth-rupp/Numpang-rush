@@ -10,6 +10,7 @@ import {
   SYRUP_TARGET_REGULAR,
   getDecorBonus,
   getDishMastery,
+  getFreshMarketBonus,
   getFriendshipLevel,
   getPremiumIngredientBonus,
 } from '../data/culinaryCatalog';
@@ -227,12 +228,12 @@ function finalizeEvaluation(
     finalNotes.unshift(`Khmer New Year (+${festivalBonus}¢)`);
   }
 
-  // Fresh-Cut chopping bonus (+2¢ when pan ingredients were freshly chopped)
+  // Fresh-Market bonus (+1¢ / +2¢ from Deep Mise-en-Place Pans on topped dishes)
   const freshCutBonus =
     ctx?.freshCutBonus && grade !== 'C' ? ctx.freshCutBonus : 0;
   if (freshCutBonus > 0) {
     tipPay += freshCutBonus;
-    finalNotes.unshift(`Fresh-Cut (+${freshCutBonus}¢)`);
+    finalNotes.unshift(`Fresh-Market (+${freshCutBonus}¢)`);
   }
 
   return {
@@ -1300,6 +1301,13 @@ export function evaluateServedFood(
     }
   }
 
+  const hasToppings =
+    (board.counts.pickles || 0) > 0 ||
+    (board.counts.herbs || 0) > 0 ||
+    (board.counts.chili || 0) > 0 ||
+    (board.counts.mango || 0) > 0 ||
+    board.noodleVegCount > 0;
+  const autoFreshBonus = hasToppings ? getFreshMarketBonus(upgrades) : 0;
   return finalizeEvaluation(
     customer,
     Math.max(0, accuracy),
@@ -1312,7 +1320,9 @@ export function evaluateServedFood(
     currentStreak,
     {
       ...ctx,
-      freshCutBonus: ctx?.freshCutBonus ?? ((board.freshCutCount || 0) > 0 ? 2 : 0),
+      freshCutBonus:
+        ctx?.freshCutBonus ??
+        (autoFreshBonus > 0 ? autoFreshBonus : (board.freshCutCount || 0) > 0 ? 2 : 0),
     }
   );
 }

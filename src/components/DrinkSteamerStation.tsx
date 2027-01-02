@@ -495,6 +495,14 @@ export function DrinkSteamerStation({
                 className="wb-coaster-bg-art"
                 draggable={false}
               />
+              {coasterCount === 2 && (
+                <span
+                  className={`coaster-slot-badge ${isSlotActive ? 'is-active' : ''}`}
+                  aria-hidden="true"
+                >
+                  #{slotIdx + 1}
+                </span>
+              )}
               {gSlot.hasGlass ? (
                 <div className="wb-live-glass-row">
                   <div
@@ -601,7 +609,7 @@ export function DrinkSteamerStation({
           className={`wb-tile wb-compact-tool wb-bin-btn ${
             guideTargetId === 'obj-drink-trash' ? 'rim-guide' : ''
           }`}
-          disabled={!glass.hasGlass}
+          disabled={!displayedGlasses.some((g) => g.hasGlass)}
           onClick={onClearDrink}
           title="Pour out glass and start fresh"
           aria-label="Dump drink glass"

@@ -251,6 +251,10 @@
   transform: translate(-50%, -50%) scale(1.16);
 }
 
+.star-meter-pip.just-lit {
+  animation: starPopBounce 0.54s var(--ease-tactile);
+}
+
 /* Bright Glossy Goal Popover */
 .goal-popover {
   position: fixed;
@@ -1026,6 +1030,20 @@
     padding: 3px 7px;
     font-size: 12.5px;
   }
+
+  .hud-tipjar-chip {
+    display: none;
+  }
+
+  .hud-monsoon-chip,
+  .hud-festival-chip,
+  .hud-rush-chip,
+  .hud-fever-chip,
+  .hud-quick-combo,
+  .hud-streak {
+    padding: 2px 6px;
+    font-size: 11px;
+  }
 }
 
 /* Tuk-Tuk Fever strip & Quick-Serve Combo chips */
@@ -1121,9 +1139,10 @@
 }
 
 .hud-endless-chip {
-  background: linear-gradient(180deg, #6366f1 0%, #312e81 100%);
+  background: linear-gradient(180deg, var(--lantern-night-top) 0%, var(--lantern-night-bot) 100%);
   color: #fef08a;
-  box-shadow: 0 2px 8px rgba(49, 46, 129, 0.48);
+  border-color: var(--lantern-night-rim);
+  box-shadow: 0 2px 10px rgba(41, 16, 31, 0.52), 0 0 8px var(--lantern-night-glow);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1152,11 +1171,68 @@
 .reduced-motion,
 .reduced-motion *,
 .reduced-motion *::before,
-.reduced-motion *::after {
+.reduced-motion *::after,
+[data-reduced-motion="true"],
+[data-reduced-motion="true"] *,
+[data-reduced-motion="true"] *::before,
+[data-reduced-motion="true"] *::after {
   animation-duration: 0.001ms !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0.001ms !important;
   scroll-behavior: auto !important;
+}
+
+/* PASS 2: Non-blocking Mid-Shift Star Milestone & Tuk-Tuk Fever Burst Banner */
+.hud-milestone-banner {
+  position: fixed;
+  top: calc(56px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translate3d(-50%, 0, 0);
+  z-index: 62;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  animation: milestoneSlidePop 1.9s var(--ease-tactile) forwards;
+}
+
+.hud-milestone-banner.kind-star {
+  background: linear-gradient(180deg, #fff6b8 0%, #f59e0b 100%);
+  border: 2px solid #ffffff;
+  color: #3e1904;
+  box-shadow:
+    0 6px 20px rgba(180, 83, 9, 0.45),
+    0 0 18px rgba(254, 240, 138, 0.65);
+}
+
+.hud-milestone-banner.kind-fever {
+  background: linear-gradient(180deg, #ff7e38 0%, #c82b0c 100%);
+  border: 2px solid #fef08a;
+  color: #fffdf6;
+  box-shadow:
+    0 6px 22px rgba(200, 43, 12, 0.55),
+    0 0 22px rgba(253, 224, 71, 0.72);
+}
+
+.milestone-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .hud-milestone-banner {
+    top: calc(46px + env(safe-area-inset-top, 0px));
+    padding: 4px 12px;
+    font-size: 12.5px;
+  }
 }
 
 

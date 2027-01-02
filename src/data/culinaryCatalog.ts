@@ -437,11 +437,11 @@ export const UPGRADES: UpgradeSpec[] = [
   {
     id: 'damascus_cleaver',
     category: 'gear',
-    name: 'Damascus Cleaver & Deep Pans',
+    name: 'Deep Mise-en-Place Pans',
     costs: [35, 75],
     descs: [
-      'Chop produce in 2 swift cuts & expand ingredient pans to 7 portions.',
-      'Deep stainless mise-en-place pans holding 9 portions each.',
+      'Expands ingredient pans to 8 portions & adds automatic Fresh-Market +1¢ bonus on topped dishes.',
+      'Deep stainless pans (12 portions) & automatic Fresh-Market +2¢ bonus on topped dishes.',
     ],
   },
   {
@@ -589,7 +589,7 @@ export const BADGES: BadgeSpec[] = [
   { id: 'golden_sear', iconKey: 'flame', name: 'Golden Sear', desc: 'Sear both sides of pork perfectly.' },
   { id: 'sweet_ratio', iconKey: 'coffee', name: 'Bullseye Ratio', desc: 'Pour sweet condensed milk or syrup cleanly.' },
   { id: 'citrus_brewer', iconKey: 'citrus', name: 'Kampot Tea Brewer', desc: 'Serve a Perfect! Kampot Iced Lime Tea.' },
-  { id: 'prep_master', iconKey: 'knife', name: 'Fresh Mise-en-Place', desc: 'Chop 10 batches of fresh produce.' },
+  { id: 'prep_master', iconKey: 'knife', name: 'Fresh Mise-en-Place', desc: 'Serve 25 topped street dishes.' },
   { id: 'streak_five', iconKey: 'star', name: 'Hot Service Streak', desc: 'Reach a 5× happy-guest streak.' },
   { id: 'three_star_shift', iconKey: 'receipt', name: 'Three-Star Receipt', desc: 'Earn 3 stars on any shift.' },
   { id: 'cart_artisan', iconKey: 'lantern', name: 'Cart Artisan', desc: 'Buy 3 total equipment upgrades.' },
@@ -1276,15 +1276,18 @@ export function getBoardCount(upgrades: Record<string, number>): number {
   return (upgrades.double_board || 0) >= 1 ? 2 : 1;
 }
 
-export function getCutsRequired(upgrades: Record<string, number>): number {
-  return (upgrades.damascus_cleaver || 0) >= 1 ? 2 : 3;
-}
-
 export function getPanCapacity(upgrades: Record<string, number>): number {
   const lvl = upgrades.damascus_cleaver || 0;
-  if (lvl >= 2) return 9;
-  if (lvl === 1) return 7;
+  if (lvl >= 2) return 12;
+  if (lvl === 1) return 8;
   return 5;
+}
+
+export function getFreshMarketBonus(upgrades: Record<string, number>): number {
+  const lvl = upgrades.damascus_cleaver || 0;
+  if (lvl >= 2) return 2;
+  if (lvl === 1) return 1;
+  return 0;
 }
 
 export function getBrewerSpecs(upgrades: Record<string, number>): {

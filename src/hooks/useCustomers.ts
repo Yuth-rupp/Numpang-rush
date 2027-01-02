@@ -96,7 +96,8 @@ interface UseCustomersOptions {
 
 const MAX_STREET_QUEUE = 3;
 
-function prefersReducedMotion(): boolean {
+function prefersReducedMotion(saveReduced?: boolean): boolean {
+  if (saveReduced) return true;
   return (
     typeof window !== 'undefined' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -483,7 +484,7 @@ export function useCustomers({
       const mode = saveRef.current.mode;
       const isCozy = mode === 'cozy';
       const unlocked = getUnlockedDishes(day, mode, saveRef.current.upgrades);
-      const reduced = prefersReducedMotion();
+      const reduced = prefersReducedMotion(saveRef.current.reducedMotion);
 
       // Gentle Day 1 scripted orders (Cozy: alternating Coffee & Num Pang only; Chef: Coffee, Lime Tea, Num Pang)
       let chosenForce = forceDish && unlocked.includes(forceDish) ? forceDish : undefined;
@@ -956,7 +957,7 @@ export function useCustomers({
 
   const launchCoinsToHud = useCallback(
     (originX: number, originY: number, count: number) => {
-      if (prefersReducedMotion()) return;
+      if (prefersReducedMotion(saveRef.current.reducedMotion)) return;
       const hudRect = document.querySelector('.hud-coins')?.getBoundingClientRect();
       const targetX = hudRect ? hudRect.left + hudRect.width * 0.5 : window.innerWidth - 130;
       const targetY = hudRect ? hudRect.top + hudRect.height * 0.5 : 24;
@@ -1360,7 +1361,7 @@ export function useCustomers({
         };
       }
 
-      const reducedMotion = prefersReducedMotion();
+      const reducedMotion = prefersReducedMotion(saveRef.current.reducedMotion);
 
       const srcEl =
         source.kind === 'board'
@@ -1459,6 +1460,19 @@ export function useCustomers({
       if (evalResult.grade === 'S' && targetDishId === 'bai_sach_chrouk') unlockBadge('bai_master');
       if (evalResult.grade === 'S' && targetDishId === 'lime_tea') unlockBadge('citrus_brewer');
       if (evalResult.grade === 'S' && targetDishId === 'num_pang_special') unlockBadge('royal_artisan');
+      const toppedDishIds: DishId[] = [
+        'num_pang',
+        'num_pang_special',
+        'bai_sach_chrouk',
+        'num_banh_chok',
+        'mango_rice',
+      ];
+      if (toppedDishIds.includes(targetDishId)) {
+        const currentServes = saveRef.current.dishServes || {};
+        const nextToppedTotal =
+          toppedDishIds.reduce((sum, id) => sum + (currentServes[id] || 0), 0) + 1;
+        if (nextToppedTotal >= 25) unlockBadge('prep_master');
+      }
 
       if (source.kind === 'board') {
         const servedBoard = boards[source.idx];

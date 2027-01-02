@@ -45,6 +45,11 @@
   --border-subtle: rgba(255, 228, 168, 0.45);
   --border-warm: rgba(255, 190, 36, 0.72);
   --border-paper: rgba(217, 141, 69, 0.46);
+  --lantern-night-top: #52233d;
+  --lantern-night-bot: #29101f;
+  --lantern-night-rim: rgba(253, 224, 71, 0.68);
+  --lantern-night-glow: rgba(245, 158, 11, 0.34);
+  --ease-tactile: cubic-bezier(0.16, 1, 0.3, 1);
   --radius-sm: 10px;
   --radius-md: 14px;
   --radius-lg: 20px;
@@ -798,6 +803,72 @@ button:focus-visible,
 
 .soft-shake {
   animation: softShake 0.32s cubic-bezier(0.36, 0.07, 0.19, 0.97) !important;
+}
+
+@keyframes starPopBounce {
+  0% {
+    transform: scale(0.45) rotate(-14deg);
+    opacity: 0;
+  }
+  58% {
+    transform: scale(1.26) rotate(6deg);
+    opacity: 1;
+  }
+  80% {
+    transform: scale(0.94) rotate(-2deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+@keyframes milestoneSlidePop {
+  0% {
+    transform: translate3d(-50%, -12px, 0) scale(0.88);
+    opacity: 0;
+  }
+  16% {
+    transform: translate3d(-50%, 0, 0) scale(1.04);
+    opacity: 1;
+  }
+  26% {
+    transform: translate3d(-50%, 0, 0) scale(1);
+    opacity: 1;
+  }
+  82% {
+    transform: translate3d(-50%, 0, 0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(-50%, -10px, 0) scale(0.95);
+    opacity: 0;
+  }
+}
+
+@keyframes shopBuyFlash {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.03);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes patienceUrgentPulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.96;
+  }
+  50% {
+    transform: scale(1.14);
+    opacity: 1;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

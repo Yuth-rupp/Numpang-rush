@@ -219,7 +219,11 @@ export function GrillStation({
           {badgeLabel}
         </span>
 
-        {item.glazed && !isBurned && <span className="glaze-dot" title="Honey glazed" aria-hidden="true" />}
+        {item.glazed && !isBurned && (
+          <span className="glaze-dot" title="Honey glazed" aria-hidden="true">
+            ★
+          </span>
+        )}
       </button>
     );
   };

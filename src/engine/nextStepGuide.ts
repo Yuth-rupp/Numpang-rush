@@ -14,7 +14,6 @@ import {
 import type {
   ActiveCustomer,
   BrewerState,
-  ChoppingTask,
   DrinkGlassState,
   FoodBoardState,
   GameMode,
@@ -33,7 +32,6 @@ interface GuideInput {
   grillItems: GrillSlotItem[];
   restingItems: RestingItem[];
   bins: PrepBinState[];
-  choppingTask: ChoppingTask | null;
   boards: FoodBoardState[];
   activeBoardIndex: number;
   brewer: BrewerState;
@@ -67,7 +65,6 @@ export function computeNextStepHint(input: GuideInput): NextStepHint | null {
     grillItems,
     restingItems,
     bins,
-    choppingTask,
     boards,
     activeBoardIndex,
     brewer,
@@ -102,15 +99,6 @@ export function computeNextStepHint(input: GuideInput): NextStepHint | null {
         urgent: true,
       };
     }
-  }
-
-  // 2. Legacy guard: if a chopping task ever exists from an older state, one tap finishes it.
-  if (choppingTask) {
-    return {
-      targetId: 'obj-chop-block',
-      station: 'board',
-      instruction: 'Tap board to restock',
-    };
   }
 
   // 3. Pick the most relevant waiting customer & unserved item (supports tapped ticket selection + 2-item combos!):
@@ -204,7 +192,7 @@ export function computeNextStepHint(input: GuideInput): NextStepHint | null {
       };
     }
     return {
-      targetId: `obj-customer-${targetCust.uid}`,
+      targetId: `obj-serve-customer-${targetCust.uid}`,
       station: 'counter',
       instruction: 'Tap guest to serve Sugarcane!',
       customerUid: targetCust.uid,

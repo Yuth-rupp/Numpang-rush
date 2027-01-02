@@ -9,8 +9,6 @@ import { getUi } from '../data/i18n';
 import { getUnservedOrderItems } from '../engine/craftEvaluator';
 import type {
   ActiveCustomer,
-  ChoppableId,
-  ChoppingTask,
   FoodBoardState,
   GravyPotState,
   LanguageCode,
@@ -68,7 +66,7 @@ interface UseAssemblyOptions {
   customersRef?: React.MutableRefObject<ActiveCustomer[]>;
   selectedCustomerUidRef?: React.MutableRefObject<number | null>;
   updateSave: (mutator: (prev: SaveData) => SaveData) => void;
-  unlockBadge: (id: string) => void;
+  unlockBadge?: (id: string) => void;
   chargeWaste: (reason: string) => void;
   showToast: (msg: string, ms?: number) => void;
   onSoftShake?: (targetId?: string) => void;
@@ -92,13 +90,11 @@ export function useAssembly({
   customersRef,
   selectedCustomerUidRef,
   updateSave,
-  unlockBadge,
   chargeWaste,
   showToast,
   onSoftShake,
 }: UseAssemblyOptions) {
   const [bins, setBins] = useState<PrepBinState[]>(() => createInitialBins(upgrades));
-  const [choppingTask, setChoppingTask] = useState<ChoppingTask | null>(null);
   const [boards, setBoards] = useState<FoodBoardState[]>(() =>
     Array.from({ length: getBoardCount(upgrades) }, (_, i) => createEmptyBoard(i))
   );
@@ -214,7 +210,6 @@ export function useAssembly({
       const count = getBoardCount(up);
       clearGravyConfirm();
       setBins(createInitialBins(up));
-      setChoppingTask(null);
       setBoards(Array.from({ length: count }, (_, i) => createEmptyBoard(i)));
       setBoardHistory(Array.from({ length: count }, () => null));
       setActiveBoardIndex(0);
@@ -227,54 +222,6 @@ export function useAssembly({
     setBoards((prev) => prev.map((b, i) => (i === idx ? createEmptyBoard(idx) : b)));
     setBoardHistory((prev) => prev.map((h, i) => (i === idx ? null : h)));
   }, []);
-
-  const handleStartChop = useCallback(
-    (id: ChoppableId) => {
-      if (!allowTap(`chop-${id}`)) return;
-      soundEngine.playKnifeChop(1);
-      const cap = getPanCapacity(saveRef.current.upgrades);
-      setBins((old) =>
-        old.map((b) =>
-          b.id === id
-            ? { ...b, portions: Math.min(cap, b.portions + 4), freshCutLeft: 5 }
-            : b
-        )
-      );
-      const totalChopped = saveRef.current.choppedBatches + 1;
-      updateSave((s) => ({ ...s, choppedBatches: totalChopped }));
-      if (totalChopped >= 10) unlockBadge('prep_master');
-      setChoppingTask(null);
-      showToast(getUi(languageRef.current).freshCutBuffToast(PREP_INGREDIENTS[id].short), 1600);
-    },
-    [allowTap, saveRef, showToast, unlockBadge, updateSave]
-  );
-
-  const handlePerformCut = useCallback(() => {
-    setChoppingTask((prev) => {
-      if (!prev) return null;
-      const nextCuts = prev.cutsDone + 1;
-      soundEngine.playKnifeChop(nextCuts);
-      if (nextCuts >= prev.cutsRequired) {
-        const cap = getPanCapacity(saveRef.current.upgrades);
-        setBins((old) =>
-          old.map((b) =>
-            b.id === prev.ingredientId
-              ? { ...b, portions: Math.min(cap, b.portions + 4), freshCutLeft: 5 }
-              : b
-          )
-        );
-        const totalChopped = saveRef.current.choppedBatches + 1;
-        updateSave((s) => ({ ...s, choppedBatches: totalChopped }));
-        if (totalChopped >= 10) unlockBadge('prep_master');
-        showToast(
-          getUi(languageRef.current).freshCutBuffToast(PREP_INGREDIENTS[prev.ingredientId].short),
-          1600
-        );
-        return null;
-      }
-      return { ...prev, cutsDone: nextCuts, lastCutAt: performance.now() };
-    });
-  }, [saveRef, showToast, unlockBadge, updateSave]);
 
   const placeCookedOntoBoard = useCallback(
     (item: RestingItem, preferredBoardIdx?: number): boolean => {
@@ -297,6 +244,7 @@ export function useAssembly({
                     base: 'baguette',
                     baseToasted: true,
                     baseToastScore: item.searScore,
+                    isSplit: true,
                     lastActionAt: performance.now(),
                   }
                 : x
@@ -305,7 +253,7 @@ export function useAssembly({
           setActiveBoardIndex(bi);
           return true;
         }
-        if (item.type === 'pork' && ((b.base === 'baguette' && b.isSplit && !b.isWrapped) || b.base === 'plate')) {
+        if (item.type === 'pork' && ((b.base === 'baguette' && !b.isWrapped) || b.base === 'plate')) {
           soundEngine.playClick();
           snapshotBoard(bi, b);
           setBoards((prev) =>
@@ -313,6 +261,7 @@ export function useAssembly({
               idx === bi
                 ? {
                     ...x,
+                    isSplit: x.base === 'baguette' ? true : x.isSplit,
                     porkSlices: [
                       ...x.porkSlices,
                       {
@@ -330,13 +279,19 @@ export function useAssembly({
           setActiveBoardIndex(bi);
           return true;
         }
-        if (item.type === 'egg' && ((b.base === 'baguette' && b.isSplit && !b.isWrapped) || b.base === 'plate')) {
+        if (item.type === 'egg' && ((b.base === 'baguette' && !b.isWrapped) || b.base === 'plate')) {
           soundEngine.playClick();
           snapshotBoard(bi, b);
           setBoards((prev) =>
             prev.map((x, idx) =>
               idx === bi
-                ? { ...x, hasEgg: true, eggScore: item.searScore, lastActionAt: performance.now() }
+                ? {
+                    ...x,
+                    isSplit: x.base === 'baguette' ? true : x.isSplit,
+                    hasEgg: true,
+                    eggScore: item.searScore,
+                    lastActionAt: performance.now(),
+                  }
                 : x
             )
           );
@@ -362,11 +317,6 @@ export function useAssembly({
           showToast('Place a baguette on the board first to spread pâté.');
           return;
         }
-        if (!board.isSplit) {
-          onSoftShake?.('obj-prep-pate');
-          showToast('Tap the baguette to slice it open first so pâté fits inside!');
-          return;
-        }
         if (board.isWrapped) {
           onSoftShake?.('obj-prep-pate');
           showToast('Sandwich is already wrapped!');
@@ -378,7 +328,7 @@ export function useAssembly({
         setBoards((prev) =>
           prev.map((b, i) =>
             i === activeBoardIndex
-              ? { ...b, pateSpread: 100, lastActionAt: performance.now() }
+              ? { ...b, isSplit: true, pateSpread: 100, lastActionAt: performance.now() }
               : b
           )
         );
@@ -396,10 +346,6 @@ export function useAssembly({
       } else if (board.base !== 'baguette' && board.base !== 'plate') {
         onSoftShake?.(`obj-prep-${id}`);
         showToast('Start a Num Pang baguette or Rice Plate on the board first.');
-        return;
-      } else if (board.base === 'baguette' && !board.isSplit) {
-        onSoftShake?.(`obj-prep-${id}`);
-        showToast('Tap the baguette to slice it open before adding toppings!');
         return;
       } else if (board.base === 'baguette' && board.isWrapped) {
         onSoftShake?.(`obj-prep-${id}`);
@@ -459,7 +405,6 @@ export function useAssembly({
         soundEngine.playKnifeChop(1);
         const totalChopped = saveRef.current.choppedBatches + 1;
         updateSave((s) => ({ ...s, choppedBatches: totalChopped }));
-        if (totalChopped >= 10) unlockBadge('prep_master');
       } else {
         soundEngine.playClick();
       }
@@ -496,6 +441,7 @@ export function useAssembly({
           i === activeBoardIndex
             ? {
                 ...b,
+                isSplit: b.base === 'baguette' ? true : b.isSplit,
                 counts: { ...b.counts, [id]: Math.min(2, (b.counts[id] || 0) + addAmount) },
                 freshCutCount: (b.freshCutCount || 0) + (usedFreshCut ? 1 : 0),
                 lastActionAt: performance.now(),
@@ -517,7 +463,6 @@ export function useAssembly({
       saveRef,
       showToast,
       snapshotBoard,
-      unlockBadge,
       updateSave,
     ]
   );
@@ -973,21 +918,20 @@ export function useAssembly({
 
   const handleClearBoard = useCallback(
     (idx: number) => {
+      clearBoardSlot(idx);
       if (saveRef.current.mode === 'cozy') {
-        onSoftShake?.(`obj-board-${idx}`);
+        soundEngine.playTrashToss();
+        showToast('Board cleared (0¢)', 1200);
         return;
       }
-      clearBoardSlot(idx);
       chargeWaste('Board cleared');
     },
-    [chargeWaste, clearBoardSlot, onSoftShake, saveRef]
+    [chargeWaste, clearBoardSlot, saveRef, showToast]
   );
 
   return {
     bins,
     setBins,
-    choppingTask,
-    setChoppingTask,
     boards,
     setBoards,
     boardHistory,
@@ -998,8 +942,6 @@ export function useAssembly({
     gravyConfirmArmed,
     resetAssembly,
     clearBoardSlot,
-    handleStartChop,
-    handlePerformCut,
     placeCookedOntoBoard,
     placeCozyBread,
     placeCozyPork,

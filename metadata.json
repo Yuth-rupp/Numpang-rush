@@ -1,6 +1,6 @@
 {
   "name": "Num Pang Rush",
-  "description": "A chill, zero-stress Phnom Penh street-food cooking game built in a single self-contained HTML file.",
+  "description": "A lively Phnom Penh street-food time-management cooking game across 30 levels, 5 iconic districts, 8 authentic Cambodian dishes, Street Rush & Cozy modes, and 3-slot saves.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
