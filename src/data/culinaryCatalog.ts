@@ -353,7 +353,7 @@ export const PREP_INGREDIENTS: Record<PrepIngredientId, PrepIngredientMeta> = {
     id: 'mango',
     label: 'Kampot Mango',
     short: 'Mango',
-    unlockDay: 2,
+    unlockDay: 5,
     accent: '#F2B134',
   },
 };

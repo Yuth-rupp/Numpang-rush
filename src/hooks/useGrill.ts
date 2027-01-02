@@ -292,12 +292,13 @@ export function useGrill({
 
   const handleTrashGrillItem = useCallback(
     (uid: number) => {
-      if (mode === 'cozy') {
-        onSoftShake?.();
-        return;
-      }
       const target = grillItems.find((g) => g.uid === uid);
       setGrillItems((prev) => prev.filter((g) => g.uid !== uid));
+      if (mode === 'cozy') {
+        soundEngine.playTrashToss();
+        showToast('Cleared (0¢)', 1300);
+        return;
+      }
       if (target?.burnt) {
         soundEngine.playTrashToss();
         showToast('Tossed burnt pork (0¢)', 1400);
@@ -305,7 +306,7 @@ export function useGrill({
       }
       chargeWaste('Item tossed from grill');
     },
-    [chargeWaste, grillItems, mode, onSoftShake, showToast]
+    [chargeWaste, grillItems, mode, showToast]
   );
 
   const handleRestingItemClick = useCallback(
@@ -325,14 +326,15 @@ export function useGrill({
 
   const handleTrashRestingItem = useCallback(
     (uid: number) => {
+      setRestingItems((prev) => prev.filter((r) => r.uid !== uid));
       if (mode === 'cozy') {
-        onSoftShake?.();
+        soundEngine.playTrashToss();
+        showToast('Cleared (0¢)', 1300);
         return;
       }
-      setRestingItems((prev) => prev.filter((r) => r.uid !== uid));
       chargeWaste('Warming rack item tossed');
     },
-    [chargeWaste, mode, onSoftShake]
+    [chargeWaste, mode, showToast]
   );
 
   return {

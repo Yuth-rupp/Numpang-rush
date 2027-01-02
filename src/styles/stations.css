@@ -43,7 +43,7 @@
   min-height: 44px;
   width: 100%;
   height: 100%;
-  padding: 3px 2px 2px;
+  padding: 2px 2px 3px;
   border-radius: 14px;
   background: transparent;
   border: none;
@@ -51,14 +51,19 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   gap: 2px;
+  overflow: visible;
   box-shadow: none;
   transition: transform 130ms cubic-bezier(0.22, 1, 0.36, 1), filter 130ms ease, opacity 130ms ease;
 }
 
 /* Direct-Tap Glossy Kitchen Props — NO boxed frames, sit directly on honey wood! */
 .wb-prop-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
@@ -87,10 +92,12 @@
 .wb-prop-img {
   position: relative;
   z-index: 2;
-  width: clamp(92px, 8.6vw, 118px);
-  height: clamp(68px, 10.6dvh, 88px);
-  max-width: 100%;
-  max-height: 88%;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  height: auto;
+  max-width: clamp(92px, 8.6vw, 118px);
+  max-height: calc(100% - 18px);
   object-fit: contain;
   display: block;
   pointer-events: none;
@@ -103,37 +110,49 @@
 .wb-glaze-art {
   position: relative;
   z-index: 2;
-  width: clamp(70px, 6.2vw, 86px);
-  height: clamp(56px, 8.6dvh, 72px);
-  display: grid;
-  place-items: center;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  height: auto;
+  max-width: clamp(70px, 6.2vw, 86px);
+  max-height: calc(100% - 18px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   pointer-events: none;
   filter: drop-shadow(0 6px 9px rgba(64, 24, 4, 0.44));
 }
 
 .wb-glaze-svg {
-  width: 100%;
+  width: auto;
   height: 100%;
+  max-width: 100%;
+  max-height: 100%;
   display: block;
 }
 
 .wb-pan-icon {
   position: relative;
   z-index: 2;
-  width: 64px;
-  height: 60px;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  height: auto;
+  max-width: 64px;
+  max-height: calc(100% - 18px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   pointer-events: none;
   filter: drop-shadow(0 5px 7px rgba(64, 24, 4, 0.44));
 }
 
 .wb-pan-icon > svg {
-  width: 60px !important;
-  height: 60px !important;
-  max-width: 60px;
-  max-height: 60px;
+  width: auto !important;
+  height: 100% !important;
+  max-width: 100%;
+  max-height: 100%;
+  min-height: 18px;
 }
 
 /* Rising Steam & Sizzle Sparks directly over hot props (pork grill, egg, coffee pot, steamer) */
@@ -197,27 +216,30 @@
   flex-shrink: 0;
 }
 
-/* Crisp Outlined Label on Open Wood — >= 12px, high contrast without dark box! */
+/* High-Contrast Dark-Espresso Micro-Pill Labels — crisp over any sunlit wood */
 .wb-label {
   position: relative;
   z-index: 4;
-  display: block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
   max-width: 100%;
-  margin-top: -4px;
-  font-size: 12.5px;
-  font-weight: 900;
-  line-height: 1.12;
-  color: #fffef8;
-  text-shadow:
-    0 1.5px 0 #522106,
-    0 -1px 0 #522106,
-    1.5px 0 0 #522106,
-    -1.5px 0 0 #522106,
-    0 3px 6px rgba(56, 20, 4, 0.65);
+  margin-top: 0;
+  background: rgba(34, 16, 5, 0.84);
+  color: #fff8eb;
+  border: 1px solid rgba(255, 224, 155, 0.34);
+  border-radius: 999px;
+  padding: 1px 7px;
+  font-size: clamp(9.5px, 1.35vw, 11.5px);
+  font-weight: 700;
+  line-height: 1.25;
   white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  text-shadow: none;
   overflow: hidden;
   text-overflow: ellipsis;
-  padding: 0 2px;
   pointer-events: none;
 }
 
@@ -231,8 +253,9 @@
   color: #542206;
   text-shadow: none;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 800;
+  line-height: 1.15;
   vertical-align: middle;
 }
 
@@ -248,24 +271,20 @@
 
 /* Compact Glossy Utility Buttons (Fan, Special, Bin — tactile wood/enamel accents, >= 44x44px) */
 .wb-compact-tool {
-  flex: 0 0 52px;
-  width: 52px;
-  min-width: 44px;
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 48px;
   min-height: 44px;
-  padding: 3px 2px;
+  padding: 3px 6px;
   border-radius: 13px;
   background: linear-gradient(180deg, #ffefc8 0%, #eab668 100%);
   border: 2px solid #fff9eb;
   color: #5a2708;
+  justify-content: center;
   box-shadow:
     inset 0 1.5px 0 rgba(255, 255, 255, 0.85),
     0 3px 0 #8a4916,
     0 5px 10px rgba(64, 24, 4, 0.28);
-}
-
-.wb-compact-tool .wb-label {
-  color: #4f2005;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
 }
 
 .wb-compact-tool:hover:not(:disabled) {
@@ -283,11 +302,6 @@
   color: #ffffff;
 }
 
-.wb-compact-tool.is-stoked-btn .wb-label {
-  color: #ffffff;
-  text-shadow: 0 1px 2px rgba(92, 24, 4, 0.7);
-}
-
 .wb-bin-btn {
   background: linear-gradient(180deg, #f7d9c4 0%, #d99f7c 100%);
   border-color: #fff3e8;
@@ -302,6 +316,7 @@
   min-height: 44px;
   padding: 0;
   gap: 0;
+  justify-content: center;
 }
 
 .wb-bin-btn.is-compact-bin.is-empty,
@@ -324,15 +339,12 @@
   color: #ffffff;
 }
 
-.wb-bin-btn:hover:not(:disabled) .wb-label {
-  color: #ffffff;
-  text-shadow: 0 1px 2px rgba(92, 16, 8, 0.6);
-}
-
 .wb-finish-bar {
+  flex: 0 0 54px;
+  height: 54px;
   display: flex;
   align-items: stretch;
-  gap: 4px;
+  gap: 5px;
   min-width: 0;
 }
 
@@ -342,11 +354,19 @@
 }
 
 .wb-special-btn {
-  flex: 0 0 58px;
-  width: 58px;
+  flex: 0 0 auto;
+  width: auto;
+  min-width: fit-content;
+  padding: 4px 8px;
   background: linear-gradient(180deg, #fff4a8 0%, #ffb71b 100%);
   border-color: #ffffff;
   color: #5c2404;
+}
+
+.wb-special-btn .wb-label {
+  overflow: visible;
+  text-overflow: clip;
+  max-width: none;
 }
 
 .wb-special-btn .wb-icon-gold {
@@ -360,6 +380,7 @@
 
 .wb-zone-grill .wb-row:first-child {
   flex: 0 0 92px;
+  height: 92px;
 }
 
 /* Hand-Painted 2.5D Charcoal Brazier Grill resting directly on the honey-teak worktop */
@@ -508,21 +529,28 @@
 }
 
 .wb-slot-hint {
-  font-size: 12px;
-  font-weight: 900;
-  color: #fffaf0;
-  text-shadow:
-    0 1.5px 0 #4a1c04,
-    0 -1px 0 #4a1c04,
-    1.5px 0 0 #4a1c04,
-    -1.5px 0 0 #4a1c04,
-    0 2px 5px rgba(34, 10, 2, 0.85);
-  text-align: center;
-  line-height: 1.1;
+  position: relative;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(34, 16, 5, 0.84);
+  color: #fff8eb;
+  border: 1px solid rgba(255, 224, 155, 0.34);
+  border-radius: 999px;
+  padding: 1px 7px;
+  font-size: clamp(9.5px, 1.35vw, 11.5px);
+  font-weight: 700;
+  line-height: 1.25;
   white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  text-shadow: none;
+  text-align: center;
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 100%;
+  pointer-events: none;
 }
 
 .wb-sear-ring {
@@ -743,6 +771,12 @@
 
 .wb-zone-toppings > .wb-row:first-child {
   flex: 0 0 92px;
+  height: 92px;
+}
+
+.wb-zone-toppings > .wb-row:not(.wb-board-stage):not(:first-child) {
+  flex: 0 0 54px;
+  height: 54px;
 }
 
 .wb-pan-tile {
@@ -914,15 +948,16 @@
   min-height: 44px;
   width: 100%;
   height: 100%;
-  padding: 2px;
+  padding: 2px 2px 3px;
   border-radius: 14px;
   background: transparent;
   border: none;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   gap: 2px;
+  overflow: visible;
   transition: transform 130ms cubic-bezier(0.22, 1, 0.36, 1), filter 130ms ease;
 }
 
@@ -936,10 +971,12 @@
 }
 
 .wb-starter-img {
-  width: 86px;
-  height: 62px;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  height: auto;
   max-width: 94%;
-  max-height: 82%;
+  max-height: calc(100% - 18px);
   object-fit: contain;
   display: block;
   pointer-events: none;
@@ -947,10 +984,9 @@
 }
 
 .wb-starters-grid.cols-1 .wb-starter-img {
-  width: 210px;
-  height: 98px;
-  max-width: 92%;
-  max-height: 84%;
+  max-width: min(92%, 210px);
+  max-height: calc(100% - 20px);
+  height: auto;
 }
 
 /* Live Assembled Center Dish + Non-Overlapping Sibling Action Buttons */
@@ -1141,11 +1177,6 @@
   transform: scale(0.96);
 }
 
-.wb-finish-tile .wb-label {
-  color: #4a1e04;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
-}
-
 .wb-finish-tile.wb-bin-btn {
   background: linear-gradient(180deg, #f4d3bc 0%, #cc8962 100%);
   border-color: rgba(255, 238, 224, 0.92);
@@ -1159,6 +1190,7 @@
 .wb-zone-drinks .wb-row:first-child,
 .wb-zone-drinks .wb-row:nth-child(2) {
   flex: 0 0 88px;
+  height: 88px;
 }
 
 .wb-pour-tile.has-brew .wb-prop-img {
@@ -1225,9 +1257,10 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
-  gap: 0;
-  padding-bottom: 4px;
+  justify-content: space-between;
+  gap: 2px;
+  padding: 2px 2px 3px;
+  overflow: visible;
   border-radius: 14px;
   background: transparent;
   border: none;
@@ -1244,14 +1277,17 @@
 }
 
 .wb-coaster-ghost-glass {
-  height: 92px;
-  max-height: calc(100% + 14px);
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
+  max-height: calc(100% - 18px);
   width: auto;
+  max-width: 100%;
   object-fit: contain;
   display: block;
   pointer-events: none;
-  opacity: 0.86;
-  margin-bottom: -14px;
+  opacity: 0.9;
+  margin-bottom: 0;
   filter: drop-shadow(0 5px 8px rgba(56, 22, 4, 0.36));
 }
 
@@ -1759,8 +1795,8 @@
   }
 
   .wb-zone-toppings.has-nbc-row .wb-board-stage {
-    flex: 1 1 44px;
-    min-height: 44px;
+    flex: 1 1 38px;
+    min-height: 38px;
     padding: 1px 6px 2px;
   }
 
@@ -1772,38 +1808,24 @@
 
   .wb-zone-toppings.has-nbc-row .wb-art-img,
   .wb-zone-toppings.has-nbc-row .wb-prop-img {
-    width: 46px;
-    height: 28px;
-    max-height: none;
+    max-width: 48px;
+    max-height: calc(100% - 17px);
   }
 
   .wb-zone-toppings.has-nbc-row .wb-pan-icon {
-    width: 28px;
-    height: 26px;
-  }
-
-  .wb-zone-toppings.has-nbc-row .wb-pan-icon > svg {
-    width: 26px !important;
-    height: 26px !important;
-    max-width: 26px;
-    max-height: 26px;
+    max-width: 30px;
+    max-height: calc(100% - 17px);
   }
 
   .wb-zone-toppings.has-nbc-row .wb-starter-img {
-    width: 46px;
-    height: 30px;
-    max-height: none;
+    max-width: 50px;
+    max-height: calc(100% - 17px);
   }
 
   .wb-zone-toppings.has-nbc-row .wb-label {
-    margin-top: 0;
-    font-size: 11px;
-    line-height: 1.1;
-  }
-
-  .wb-zone-toppings.has-nbc-row .wb-finish-tile .wb-label,
-  .wb-zone-toppings.has-nbc-row .wb-bin-btn .wb-label {
-    margin-top: 0;
+    padding: 1px 5px;
+    font-size: 9.5px;
+    line-height: 1.2;
   }
 
   .wb-grid {
@@ -1818,74 +1840,63 @@
   .wb-tile {
     min-width: 44px;
     min-height: 44px;
-    padding: 2px 2px 3px;
+    padding: 2px 1px 2px;
     border-radius: 10px;
     gap: 1px;
   }
 
-  /* Crisp ingredient art sized cleanly above labels with zero brazier overlap */
+  /* Crisp ingredient art auto-sized cleanly above dark-espresso pills with zero overlap */
   .wb-art-img,
   .wb-prop-img {
-    width: 58px;
-    height: 35px;
-    max-width: 98%;
-    max-height: none;
+    width: 100%;
+    height: auto;
+    max-width: 64px;
+    max-height: calc(100% - 18px);
   }
 
   .wb-glaze-art {
-    width: 42px;
-    height: 33px;
+    width: 100%;
+    height: auto;
+    max-width: 46px;
+    max-height: calc(100% - 18px);
   }
 
   .wb-zone-drinks .wb-art-img,
   .wb-zone-drinks .wb-prop-img {
-    width: 54px;
-    height: 33px;
+    width: 100%;
+    height: auto;
+    max-width: 58px;
+    max-height: calc(100% - 18px);
   }
 
   .wb-pan-icon {
-    width: 34px;
-    height: 30px;
+    width: 100%;
+    height: auto;
+    max-width: 38px;
+    max-height: calc(100% - 18px);
   }
 
   .wb-pan-icon > svg {
-    width: 30px !important;
-    height: 30px !important;
-    max-width: 30px;
-    max-height: 30px;
+    min-height: 16px;
   }
 
-  /* Tighter bottom finish row icons so Sauce & Wrap labels stay 100% visible above screen edge */
+  /* Tighter bottom finish row icons so Sauce & Wrap espresso pills stay 100% unclipped */
   .wb-finish-tile {
-    padding: 2px 3px 3px;
+    padding: 2px 3px 2px;
     gap: 1px;
   }
 
   .wb-finish-tile .wb-pan-icon {
-    width: 24px;
-    height: 22px;
+    max-width: 26px;
+    max-height: calc(100% - 18px);
   }
 
-  .wb-finish-tile .wb-pan-icon > svg {
-    width: 22px !important;
-    height: 22px !important;
-    max-width: 22px;
-    max-height: 22px;
-  }
-
-  .wb-label {
-    margin-top: 1px;
-    font-size: 11.5px;
-    line-height: 1.1;
-    padding: 0 2px;
-  }
-
-  .wb-compact-tool .wb-label,
-  .wb-finish-tile .wb-label,
-  .wb-bin-btn .wb-label {
+  .wb-label,
+  .wb-slot-hint {
     margin-top: 0;
-    font-size: 11px;
-    line-height: 1.1;
+    padding: 1px 6px;
+    font-size: clamp(9.5px, 1.35vw, 11px);
+    line-height: 1.25;
   }
 
   .whisper-kbd {
@@ -1894,6 +1905,7 @@
 
   .wb-zone-grill .wb-row:first-child {
     flex: 0 0 54px;
+    height: 54px;
   }
 
   .wb-brazier-bed {
@@ -1928,24 +1940,34 @@
 
   .wb-flex-bar {
     flex: 0 0 44px;
+    height: 44px;
     gap: 3px;
   }
 
   .wb-compact-tool {
-    flex: 0 0 44px;
-    width: 44px;
+    flex: 0 0 auto;
+    width: auto;
     min-width: 44px;
     min-height: 44px;
     height: 44px;
-    padding: 2px 2px 3px;
+    padding: 2px 5px;
     border-radius: 10px;
     border-width: 1.5px;
     box-shadow: 0 2px 0 #8a4916;
   }
 
   .wb-compact-tool.wb-special-btn {
-    flex: 0 0 50px;
-    width: 50px;
+    flex: 0 0 auto;
+    width: auto;
+    min-width: fit-content;
+    padding: 2px 7px;
+  }
+
+  .wb-bin-btn.is-compact-bin {
+    flex: 0 0 44px;
+    width: 44px;
+    min-width: 44px;
+    padding: 0;
   }
 
   .wb-resting-rack {
@@ -2018,20 +2040,20 @@
   .wb-starter-btn {
     min-width: 44px;
     min-height: 44px;
-    padding: 1px 2px;
+    padding: 1px 2px 2px;
   }
 
   .wb-starter-img {
-    width: 60px;
-    height: 42px;
-    max-height: none;
+    width: 100%;
+    height: auto;
+    max-width: 66px;
+    max-height: calc(100% - 18px);
   }
 
   .wb-starters-grid.cols-1 .wb-starter-img {
-    width: 148px;
-    height: 66px;
-    max-width: 92%;
-    max-height: 82%;
+    max-width: min(92%, 148px);
+    max-height: calc(100% - 18px);
+    height: auto;
   }
 
   .wb-nbc-tile,
@@ -2043,6 +2065,7 @@
   .wb-zone-drinks .wb-row:first-child,
   .wb-zone-drinks .wb-row:nth-child(2) {
     flex: 0 0 54px;
+    height: 54px;
   }
 
   .wb-drinks-bottom {
@@ -2056,7 +2079,7 @@
   }
 
   .wb-coaster-wrap {
-    min-width: 78px;
+    min-width: 66px;
     min-height: 48px;
     padding: 0 2px 1px;
   }
@@ -2068,9 +2091,9 @@
   }
 
   .wb-coaster-ghost-glass {
-    height: 54px;
-    max-height: 94%;
-    margin-bottom: -10px;
+    height: auto;
+    max-height: calc(100% - 18px);
+    margin-bottom: 0;
   }
 
   .wb-live-glass-art {
@@ -2141,31 +2164,24 @@
   .wb-prop-img,
   .wb-zone-drinks .wb-art-img,
   .wb-zone-drinks .wb-prop-img {
-    width: 78px;
-    height: 54px;
+    max-width: 78px;
+    max-height: calc(100% - 18px);
   }
 
   .wb-glaze-art {
-    width: 56px;
-    height: 46px;
+    max-width: 56px;
+    max-height: calc(100% - 18px);
   }
 
   .wb-zone-toppings.has-nbc-row .wb-art-img,
   .wb-zone-toppings.has-nbc-row .wb-prop-img {
-    width: 62px;
-    height: 42px;
+    max-width: 62px;
+    max-height: calc(100% - 17px);
   }
 
   .wb-pan-icon {
-    width: 44px;
-    height: 42px;
-  }
-
-  .wb-pan-icon > svg {
-    width: 42px !important;
-    height: 42px !important;
-    max-width: 42px;
-    max-height: 42px;
+    max-width: 46px;
+    max-height: calc(100% - 18px);
   }
 
   .wb-grate-food {
@@ -2174,8 +2190,8 @@
   }
 
   .wb-starters-grid.cols-1 .wb-starter-img {
-    width: 196px;
-    height: 88px;
+    max-width: min(92%, 196px);
+    max-height: calc(100% - 18px);
   }
 
   .painted-board-dish {
@@ -2199,7 +2215,7 @@
   }
 
   .wb-coaster-ghost-glass {
-    height: 72px;
+    max-height: calc(100% - 18px);
   }
 
   .painted-drink-glass {
@@ -2356,7 +2372,8 @@
   }
 
   .wb-zone-drinks .wb-grid.cols-5 .wb-label {
-    font-size: 10.5px;
+    padding: 1px 5px;
+    font-size: 9.5px;
     letter-spacing: -0.02em;
   }
 
@@ -2375,13 +2392,19 @@
   }
 
   .wb-coaster-wrap.is-dual-slot .wb-coaster-ghost-glass {
-    height: 44px;
+    max-height: calc(100% - 18px);
   }
 }
 
 @media (orientation: landscape) and (max-height: 520px) and (max-width: 760px) {
-  .wb-drinks-bottom.has-dual-coaster .wb-compact-tool,
   .wb-drinks-bottom.has-dual-coaster .wb-compact-tool.wb-special-btn {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: fit-content;
+    padding: 2px 6px;
+  }
+
+  .wb-drinks-bottom.has-dual-coaster .wb-bin-btn.is-compact-bin {
     flex: 0 0 44px;
     width: 44px;
     min-width: 44px;
