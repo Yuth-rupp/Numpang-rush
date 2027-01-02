@@ -839,15 +839,13 @@ export function PaintedLiveBoardDish({
 }
 
 /**
- * Painted tall faceted Phnom Penh street glass with live interactive pouring:
- * - Translucent painted empty faceted glass wraps around live rising milk/syrup,
- *   the crisp etched green target band, glistening crushed ice, and espresso/red tea.
- * - Crossfades smoothly into the finished hand-painted iced coffee or Kampot lime tea
- *   as the player stirs!
+ * Painted tall faceted Phnom Penh street glass with live pouring:
+ * - Translucent painted empty faceted glass wraps around condensed milk/syrup and crushed ice.
+ * - Immediately blends into the finished hand-painted iced coffee or Kampot lime tea on pour!
  */
 export function PaintedDrinkGlass({
   glass,
-  targetBand,
+  targetBand: _targetBand,
   isTeaMode,
 }: {
   glass: DrinkGlassState;
@@ -855,46 +853,24 @@ export function PaintedDrinkGlass({
   isTeaMode: boolean;
 }): React.ReactElement {
   const milkPct = Math.max(0, Math.min(55, glass.milkPct));
-  const inBand = milkPct >= targetBand[0] && milkPct <= targetBand[1];
   const isTea = glass.drinkBase === 'tea' || (glass.drinkBase === null && isTeaMode);
-  const showTargetBand = glass.espressoShots === 0;
 
   // Map 0..55% milkPct onto the glass interior vertical span (bottom=86% down to top=20%)
-  const interiorBottom = 86;
-  const interiorSpan = 64; // 64% of image height
+  const interiorSpan = 64;
   const milkHeightPct = (milkPct / 55) * (interiorSpan * 0.65);
-  const bandBottomPct = 100 - interiorBottom + (targetBand[0] / 55) * (interiorSpan * 0.65);
-  const bandHeightPct =
-    ((targetBand[1] - targetBand[0]) / 55) * (interiorSpan * 0.65);
 
-  // Smoothly crossfade to the full painted finished drink once coffee/tea is poured & stirred
+  // Automatically blended once coffee/tea is poured
   const hasBrew = glass.espressoShots > 0;
-  const finishedOpacity = !hasBrew
-    ? 0
-    : glass.stirPct >= 85
-    ? 1
-    : 0.28 + (glass.stirPct / 100) * 0.72;
-
+  const finishedOpacity = hasBrew ? 1 : 0;
   const finishedSrc = isTea ? FOOD_ART.drinkTea : FOOD_ART.drinkCoffee;
 
   return (
     <div className="painted-drink-glass">
-      {/* Live interior liquid / ice / target-band stack clipped cleanly to faceted glass silhouette */}
       <div
         className="glass-live-interior"
         style={{ opacity: finishedOpacity >= 0.98 ? 0 : 1 }}
         aria-hidden="true"
       >
-        {/* Dark roast espresso or amber red tea body */}
-        {hasBrew && (
-          <div
-            className={`glass-brew-fill ${isTea ? 'is-tea' : 'is-coffee'} ${
-              glass.hasIce ? 'with-ice' : ''
-            }`}
-          />
-        )}
-
-        {/* Condensed milk or golden palm-cane syrup layer at bottom */}
         {milkPct > 0 && (
           <div
             className={`glass-sweet-fill ${isTea ? 'is-syrup' : 'is-milk'}`}
@@ -902,7 +878,6 @@ export function PaintedDrinkGlass({
           />
         )}
 
-        {/* Glistening crushed ice crystal bed */}
         {glass.hasIce && (
           <div className={`glass-ice-layer ${hasBrew ? 'floating' : ''}`}>
             <span className="ice-shard s1" />
@@ -912,20 +887,8 @@ export function PaintedDrinkGlass({
             <span className="ice-shard s5" />
           </div>
         )}
-
-        {/* Crisp etched green target band on glass wall while measuring sweetness */}
-        {showTargetBand && (
-          <div
-            className={`glass-target-band ${inBand ? 'hit' : ''}`}
-            style={{
-              bottom: `${bandBottomPct}%`,
-              height: `${Math.max(6, bandHeightPct)}%`,
-            }}
-          />
-        )}
       </div>
 
-      {/* Real translucent painted faceted glass shell (specular flutes & heavy base) */}
       <img
         src={FOOD_ART.glassEmpty}
         alt="Tall faceted street glass"
@@ -934,7 +897,6 @@ export function PaintedDrinkGlass({
         draggable={false}
       />
 
-      {/* Hand-painted finished iced coffee / Kampot lime tea crossfading in as you stir */}
       {hasBrew && (
         <img
           src={finishedSrc}
@@ -943,13 +905,6 @@ export function PaintedDrinkGlass({
           style={{ opacity: finishedOpacity }}
           draggable={false}
         />
-      )}
-
-      {/* Subtle fresh lime wedge cue if squeezed before full stir */}
-      {glass.limeSqueezes > 0 && finishedOpacity < 0.85 && (
-        <span className="glass-lime-badge" aria-hidden="true">
-          Lime ×{glass.limeSqueezes}
-        </span>
       )}
     </div>
   );

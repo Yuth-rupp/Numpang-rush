@@ -99,20 +99,19 @@ export const DISH_SPECS: Record<DishId, DishSpec> = {
     stationHint: 'Drinks Bar',
     steps: [
       'Tap the brass kettle to brew dark roast',
-      'Tap the glass stack to set a tall glass',
-      'Pour condensed milk into the green band',
-      'Add crushed ice from the ice bucket',
-      'Pour espresso & stir until silky',
+      'Tap Glasses to set a tall glass',
+      'Tap Milk to pour condensed milk',
+      'Tap Ice to add crushed ice',
+      'Tap Coffee to pour dark roast — ready to serve',
     ],
     visualSteps: [
       { iconKey: 'kettle', label: 'Brew Kettle' },
-      { iconKey: 'milk', label: 'Milk to Band' },
+      { iconKey: 'milk', label: 'Add Milk' },
       { iconKey: 'ice', label: 'Crushed Ice' },
       { iconKey: 'espresso', label: 'Pour Coffee' },
-      { iconKey: 'stir', label: 'Stir & Serve' },
     ],
     proTip:
-      'Tap milk once for the exact sweetness the ticket asks for — espresso and tea also stir automatically on pour.',
+      'One tap pours the exact milk the ticket asks for, and coffee blends automatically.',
     allowedMods: ['light_sweet', 'no_ice', 'double_shot'],
   },
   lime_tea: {
@@ -124,21 +123,20 @@ export const DISH_SPECS: Record<DishId, DishSpec> = {
     unlockDay: 1,
     stationHint: 'Drinks Bar',
     steps: [
-      'Brew the brass kettle if empty',
-      'Place a tall street glass',
-      'Pour palm-cane syrup into the green band',
-      'Add crushed ice from the ice bucket',
-      'Pour amber red tea, squeeze Kampot lime & stir',
+      'Tap the brass kettle to steep amber red tea',
+      'Tap Glasses to set a tall glass',
+      'Tap Syrup to pour palm-cane syrup',
+      'Tap Ice to add crushed ice',
+      'Tap Red Tea to pour & squeeze Kampot lime',
     ],
     visualSteps: [
-      { iconKey: 'syrup', label: 'Syrup Band' },
+      { iconKey: 'syrup', label: 'Add Syrup' },
       { iconKey: 'ice', label: 'Crushed Ice' },
       { iconKey: 'tea', label: 'Pour Red Tea' },
       { iconKey: 'lime', label: 'Squeeze Lime' },
-      { iconKey: 'stir', label: 'Stir & Serve' },
     ],
     proTip:
-      'Watch the green syrup mark right on the glass — Kampot lime tea is bright and crisp.',
+      'One tap pours the right sweetness, and Kampot lime tea blends automatically on pour.',
     allowedMods: ['light_sweet', 'no_ice', 'extra_lime'],
   },
   num_banh_chok: {
@@ -441,7 +439,7 @@ export interface BadgeSpec {
 export const BADGES: BadgeSpec[] = [
   { id: 'first_service', iconKey: 'plate', name: 'First Street Plate', desc: 'Serve your very first dish.' },
   { id: 'golden_sear', iconKey: 'flame', name: 'Golden Sear', desc: 'Sear both sides of pork perfectly.' },
-  { id: 'sweet_ratio', iconKey: 'coffee', name: 'Bullseye Ratio', desc: 'Pour milk cleanly inside the band.' },
+  { id: 'sweet_ratio', iconKey: 'coffee', name: 'Bullseye Ratio', desc: 'Pour sweet condensed milk or syrup cleanly.' },
   { id: 'citrus_brewer', iconKey: 'citrus', name: 'Kampot Tea Brewer', desc: 'Serve an S-Rank Kampot Iced Lime Tea.' },
   { id: 'prep_master', iconKey: 'knife', name: 'Fresh Mise-en-Place', desc: 'Chop 10 batches of fresh produce.' },
   { id: 'streak_five', iconKey: 'star', name: 'Hot Service Streak', desc: 'Reach a 5× S/A craft streak.' },
@@ -803,6 +801,52 @@ export function getUnlockedDishes(day: number, mode?: 'cozy' | 'chef'): DishId[]
     if (day === 3) return ['coffee', 'num_pang', 'num_banh_chok', 'bai_sach_chrouk'];
   }
   return (Object.keys(DISH_SPECS) as DishId[]).filter((id) => DISH_SPECS[id].unlockDay <= day);
+}
+
+export interface UnlockedCounterFeatures {
+  dishes: DishId[];
+  hasEggSkillet: boolean;
+  hasNumBanhChok: boolean;
+  hasMangoRice: boolean;
+  hasRicePlate: boolean;
+  hasSteamer: boolean;
+  hasLimeTea: boolean;
+}
+
+export function getUnlockedCounterFeatures(
+  day: number,
+  mode?: 'cozy' | 'chef',
+  activeOrders?: Array<{ dishId: DishId; modifiers: OrderModifier[]; secondaryItem?: { dishId: DishId; modifiers: OrderModifier[] } }>
+): UnlockedCounterFeatures {
+  const dishes = getUnlockedDishes(day, mode);
+  const dishSet = new Set<DishId>(dishes);
+  let orderNeedsEgg = false;
+  if (activeOrders) {
+    for (const o of activeOrders) {
+      dishSet.add(o.dishId);
+      if (o.modifiers.includes('add_egg')) orderNeedsEgg = true;
+      if (o.secondaryItem) {
+        dishSet.add(o.secondaryItem.dishId);
+        if (o.secondaryItem.modifiers.includes('add_egg')) orderNeedsEgg = true;
+      }
+    }
+  }
+  const hasNumBanhChok = dishSet.has('num_banh_chok');
+  const hasMangoRice = dishSet.has('mango_rice');
+  const hasRicePlate = dishSet.has('bai_sach_chrouk');
+  const hasEggSkillet =
+    hasRicePlate || dishSet.has('num_pang_special') || orderNeedsEgg;
+  const hasSteamer = hasMangoRice || hasRicePlate;
+  const hasLimeTea = dishSet.has('lime_tea');
+  return {
+    dishes,
+    hasEggSkillet,
+    hasNumBanhChok,
+    hasMangoRice,
+    hasRicePlate,
+    hasSteamer,
+    hasLimeTea,
+  };
 }
 
 export function getMaxConcurrentCustomers(

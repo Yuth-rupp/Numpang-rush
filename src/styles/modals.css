@@ -464,44 +464,175 @@
   }
 }
 
-@media (orientation: landscape) and (max-height: 500px) {
+@media (orientation: landscape) and (max-height: 520px) {
   .title-content {
-    gap: 10px;
-    padding: 10px 14px;
+    gap: 6px;
+    padding: max(6px, env(safe-area-inset-top, 0px))
+      max(12px, env(safe-area-inset-right, 0px))
+      max(6px, env(safe-area-inset-bottom, 0px))
+      max(12px, env(safe-area-inset-left, 0px));
+    max-height: 100dvh;
+    overflow-y: auto;
   }
 
   .title-khmer {
-    font-size: 15px;
+    font-size: 14px;
   }
 
   .title-wordmark {
-    font-size: 36px;
-    margin: 2px 0 4px;
+    font-size: 30px;
+    margin: 2px 0 2px;
+  }
+
+  .title-progress-strip {
+    font-size: 13px;
   }
 
   .btn-start-cooking {
-    min-height: 48px;
+    min-height: 46px;
     padding: 8px 24px;
-    font-size: 18px;
+    font-size: 17px;
   }
 
   .title-cta-stack {
-    gap: 8px;
+    gap: 6px;
+  }
+
+  .title-links-bar {
+    gap: 5px;
+  }
+
+  .title-link {
+    min-height: 44px;
+    padding: 4px 10px;
+    font-size: 13px;
   }
 
   .howto-steps-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
   }
 
   .howto-step-card {
     flex-direction: column;
-    padding: 8px;
-    gap: 6px;
+    padding: 7px;
+    gap: 5px;
   }
 
   .howto-picture {
     width: 100%;
-    height: 84px;
+    height: 68px;
+  }
+
+  .howto-step-copy h3 {
+    font-size: 14px;
+  }
+
+  .howto-step-copy p {
+    font-size: 12px;
+    line-height: 1.3;
+  }
+
+  .modal-backdrop {
+    padding: max(6px, env(safe-area-inset-top, 0px))
+      max(10px, env(safe-area-inset-right, 0px))
+      max(6px, env(safe-area-inset-bottom, 0px))
+      max(10px, env(safe-area-inset-left, 0px));
+  }
+
+  .modal-sheet {
+    max-height: calc(
+      100dvh - 12px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)
+    );
+    padding: 10px 14px;
+    gap: 8px;
+    border-radius: 14px;
+  }
+
+  .modal-head {
+    padding-bottom: 6px;
+  }
+
+  .modal-head h2 {
+    font-size: 17px;
+  }
+
+  .dish-intro-card {
+    max-height: calc(
+      100dvh - 12px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)
+    );
+    padding: 10px 14px;
+    gap: 8px;
+  }
+
+  .intro-dish-art {
+    width: 54px;
+    height: 54px;
+  }
+
+  .intro-header h2 {
+    font-size: 18px;
+  }
+
+  .intro-steps-strip {
+    gap: 6px;
+  }
+
+  .intro-step-tile {
+    padding: 6px 4px;
+    gap: 3px;
+  }
+
+  .intro-step-icon {
+    height: 30px;
+  }
+
+  .btn-intro-go,
+  .btn-accent-full,
+  .btn-next-day {
+    min-height: 46px;
+    font-size: 15px;
+  }
+
+  .receipt-paper {
+    max-height: calc(
+      100dvh - 12px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)
+    );
+  }
+
+  .receipt-edge {
+    height: 8px;
+  }
+
+  .receipt-inner {
+    padding: 8px 14px 10px;
+    gap: 6px;
+  }
+
+  .receipt-brand {
+    padding-bottom: 4px;
+  }
+
+  .receipt-brand strong {
+    font-size: 16px;
+  }
+
+  .receipt-stars svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .receipt-headline {
+    font-size: 13.5px;
+  }
+
+  .receipt-lines {
+    font-size: 12.5px;
+    gap: 3px;
+  }
+
+  .receipt-footer-stamp {
+    display: none;
   }
 }
 
@@ -523,8 +654,8 @@
 
 .modal-sheet {
   width: min(500px, 100%);
-  max-height: calc(100dvh - 32px);
-  overflow-y: auto;
+  max-height: calc(100dvh - 24px);
+  overflow: hidden;
   border-radius: 18px;
   background:
     radial-gradient(ellipse 80% 50% at 12% 0%, rgba(255, 206, 114, 0.14), transparent 62%),
@@ -533,10 +664,10 @@
   box-shadow:
     inset 1px 1px 0 rgba(255, 236, 186, 0.18),
     var(--shadow-lift);
-  padding: 18px 20px;
+  padding: 16px 18px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
 }
 
 .modal-sheet.wide-sheet {
@@ -544,12 +675,32 @@
 }
 
 .modal-head {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   padding-bottom: 10px;
   border-bottom: 1px solid rgba(242, 177, 52, 0.18);
+}
+
+.modal-scroll-body,
+.howto-steps-grid,
+.shop-objects-grid,
+.codex-list,
+.regulars-grid,
+.kitchen-ledger-card,
+.badges-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.modal-scroll-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-right: 2px;
 }
 
 .modal-head h2 {
@@ -597,6 +748,8 @@
 
 .dish-intro-card {
   width: min(600px, 100%);
+  max-height: calc(100dvh - 24px);
+  overflow: hidden;
   border-radius: 18px;
   background:
     radial-gradient(ellipse 90% 55% at 15% 6%, rgba(255, 253, 245, 0.88), transparent 65%),
@@ -604,13 +757,14 @@
   color: var(--ink-dark);
   border: 2.5px solid var(--gold);
   box-shadow: inset 1.5px 1.5px 0 rgba(255, 253, 245, 0.9), var(--shadow-lift);
-  padding: 20px 22px;
+  padding: 18px 20px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
 }
 
 .intro-header {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   gap: 14px;
@@ -651,6 +805,9 @@
 }
 
 .intro-steps-strip {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
   gap: 8px;
@@ -678,7 +835,7 @@
   border-radius: 50%;
   background: var(--teak);
   color: var(--cream);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 800;
   display: grid;
   place-items: center;
@@ -697,7 +854,8 @@
 }
 
 .btn-intro-go {
-  min-height: 54px;
+  flex: 0 0 auto;
+  min-height: 50px;
   border-radius: 13px;
   background: linear-gradient(180deg, var(--pandan-bright) 0%, var(--pandan) 100%);
   border: 1px solid #a7f3d0;
@@ -720,6 +878,10 @@
 /* ==========================================================================
    PAUSE & SETTINGS MODAL
    ========================================================================== */
+
+.pause-primary-actions {
+  flex: 0 0 auto;
+}
 
 .btn-accent-full {
   width: 100%;
@@ -805,10 +967,10 @@
 }
 
 .setting-track-sub {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--gold-bright);
-  opacity: 0.88;
+  opacity: 0.92;
 }
 
 .toggle-switch {
@@ -974,8 +1136,10 @@
 
 .receipt-paper {
   width: min(392px, 100%);
-  max-height: calc(100dvh - 32px);
-  overflow-y: auto;
+  max-height: calc(100dvh - 24px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   background:
     repeating-linear-gradient(
       0deg,
@@ -992,6 +1156,7 @@
 }
 
 .receipt-edge {
+  flex: 0 0 auto;
   height: 12px;
   background-image: linear-gradient(135deg, transparent 50%, #fffdf7 50%),
     linear-gradient(225deg, transparent 50%, #fffdf7 50%);
@@ -1006,24 +1171,28 @@
 }
 
 .receipt-inner {
-  padding: 16px 22px 18px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  padding: 14px 20px 16px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .receipt-brand {
+  flex: 0 0 auto;
   text-align: center;
   display: flex;
   flex-direction: column;
   gap: 2px;
   border-bottom: 2px dashed rgba(122, 74, 40, 0.34);
-  padding-bottom: 10px;
+  padding-bottom: 8px;
 }
 
 .receipt-brand strong {
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: 21px;
   letter-spacing: 0.04em;
 }
 
@@ -1034,6 +1203,7 @@
 }
 
 .receipt-stars {
+  flex: 0 0 auto;
   display: flex;
   justify-content: center;
   gap: 8px;
@@ -1049,10 +1219,21 @@
 }
 
 .receipt-headline {
+  flex: 0 0 auto;
   text-align: center;
   font-size: 15px;
   font-weight: 700;
   color: var(--teak);
+}
+
+.receipt-scroll-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 2px;
 }
 
 .receipt-lines {
@@ -1061,7 +1242,7 @@
   font-size: 14px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 
 .r-line {
@@ -1165,7 +1346,7 @@
 }
 
 .moment-label {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.04em;
   color: var(--teak);
@@ -1185,10 +1366,11 @@
 }
 
 .receipt-actions {
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-top: 4px;
+  gap: 6px;
+  margin-top: 2px;
 }
 
 .btn-next-day {
@@ -1269,9 +1451,9 @@
 
 .receipt-thanks {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   color: var(--ink-dark-soft);
 }
 
@@ -1911,7 +2093,7 @@
 }
 
 .ledger-label {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.03em;
   color: #6b4322;

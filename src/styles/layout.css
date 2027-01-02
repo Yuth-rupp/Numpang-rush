@@ -7,8 +7,9 @@
   display: flex;
   flex-direction: column;
   width: 100vw;
+  width: 100dvw;
   height: 100dvh;
-  max-width: 100vw;
+  max-width: 100dvw;
   overflow: hidden;
   background: var(--wood-plank-deep);
 }
@@ -104,7 +105,7 @@
   background: linear-gradient(180deg, #f26b3f 0%, var(--ember) 100%);
   border: 1px solid var(--gold-bright);
   color: #fff8e7;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.01em;
   white-space: nowrap;
@@ -120,7 +121,7 @@
   background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%);
   border: 1px solid #fde047;
   color: #fef08a;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 800;
   white-space: nowrap;
   box-shadow: 0 0 10px rgba(253, 224, 71, 0.35);
@@ -227,11 +228,13 @@
 }
 
 .goal-popover {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
+  position: fixed;
+  top: calc(50px + env(safe-area-inset-top, 0px));
+  left: max(10px, env(safe-area-inset-left, 0px));
   z-index: 65;
-  width: min(268px, calc(100vw - 24px));
+  width: min(276px, calc(100dvw - 20px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+  max-height: calc(100dvh - 58px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
   padding: 12px 13px;
   border-radius: 13px;
   background:
@@ -313,7 +316,7 @@
 .goal-star-pips {
   color: var(--gold-bright);
   min-width: 34px;
-  font-size: 11.5px;
+  font-size: 12px;
   letter-spacing: 0.03em;
 }
 
@@ -340,7 +343,7 @@
 }
 
 .goal-special-kicker {
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--gold-bright);
   letter-spacing: 0.02em;
@@ -414,17 +417,27 @@
   touch-action: manipulation;
 }
 
-/* One continuous seamless painted teak wood counter (edge-to-edge, zero seams) */
+/* Warm varnished teak street-cart counter workbench: 3 unlocked station zones */
 .cart-counter-surface {
-  flex: 0 0 auto;
-  height: clamp(320px, min(calc(100dvh - 248px), calc(100vw * 560 / 1440)), 760px);
-  min-height: 0;
+  flex: 1 1 56%;
+  min-height: 220px;
   width: 100%;
   position: relative;
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
-  background: linear-gradient(180deg, #6e411e 0%, #522d12 52%, #3a1d0b 100%);
+  padding: 8px max(10px, env(safe-area-inset-right, 0px)) max(8px, env(safe-area-inset-bottom, 0px))
+    max(10px, env(safe-area-inset-left, 0px));
+  background:
+    radial-gradient(ellipse 68% 42% at 50% 0%, rgba(255, 210, 128, 0.16), transparent 72%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(26, 12, 4, 0.12) 0px,
+      rgba(26, 12, 4, 0.12) 2px,
+      transparent 2px,
+      transparent 26px
+    ),
+    linear-gradient(180deg, #744420 0%, #583014 52%, #3d1f0c 100%);
   box-shadow: inset 0 6px 14px rgba(24, 11, 4, 0.42);
   overflow: hidden;
   -webkit-user-select: none;
@@ -432,191 +445,30 @@
   touch-action: manipulation;
 }
 
-.continuous-counter-viewport {
+.counter-workbench {
   position: relative;
   width: 100%;
+  max-width: 1440px;
   height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  container-type: size;
-}
-
-/* Blurred edge-to-edge continuation so ultra-wide/tall ratios never show flat brown sidebars */
-.continuous-counter-bg-bleed {
-  position: absolute;
-  inset: -12px;
-  width: calc(100% + 24px);
-  height: calc(100% + 24px);
-  object-fit: cover;
-  filter: blur(10px) brightness(0.76) saturate(0.95);
-  pointer-events: none;
-  z-index: 0;
-}
-
-.continuous-counter-vignette {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 2;
-  background:
-    radial-gradient(ellipse 92% 96% at 50% 48%, transparent 62%, rgba(22, 10, 3, 0.42) 100%),
-    linear-gradient(90deg, rgba(22, 10, 3, 0.28) 0%, transparent 7%, transparent 93%, rgba(22, 10, 3, 0.28) 100%);
-}
-
-/* Exact 1440:560 aspect lock keeping every percentage hotspot 100% aligned */
-.continuous-counter-stage {
-  position: relative;
-  z-index: 3;
-  width: min(100cqw, calc(100cqh * 1440 / 560));
-  height: min(100cqh, calc(100cqw * 560 / 1440));
-  flex: 0 0 auto;
-  user-select: none;
-}
-
-.continuous-counter-bg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: fill;
-  display: block;
-  pointer-events: none;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 2%, #000 98%, transparent 100%);
-  mask-image: linear-gradient(90deg, transparent 0%, #000 2%, #000 98%, transparent 100%);
-}
-
-/* Subtle atmospheric depth across the painted teak counter */
-.counter-atmosphere-layer {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  overflow: hidden;
-}
-
-.counter-light-pool {
-  position: absolute;
-  top: -12%;
-  height: 112%;
-  border-radius: 50%;
-  mix-blend-mode: soft-light;
-  pointer-events: none;
-}
-
-.counter-light-pool.pool-left {
-  left: -4%;
-  width: 40%;
-  background: radial-gradient(ellipse 68% 60% at 46% 36%, rgba(255, 198, 108, 0.42), transparent 72%);
-}
-
-.counter-light-pool.pool-center {
-  left: 31%;
-  width: 38%;
-  background: radial-gradient(ellipse 72% 58% at 50% 34%, rgba(255, 224, 152, 0.34), transparent 70%);
-}
-
-.counter-light-pool.pool-right {
-  right: -4%;
-  width: 38%;
-  background: radial-gradient(ellipse 66% 58% at 54% 38%, rgba(255, 212, 132, 0.38), transparent 72%);
-}
-
-.ambient-heat-shimmer {
-  position: absolute;
-  pointer-events: none;
-  overflow: visible;
-}
-
-.ambient-heat-shimmer span {
-  position: absolute;
-  bottom: 24%;
-  left: 22%;
-  width: 24%;
-  height: 60%;
-  border-radius: 50%;
-  background: radial-gradient(ellipse at 50% 60%, rgba(255, 240, 210, 0.16) 0%, transparent 72%);
-  animation: heatShimmerWave 3.6s ease-in-out infinite;
-}
-
-.ambient-heat-shimmer span:nth-child(2) {
-  left: 42%;
-  animation-delay: 1.2s;
-}
-
-.ambient-heat-shimmer span:nth-child(3) {
-  left: 60%;
-  animation-delay: 2.3s;
-}
-
-.ambient-steam-wisp {
-  position: absolute;
-  pointer-events: none;
-  overflow: visible;
-}
-
-.ambient-steam-wisp span {
-  position: absolute;
-  top: -8%;
-  left: 38%;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 248, 232, 0.3) 0%, transparent 72%);
-  animation: steamFloat 3.4s ease-out infinite;
-}
-
-.ambient-steam-wisp span:nth-child(2) {
-  left: 54%;
-  animation-delay: 1.7s;
-}
-
-.ambient-steam-wisp.gentle span {
-  width: 14px;
-  height: 14px;
-  background: radial-gradient(circle, rgba(255, 244, 214, 0.24) 0%, transparent 72%);
-  animation-duration: 3.8s;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(196px, 1fr) minmax(252px, 1.28fr) minmax(196px, 1.02fr);
+  gap: 8px;
 }
 
 .station-overlay-layer {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  pointer-events: none;
-  transition: opacity 280ms ease, filter 280ms ease;
-}
-
-/* Soft desktop spotlighting: highlight active station & gently dim the other two */
-.station-focus-scrim {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  transition: background 280ms ease, opacity 280ms ease;
-}
-
-.station-focus-scrim.focus-grill {
-  background:
-    radial-gradient(ellipse 30% 95% at 17% 55%, rgba(255, 220, 140, 0.12) 0%, transparent 72%),
-    linear-gradient(90deg, rgba(16, 8, 3, 0) 0%, rgba(16, 8, 3, 0) 31%, rgba(16, 8, 3, 0.24) 37%, rgba(16, 8, 3, 0.26) 100%);
-}
-
-.station-focus-scrim.focus-board {
-  background:
-    radial-gradient(ellipse 32% 95% at 50% 55%, rgba(255, 220, 140, 0.12) 0%, transparent 72%),
-    linear-gradient(90deg, rgba(16, 8, 3, 0.25) 0%, rgba(16, 8, 3, 0.23) 29%, rgba(16, 8, 3, 0) 35%, rgba(16, 8, 3, 0) 65%, rgba(16, 8, 3, 0.23) 71%, rgba(16, 8, 3, 0.25) 100%);
-}
-
-.station-focus-scrim.focus-drinks {
-  background:
-    radial-gradient(ellipse 30% 95% at 83% 55%, rgba(255, 220, 140, 0.12) 0%, transparent 72%),
-    linear-gradient(90deg, rgba(16, 8, 3, 0.26) 0%, rgba(16, 8, 3, 0.24) 63%, rgba(16, 8, 3, 0) 69%, rgba(16, 8, 3, 0) 100%);
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  transition: opacity 220ms ease, filter 220ms ease;
 }
 
 .station-overlay-layer.is-dimmed {
-  opacity: 0.8;
-  filter: saturate(0.86) brightness(0.92);
+  opacity: 0.84;
+  filter: saturate(0.9) brightness(0.94);
 }
 
 .station-overlay-layer.is-dimmed:hover,
@@ -743,7 +595,7 @@
   }
 
   .hud-streak {
-    font-size: 11.5px;
+    font-size: 12px;
     padding: 2px 6px;
   }
 
@@ -754,57 +606,16 @@
   }
 
   .cart-counter-surface {
-    flex: 0 0 auto;
-    height: auto;
+    flex: 1 1 50%;
+    min-height: 210px;
     width: 100%;
-    max-height: 44dvh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    padding: 6px 8px;
     overflow: hidden;
   }
 
-  /* Matching station section of the single continuous counter (exact 720:560 = 50% pan window) */
-  .continuous-counter-viewport {
-    width: min(100%, calc(44dvh * 720 / 560));
-    height: auto;
-    aspect-ratio: 720 / 560;
-    max-height: 44dvh;
-    container-type: normal;
-    display: block;
-    overflow: hidden;
-  }
-
-  .continuous-counter-stage {
-    width: 200%;
-    height: 100%;
-    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
-    will-change: transform;
-  }
-
-  .continuous-counter-bg-bleed {
-    display: none;
-  }
-
-  .continuous-counter-bg {
-    -webkit-mask-image: none;
-    mask-image: none;
-  }
-
-  .cart-counter-surface.mobile-active-grill .continuous-counter-stage {
-    transform: translate3d(0%, 0, 0);
-  }
-
-  .cart-counter-surface.mobile-active-board .continuous-counter-stage {
-    transform: translate3d(-29%, 0, 0);
-  }
-
-  .cart-counter-surface.mobile-active-drinks .continuous-counter-stage {
-    transform: translate3d(-50%, 0, 0);
-  }
-
-  .station-focus-scrim {
-    display: none;
+  .counter-workbench {
+    grid-template-columns: 1fr;
+    gap: 0;
   }
 
   .station-overlay-layer {
@@ -819,7 +630,7 @@
   .cart-counter-surface.mobile-active-grill .col-grill,
   .cart-counter-surface.mobile-active-board .col-board,
   .cart-counter-surface.mobile-active-drinks .col-drinks {
-    display: block;
+    display: flex;
   }
 
   .mobile-station-nav {
@@ -911,7 +722,7 @@
   .hud-goal-meter {
     padding: 0 7px;
     gap: 5px;
-    font-size: 11.5px;
+    font-size: 12px;
   }
 
   .star-meter-track {
@@ -931,42 +742,87 @@
 }
 
 /* ==========================================================================
-   PHONE LANDSCAPE (e.g., 844x390) — 3-Zone Uncropped Side-by-Side Layout
-   Left: Customers + Guide + Bell | Center: Full 4:3 Counter | Right: 72px Nav
+   PHONE LANDSCAPE (667x375, 844x390, 932x430) — Full-Bleed Top/Bottom
+   44px HUD + Upper Customer Stage + 3-Zone Day-Unlocked Workbench (all >=44px)
    ========================================================================== */
 
-@media (orientation: landscape) and (max-height: 500px) {
+@media (orientation: landscape) and (max-height: 520px) {
   .cart-shell {
-    display: grid;
-    grid-template-rows: calc(44px + env(safe-area-inset-top, 0px)) minmax(0, 1fr);
-    grid-template-columns: minmax(0, 1fr) calc(72px + env(safe-area-inset-right, 0px));
+    display: flex;
+    flex-direction: column;
     height: 100dvh;
-    width: 100vw;
+    width: 100dvw;
+    max-width: 100dvw;
     overflow: hidden;
   }
 
   .top-hud {
-    grid-column: 1 / -1;
-    grid-row: 1;
-    flex: none;
+    flex: 0 0 calc(44px + env(safe-area-inset-top, 0px));
     height: calc(44px + env(safe-area-inset-top, 0px));
-    padding: env(safe-area-inset-top, 0px) max(10px, env(safe-area-inset-right, 0px)) 0
-      max(10px, env(safe-area-inset-left, 0px));
+    padding: env(safe-area-inset-top, 0px) max(6px, env(safe-area-inset-right, 0px)) 0
+      max(6px, env(safe-area-inset-left, 0px));
     gap: 6px;
+  }
+
+  .hud-left,
+  .hud-right {
+    gap: 6px;
+  }
+
+  .hud-brand {
+    display: inline-flex;
+    font-size: 13px;
+    gap: 4px;
   }
 
   .brand-name {
     display: inline;
-    font-size: 14px;
+    font-size: 13px;
   }
 
-  .hud-brand,
   .hud-divider {
     display: inline-flex;
+    height: 12px;
+  }
+
+  .hud-stat {
+    font-size: 12px;
+  }
+
+  .hud-streak {
+    font-size: 12px;
+    padding: 2px 6px;
+  }
+
+  .hud-rush-chip,
+  .hud-festival-chip {
+    font-size: 12px;
+    padding: 2px 6px;
+  }
+
+  .hud-goal-meter {
+    min-width: 44px;
+    min-height: 44px;
+    height: 44px;
+    padding: 0 8px;
+    gap: 6px;
+    font-size: 12px;
   }
 
   .star-meter-track {
-    width: 82px;
+    width: 62px;
+    height: 6px;
+  }
+
+  .star-meter-pip {
+    width: 13px;
+    height: 13px;
+  }
+
+  .hud-coins {
+    padding: 4px 8px;
+    font-size: 13px;
+    gap: 4px;
   }
 
   .hud-icon-btn {
@@ -977,167 +833,60 @@
   }
 
   .cart-scene {
-    grid-column: 1;
-    grid-row: 2;
-    flex: none;
-    display: grid;
-    grid-template-columns: clamp(194px, 29vw, 272px) minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr);
-    width: 100%;
-    height: 100%;
-    padding-left: env(safe-area-inset-left, 0px);
-    padding-bottom: env(safe-area-inset-bottom, 0px);
-    overflow: hidden;
-  }
-
-  .cart-counter-surface {
-    flex: none;
-    width: 100%;
-    height: 100%;
-    max-height: none;
+    flex: 1 1 auto;
+    min-height: 0;
     display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-    padding: 0;
-  }
-
-  .continuous-counter-viewport {
-    width: min(
-      100%,
-      calc(
-        (100dvh - 44px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) * 720 /
-          560
-      )
-    );
+    flex-direction: column;
+    width: 100%;
     height: auto;
-    max-height: 100%;
-    aspect-ratio: 720 / 560;
-    container-type: normal;
-    display: block;
+    padding: 0;
     overflow: hidden;
   }
 
-  .continuous-counter-stage {
-    width: 200%;
-    height: 100%;
-    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
-    will-change: transform;
+  /* Lower workbench fills all remaining height (~209px at 667x375, ~244px at 932x430) */
+  .cart-counter-surface {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    width: 100%;
+    padding: 4px max(4px, env(safe-area-inset-right, 0px)) max(4px, env(safe-area-inset-bottom, 0px))
+      max(4px, env(safe-area-inset-left, 0px));
+    overflow: hidden;
   }
 
-  .continuous-counter-bg-bleed {
-    display: none;
+  .counter-workbench {
+    grid-template-columns: minmax(196px, 1fr) minmax(252px, 1.28fr) minmax(196px, 1.02fr);
+    gap: 5px;
+    max-width: none;
   }
 
-  .continuous-counter-bg {
-    -webkit-mask-image: none;
-    mask-image: none;
-  }
-
-  .cart-counter-surface.mobile-active-grill .continuous-counter-stage {
-    transform: translate3d(0%, 0, 0);
-  }
-
-  .cart-counter-surface.mobile-active-board .continuous-counter-stage {
-    transform: translate3d(-29%, 0, 0);
-  }
-
-  .cart-counter-surface.mobile-active-drinks .continuous-counter-stage {
-    transform: translate3d(-50%, 0, 0);
-  }
-
-  .station-focus-scrim {
-    display: none;
-  }
-
+  /* Show all 3 stations simultaneously (no tab switching in landscape) */
   .station-overlay-layer {
-    display: none;
+    display: flex !important;
   }
 
   .station-overlay-layer.is-dimmed {
-    opacity: 1;
-    filter: none;
-  }
-
-  .cart-counter-surface.mobile-active-grill .col-grill,
-  .cart-counter-surface.mobile-active-board .col-board,
-  .cart-counter-surface.mobile-active-drinks .col-drinks {
-    display: block;
+    opacity: 0.9;
+    filter: brightness(0.95);
   }
 
   .mobile-station-nav {
-    grid-column: 2;
-    grid-row: 2;
-    flex: none;
-    height: 100%;
-    display: grid;
-    grid-template-columns: 1fr;
-    grid-template-rows: repeat(3, minmax(44px, 1fr));
-    gap: 6px;
-    padding: 6px max(6px, env(safe-area-inset-right, 0px))
-      max(6px, env(safe-area-inset-bottom, 0px)) 6px;
-    background: linear-gradient(180deg, #2d1a0e 0%, #1b0f08 100%);
-    border-top: none;
-    border-left: 2px solid var(--teak);
-    z-index: 35;
-  }
-
-  .mobile-nav-btn {
-    position: relative;
-    min-width: 44px;
-    min-height: 44px;
-    width: 100%;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 3px;
-    padding: 4px;
-    border-radius: 10px;
-    background: rgba(255, 244, 222, 0.06);
-    color: var(--ink-muted);
-    font-size: 11.5px;
-    font-weight: 700;
-    transition: background 140ms ease, color 140ms ease;
-  }
-
-  .mobile-nav-btn.active {
-    background: linear-gradient(180deg, var(--teak-light) 0%, var(--teak) 100%);
-    color: var(--cream);
-    box-shadow: inset 0 1px 0 rgba(255, 244, 222, 0.35), 0 3px 8px rgba(0, 0, 0, 0.35);
-  }
-
-  .mobile-nav-btn.needs-attention {
-    background: rgba(242, 177, 52, 0.22);
-    color: var(--gold-bright);
-    border: 1.5px solid var(--gold);
-    animation: attnPulse 1.15s ease-in-out infinite;
-  }
-
-  .attn-dot {
-    position: absolute;
-    top: 6px;
-    right: 6px;
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: var(--ember);
-    box-shadow: 0 0 8px var(--ember);
+    display: none !important;
   }
 
   .kitchen-toast {
-    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
-    left: calc((100vw - 72px - env(safe-area-inset-right, 0px) + env(safe-area-inset-left, 0px)) / 2);
+    bottom: max(8px, env(safe-area-inset-bottom, 0px));
+    left: 50%;
     max-width: calc(
-      100vw - 92px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)
+      100dvw - 28px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)
     );
-    padding: 7px 14px;
-    font-size: 13px;
+    padding: 6px 12px;
+    font-size: 12px;
   }
 }
 
-@media (orientation: landscape) and (max-height: 500px) and (max-width: 760px) {
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 760px) {
   .brand-name,
   .hud-divider,
   .hud-served-word {
@@ -1146,7 +895,7 @@
 
   .hud-left,
   .hud-right {
-    gap: 5px;
+    gap: 4px;
   }
 
   .hud-stat {
@@ -1154,16 +903,16 @@
   }
 
   .hud-goal-meter {
-    padding: 0 7px;
+    padding: 0 6px;
     font-size: 12px;
   }
 
   .star-meter-track {
-    width: 58px;
+    width: 48px;
   }
 
   .hud-coins {
-    padding: 3px 8px;
-    font-size: 13px;
+    padding: 4px 7px;
+    font-size: 12.5px;
   }
 }

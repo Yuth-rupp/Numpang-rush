@@ -85,8 +85,6 @@ function getStepIconKey(stepKey: string, dishId: DishId): string {
       return dishId === 'lime_tea' ? 'tea' : 'espresso';
     case 'lime':
       return 'lime';
-    case 'stir':
-      return 'stir';
     default:
       return 'plate';
   }
@@ -120,6 +118,8 @@ interface CustomerCounterProps {
   onServeCustomerClick: (uid: number) => void;
   onRingBell: () => void;
   onShowToast: (msg: string, ms?: number) => void;
+  showTutorialSkip?: boolean;
+  onSkipTutorial?: () => void;
 }
 
 const QUEUE_SLOTS = [
@@ -229,6 +229,8 @@ export function CustomerCounter({
   onServeCustomerClick,
   onRingBell,
   onShowToast,
+  showTutorialSkip = false,
+  onSkipTutorial,
 }: CustomerCounterProps): React.ReactElement {
   const ui = getUi(language);
   const [expandedUid, setExpandedUid] = useState<number | null>(null);
@@ -835,98 +837,100 @@ export function CustomerCounter({
                 } ${cust.status === 'waiting' && !isComplete ? 'is-selectable' : ''} ${
                   dragHit ? 'drag-hover' : ''
                 } ${isExpanded ? 'expanded' : ''}`}
-                onClick={
-                  isComplete
-                    ? (e) => handleDirectServe(cust.uid, e)
-                    : cust.status === 'waiting'
-                    ? (e) => {
-                        e.stopPropagation();
-                        onSelectCustomer?.(cust.uid);
-                        if (mode === 'cozy') {
-                          setExpandedUid((prev) => (prev === cust.uid ? null : cust.uid));
-                        }
-                      }
-                    : undefined
-                }
-                role={cust.status === 'waiting' ? 'button' : undefined}
-                tabIndex={cust.status === 'waiting' ? 0 : undefined}
-                aria-label={
-                  isComplete
-                    ? `Serve ${spec.name} to ${char.name}`
-                    : cust.status === 'waiting'
-                    ? ui.selectOrderAria(char.name)
-                    : undefined
-                }
-                aria-pressed={cust.status === 'waiting' && !isComplete ? isSelected : undefined}
-                onKeyDown={
-                  cust.status === 'waiting'
-                    ? (e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          if (isComplete) handleDirectServe(cust.uid, e);
-                          else {
-                            onSelectCustomer?.(cust.uid);
-                            if (mode === 'cozy') {
-                              setExpandedUid((prev) => (prev === cust.uid ? null : cust.uid));
-                            }
-                          }
-                        }
-                      }
-                    : undefined
-                }
               >
-                <div className="order-bubble-body">
-                  <div className="bubble-top">
-                    {/* Dish art — calm solid frame in Cozy mode, patience ring in Chef mode */}
-                    <div
-                      className={`dish-ring-wrap ${mode === 'cozy' ? 'is-cozy-calm' : ''}`}
-                      title={patienceFrozen ? 'No rush' : 'Patience'}
+                <div className="order-bubble-top-row">
+                  {cust.status === 'waiting' ? (
+                    <button
+                      type="button"
+                      className="order-bubble-main"
+                      onClick={
+                        isComplete
+                          ? (e) => handleDirectServe(cust.uid, e)
+                          : (e) => {
+                              e.stopPropagation();
+                              onSelectCustomer?.(cust.uid);
+                              if (mode === 'cozy') {
+                                setExpandedUid((prev) => (prev === cust.uid ? null : cust.uid));
+                              }
+                            }
+                      }
+                      aria-label={
+                        isComplete
+                          ? `Serve ${spec.name} to ${char.name}`
+                          : ui.selectOrderAria(char.name)
+                      }
+                      aria-pressed={!isComplete ? isSelected : undefined}
                     >
-                      {mode !== 'cozy' && (
-                        <svg className="patience-ring-svg" viewBox="0 0 48 48" aria-hidden="true">
-                          <circle className="ring-track" cx="24" cy="24" r={ringRadius} />
-                          <circle
-                            className="ring-progress"
-                            cx="24"
-                            cy="24"
-                            r={ringRadius}
-                            stroke={ringColor}
-                            strokeDasharray={ringCirc}
-                            strokeDashoffset={strokeDashoffset}
-                          />
-                        </svg>
-                      )}
-                      <div className="dish-ring-art">
-                        <PaintedDishPreview dishId={displayItem.dishId} size={44} />
+                      <div className="bubble-top">
+                        {/* Dish art — calm solid frame in Cozy mode, patience ring in Chef mode */}
+                        <div
+                          className={`dish-ring-wrap ${mode === 'cozy' ? 'is-cozy-calm' : ''}`}
+                          title={patienceFrozen ? 'No rush' : 'Patience'}
+                        >
+                          {mode !== 'cozy' && (
+                            <svg className="patience-ring-svg" viewBox="0 0 48 48" aria-hidden="true">
+                              <circle className="ring-track" cx="24" cy="24" r={ringRadius} />
+                              <circle
+                                className="ring-progress"
+                                cx="24"
+                                cy="24"
+                                r={ringRadius}
+                                stroke={ringColor}
+                                strokeDasharray={ringCirc}
+                                strokeDashoffset={strokeDashoffset}
+                              />
+                            </svg>
+                          )}
+                          <div className="dish-ring-art">
+                            <PaintedDishPreview dishId={displayItem.dishId} size={40} />
+                          </div>
+                        </div>
+
+                        <div className="bubble-heading">
+                          <div className="bubble-dish-name">{spec.shortName}</div>
+                          <div className="bubble-khmer khmer">{spec.khmer}</div>
+                          <div className="compact-progress-row">
+                            <span className="compact-step-count">
+                              {doneCount}/{checklist.length}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </button>
+                  ) : (
+                    <div className="order-bubble-main">
+                      <div className="bubble-top">
+                        <div className={`dish-ring-wrap ${mode === 'cozy' ? 'is-cozy-calm' : ''}`}>
+                          <div className="dish-ring-art">
+                            <PaintedDishPreview dishId={displayItem.dishId} size={40} />
+                          </div>
+                        </div>
+                        <div className="bubble-heading">
+                          <div className="bubble-dish-name">{spec.shortName}</div>
+                          <div className="bubble-khmer khmer">{spec.khmer}</div>
+                        </div>
                       </div>
                     </div>
+                  )}
 
-                    <div className="bubble-heading">
-                      <div className="bubble-dish-name">{spec.shortName}</div>
-                      <div className="bubble-khmer khmer">{spec.khmer}</div>
-                      <div className="compact-progress-row">
-                        <span className="compact-step-count">
-                          {doneCount}/{checklist.length}
-                        </span>
-                      </div>
-                    </div>
+                  {/* Separate non-overlapping >=44x44px arrow/info button — ONLY visible when order is NOT ready */}
+                  {cust.status === 'waiting' && !isComplete && (
+                    <button
+                      type="button"
+                      className={`order-info-btn ${isExpanded ? 'open' : ''}`}
+                      onClick={(e) => toggleExpanded(cust.uid, e)}
+                      aria-expanded={isExpanded}
+                      aria-label={ui.orderDetailsAria(char.name)}
+                      title={ui.orderDetailsAria(char.name)}
+                    >
+                      <span className="order-info-badge" aria-hidden="true">
+                        {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                      </span>
+                    </button>
+                  )}
+                </div>
 
-                    {/* Separate >=44x44px arrow/info button — ONLY visible when order is NOT ready */}
-                    {cust.status === 'waiting' && !isComplete && (
-                      <button
-                        type="button"
-                        className={`order-info-btn ${isExpanded ? 'open' : ''}`}
-                        onClick={(e) => toggleExpanded(cust.uid, e)}
-                        aria-expanded={isExpanded}
-                        aria-label={ui.orderDetailsAria(char.name)}
-                        title={ui.orderDetailsAria(char.name)}
-                      >
-                        <span className="order-info-badge" aria-hidden="true">
-                          {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                        </span>
-                      </button>
-                    )}
-                  </div>
+                <div className="order-bubble-body">
 
                   {/* Sales & Event badges: Festival, Daily Special, Tuk-Tuk Delivery, Combo Set */}
                   {(cust.order.isFestivalOrder ||
@@ -1236,10 +1240,20 @@ export function CustomerCounter({
           </div>
         )}
 
+        {showTutorialSkip && onSkipTutorial && (
+          <button
+            type="button"
+            className="cozy-tutorial-skip"
+            onClick={onSkipTutorial}
+          >
+            {ui.tutorialSkip}
+          </button>
+        )}
+
         <button
           type="button"
           className={`brass-service-bell ${bellRinging ? 'ringing' : ''} ${
-            anyComplete ? 'ready-pulse' : ''
+            anyComplete && !(hintsEnabled && nextStepHint) ? 'ready-pulse' : ''
           } ${decorLevel >= 3 ? 'golden-tier' : ''}`}
           onClick={onRingBell}
           title="Ring service bell to serve ready dish (Space)"

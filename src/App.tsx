@@ -19,7 +19,6 @@ import { DrinkSteamerStation } from './components/DrinkSteamerStation';
 import { GrillStation } from './components/GrillStation';
 import { Modals } from './components/Modals';
 import { PaintedDishPreview } from './components/PaintedFoodArt';
-import counterContinuousImg from './assets/images/counter_continuous.webp';
 import streetGoldenHourImg from './assets/images/street_golden_hour.webp';
 import titleHeroImg from './assets/images/title_cart_hero.webp';
 import { ALL_CUSTOMER_PORTRAIT_URLS } from './data/customerPortraits';
@@ -37,11 +36,11 @@ import {
   getOrdersForDay,
   getPanCapacity,
   getSearWindow,
+  getUnlockedCounterFeatures,
   isKhmerNewYearDay,
   loadSave,
   persistSave,
 } from './data/culinaryCatalog';
-import { BOARD_HOTSPOTS, DRINKS_HOTSPOTS, GRILL_HOTSPOTS } from './data/counterHotspots';
 import { getUi, localizeGuideInstruction } from './data/i18n';
 import {
   evaluateSingleItemReadiness,
@@ -150,12 +149,11 @@ export default function App(): React.ReactElement {
     };
   }, []);
 
-  // Preload title hero, continuous painted counter, golden-hour street, customers, and food art
+  // Preload title hero, golden-hour street, customers, and food art
   useEffect(() => {
     [
       titleHeroImg,
       streetGoldenHourImg,
-      counterContinuousImg,
       ...ALL_CUSTOMER_PORTRAIT_URLS,
       ...ALL_FOOD_ART_URLS,
     ].forEach((src) => {
@@ -205,7 +203,7 @@ export default function App(): React.ReactElement {
   const softShake = useCallback((targetId?: string) => {
     const el =
       (targetId ? document.getElementById(targetId) : null) ||
-      (document.querySelector('.continuous-counter-stage') as HTMLElement | null);
+      (document.querySelector('.counter-workbench') as HTMLElement | null);
     if (!el) return;
     const prevTimer = shakeTimersRef.current.get(el);
     if (prevTimer) window.clearTimeout(prevTimer);
@@ -288,6 +286,16 @@ export default function App(): React.ReactElement {
   wasteRecorderRef.current = customers.recordWaste;
 
   const ui = getUi(save.language);
+
+  const unlockedFeatures = useMemo(
+    () =>
+      getUnlockedCounterFeatures(
+        save.day,
+        save.mode,
+        customers.customers.filter((c) => c.status === 'waiting').map((c) => c.order)
+      ),
+    [save.day, save.mode, customers.customers]
+  );
 
   // Cart Apprentice automatic restocker callback (pause-safe, driven by useGameLoop)
   const handleHelperRestock = useCallback(() => {
@@ -845,7 +853,7 @@ export default function App(): React.ReactElement {
       if (screen !== 'playing' || modal || introDish) return;
       if (key === 'g') grill.handleAddRawToGrill('pork');
       else if (key === 'c') drinks.handleStartBrew();
-      else if (key === 's' && save.day >= 2) {
+      else if (key === 's' && unlockedFeatures.hasSteamer) {
         if (drinks.steamer.status === 'steaming') drinks.handleStartSteam();
         else if (drinks.steamer.portionsRemaining > 0) drinks.handleScoopRice();
         else drinks.handleStartSteam();
@@ -856,7 +864,7 @@ export default function App(): React.ReactElement {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [customers, drinks, grill, handleDismissIntro, introDish, modal, orderDrawerOpen, save.day, screen]);
+  }, [customers, drinks, grill, handleDismissIntro, introDish, modal, orderDrawerOpen, screen, unlockedFeatures.hasSteamer]);
 
   const isFestivalDay = isKhmerNewYearDay(save.day);
   const dailySpecial = getDailySpecial(save.day, save.mode);
@@ -1104,192 +1112,143 @@ export default function App(): React.ReactElement {
           onServeCustomerClick={customers.handleServeCustomerClick}
           onRingBell={customers.handleRingBell}
           onShowToast={showToast}
+          showTutorialSkip={isCozyTutorialActive}
+          onSkipTutorial={handleSkipTutorial}
         />
 
-        {/* One Continuous Painted Teak Street-Cart Counter (Zero Joins, Zero Lanterns) */}
+        {/* Day-Unlocked Warm Teak Street-Cart Workbench: Bread/Grill · Toppings · Drinks */}
         <div className={`cart-counter-surface mobile-active-${mobileTab}`}>
-          <div className="continuous-counter-viewport">
-            <img
-              src={counterContinuousImg}
-              alt=""
-              className="continuous-counter-bg-bleed"
-              aria-hidden="true"
-              draggable={false}
-            />
-            <div className="continuous-counter-vignette" aria-hidden="true" />
+          <div className={`counter-workbench ${debugHotspots ? 'debug-hotspots' : ''}`}>
             <div
-              className={`continuous-counter-stage ${debugHotspots ? 'debug-hotspots' : ''}`}
+              className={`station-overlay-layer col-grill ${
+                activeStation
+                  ? activeStation === 'grill'
+                    ? 'is-focused'
+                    : 'is-dimmed'
+                  : ''
+              }`}
+              onPointerDownCapture={() => setLastInteractedStation('grill')}
             >
-              <img
-                src={counterContinuousImg}
-                alt=""
-                className="continuous-counter-bg"
-                draggable={false}
+              <GrillStation
+                day={save.day}
+                language={save.language}
+                upgrades={save.upgrades}
+                customers={customers.customers}
+                unlocked={unlockedFeatures}
+                grillItems={grill.grillItems}
+                restingItems={grill.restingItems}
+                stokedRemainingMs={grill.stokedRemainingMs}
+                guideTargetId={guideTargetId}
+                debugHotspots={debugHotspots}
+                onAddRawToGrill={grill.handleAddRawToGrill}
+                onGlazePork={grill.handleGlazePork}
+                onStokeCoals={grill.handleStokeCoals}
+                onGrillSlotClick={grill.handleGrillSlotClick}
+                onTrashGrillItem={grill.handleTrashGrillItem}
+                onRestingItemClick={grill.handleRestingItemClick}
+                onTrashRestingItem={grill.handleTrashRestingItem}
+                onStartDrag={handleStartDrag}
               />
+            </div>
 
-              {/* Subtle atmospheric depth: lantern light pools, brazier heat shimmer & idle steam */}
-              <div className="counter-atmosphere-layer" aria-hidden="true">
-                <div className="counter-light-pool pool-left" />
-                <div className="counter-light-pool pool-center" />
-                <div className="counter-light-pool pool-right" />
-                <div className="ambient-heat-shimmer" style={GRILL_HOTSPOTS.brazierGrate}>
-                  <span />
-                  <span />
-                  <span />
-                </div>
-                <div className="ambient-steam-wisp" style={DRINKS_HOTSPOTS.kettle}>
-                  <span />
-                  <span />
-                </div>
-                {save.day >= 2 && (
-                  <div className="ambient-steam-wisp gentle" style={DRINKS_HOTSPOTS.steamer}>
-                    <span />
-                    <span />
-                  </div>
-                )}
-                {save.day >= 2 && (
-                  <div className="ambient-steam-wisp gentle" style={BOARD_HOTSPOTS.gravyPot}>
-                    <span />
-                    <span />
-                  </div>
-                )}
-              </div>
+            <div
+              className={`station-overlay-layer col-board ${
+                activeStation
+                  ? activeStation === 'board'
+                    ? 'is-focused'
+                    : 'is-dimmed'
+                  : ''
+              }`}
+              onPointerDownCapture={() => setLastInteractedStation('board')}
+            >
+              <CuttingAssemblyStation
+                day={save.day}
+                mode={save.mode}
+                language={save.language}
+                upgrades={save.upgrades}
+                customers={customers.customers}
+                unlocked={unlockedFeatures}
+                bins={assembly.bins}
+                choppingTask={assembly.choppingTask}
+                boards={assembly.boards}
+                boardHistory={assembly.boardHistory}
+                activeBoardIndex={assembly.activeBoardIndex}
+                gravyPot={assembly.gravyPot}
+                gravyConfirmArmed={assembly.gravyConfirmArmed}
+                activeDrag={activeDrag}
+                guideTargetId={guideTargetId}
+                debugHotspots={debugHotspots}
+                onSelectBoard={assembly.setActiveBoardIndex}
+                onUsePrepPan={assembly.handleUsePrepPan}
+                onStartChop={assembly.handleStartChop}
+                onPerformCut={assembly.handlePerformCut}
+                onPlaceBase={assembly.handlePlaceBase}
+                onPlaceNoodles={assembly.handlePlaceNoodles}
+                onAddNbcVeggies={assembly.handleAddNbcVeggies}
+                onGravyPotClick={assembly.handleGravyPotClick}
+                onSplitBread={assembly.handleSplitBread}
+                onSpreadPateSwipe={assembly.handleSpreadPateSwipe}
+                onDrizzleSauce={assembly.handleDrizzleSauce}
+                onDrizzleCoconut={assembly.handleDrizzleCoconut}
+                onWrapSandwich={assembly.handleWrapSandwich}
+                onUndoBoard={assembly.handleUndoBoard}
+                onClearBoard={assembly.handleClearBoard}
+                onQuickServeBoard={customers.handleQuickServeBoard}
+                onShowToast={showToast}
+                onStartDrag={handleStartDrag}
+              />
+            </div>
 
-              {activeStation && (
-                <div
-                  className={`station-focus-scrim focus-${activeStation}`}
-                  aria-hidden="true"
-                />
-              )}
-
-              <div
-                className={`station-overlay-layer col-grill ${
-                  activeStation
-                    ? activeStation === 'grill'
-                      ? 'is-focused'
-                      : 'is-dimmed'
-                    : ''
-                }`}
-                onPointerDownCapture={() => setLastInteractedStation('grill')}
-              >
-                <GrillStation
-                  day={save.day}
-                  language={save.language}
-                  upgrades={save.upgrades}
-                  customers={customers.customers}
-                  grillItems={grill.grillItems}
-                  restingItems={grill.restingItems}
-                  stokedRemainingMs={grill.stokedRemainingMs}
-                  guideTargetId={guideTargetId}
-                  debugHotspots={debugHotspots}
-                  onAddRawToGrill={grill.handleAddRawToGrill}
-                  onGlazePork={grill.handleGlazePork}
-                  onStokeCoals={grill.handleStokeCoals}
-                  onGrillSlotClick={grill.handleGrillSlotClick}
-                  onTrashGrillItem={grill.handleTrashGrillItem}
-                  onRestingItemClick={grill.handleRestingItemClick}
-                  onTrashRestingItem={grill.handleTrashRestingItem}
-                  onStartDrag={handleStartDrag}
-                />
-              </div>
-
-              <div
-                className={`station-overlay-layer col-board ${
-                  activeStation
-                    ? activeStation === 'board'
-                      ? 'is-focused'
-                      : 'is-dimmed'
-                    : ''
-                }`}
-                onPointerDownCapture={() => setLastInteractedStation('board')}
-              >
-                <CuttingAssemblyStation
-                  day={save.day}
-                  mode={save.mode}
-                  language={save.language}
-                  upgrades={save.upgrades}
-                  customers={customers.customers}
-                  bins={assembly.bins}
-                  choppingTask={assembly.choppingTask}
-                  boards={assembly.boards}
-                  boardHistory={assembly.boardHistory}
-                  activeBoardIndex={assembly.activeBoardIndex}
-                  gravyPot={assembly.gravyPot}
-                  gravyConfirmArmed={assembly.gravyConfirmArmed}
-                  activeDrag={activeDrag}
-                  guideTargetId={guideTargetId}
-                  debugHotspots={debugHotspots}
-                  onSelectBoard={assembly.setActiveBoardIndex}
-                  onUsePrepPan={assembly.handleUsePrepPan}
-                  onStartChop={assembly.handleStartChop}
-                  onPerformCut={assembly.handlePerformCut}
-                  onPlaceBase={assembly.handlePlaceBase}
-                  onPlaceNoodles={assembly.handlePlaceNoodles}
-                  onAddNbcVeggies={assembly.handleAddNbcVeggies}
-                  onGravyPotClick={assembly.handleGravyPotClick}
-                  onSplitBread={assembly.handleSplitBread}
-                  onSpreadPateSwipe={assembly.handleSpreadPateSwipe}
-                  onDrizzleSauce={assembly.handleDrizzleSauce}
-                  onDrizzleCoconut={assembly.handleDrizzleCoconut}
-                  onWrapSandwich={assembly.handleWrapSandwich}
-                  onUndoBoard={assembly.handleUndoBoard}
-                  onClearBoard={assembly.handleClearBoard}
-                  onQuickServeBoard={customers.handleQuickServeBoard}
-                  onShowToast={showToast}
-                  onStartDrag={handleStartDrag}
-                />
-              </div>
-
-              <div
-                className={`station-overlay-layer col-drinks ${
-                  activeStation
-                    ? activeStation === 'drinks'
-                      ? 'is-focused'
-                      : 'is-dimmed'
-                    : ''
-                }`}
-                onPointerDownCapture={() => setLastInteractedStation('drinks')}
-              >
-                <DrinkSteamerStation
-                  day={save.day}
-                  language={save.language}
-                  upgrades={save.upgrades}
-                  customers={customers.customers}
-                  brewer={drinks.brewer}
-                  glass={drinks.glass}
-                  steamer={drinks.steamer}
-                  perfectPourAt={drinks.perfectPourAt}
-                  kettleConfirmArmed={drinks.kettleConfirmArmed}
-                  steamerConfirmArmed={drinks.steamerConfirmArmed}
-                  guideTargetId={guideTargetId}
-                  debugHotspots={debugHotspots}
-                  onStartBrew={drinks.handleStartBrew}
-                  onPlaceGlass={drinks.handlePlaceGlass}
-                  onStartMilkPour={drinks.handleStartMilkPour}
-                  onEndMilkPour={drinks.handleEndMilkPour}
-                  onAddIce={drinks.handleAddIce}
-                  onPourEspresso={drinks.handlePourEspresso}
-                  onPourTea={drinks.handlePourTea}
-                  onSqueezeLime={drinks.handleSqueezeLime}
-                  onStirCoffee={drinks.handleStirCoffee}
-                  onClearDrink={drinks.handleClearDrink}
-                  onQuickServeDrink={customers.handleQuickServeDrink}
-                  onStartSteam={drinks.handleStartSteam}
-                  onScoopRice={drinks.handleScoopRice}
-                  dailySpecial={dailySpecial}
-                  onShowSpecialInfo={() =>
-                    showToast(
-                      ui.dailySpecialInfoToast(
-                        DISH_SPECS[dailySpecial].shortName,
-                        DAILY_SPECIAL_BONUS
-                      ),
-                      2400
-                    )
-                  }
-                  onShowToast={showToast}
-                  onStartDrag={handleStartDrag}
-                />
-              </div>
+            <div
+              className={`station-overlay-layer col-drinks ${
+                activeStation
+                  ? activeStation === 'drinks'
+                    ? 'is-focused'
+                    : 'is-dimmed'
+                  : ''
+              }`}
+              onPointerDownCapture={() => setLastInteractedStation('drinks')}
+            >
+              <DrinkSteamerStation
+                day={save.day}
+                language={save.language}
+                upgrades={save.upgrades}
+                customers={customers.customers}
+                unlocked={unlockedFeatures}
+                brewer={drinks.brewer}
+                glass={drinks.glass}
+                steamer={drinks.steamer}
+                perfectPourAt={drinks.perfectPourAt}
+                kettleConfirmArmed={drinks.kettleConfirmArmed}
+                steamerConfirmArmed={drinks.steamerConfirmArmed}
+                guideTargetId={guideTargetId}
+                debugHotspots={debugHotspots}
+                onStartBrew={drinks.handleStartBrew}
+                onPlaceGlass={drinks.handlePlaceGlass}
+                onStartMilkPour={drinks.handleStartMilkPour}
+                onEndMilkPour={drinks.handleEndMilkPour}
+                onAddIce={drinks.handleAddIce}
+                onPourEspresso={drinks.handlePourEspresso}
+                onPourTea={drinks.handlePourTea}
+                onSqueezeLime={drinks.handleSqueezeLime}
+                onStirCoffee={drinks.handleStirCoffee}
+                onClearDrink={drinks.handleClearDrink}
+                onQuickServeDrink={customers.handleQuickServeDrink}
+                onStartSteam={drinks.handleStartSteam}
+                onScoopRice={drinks.handleScoopRice}
+                dailySpecial={dailySpecial}
+                onShowSpecialInfo={() =>
+                  showToast(
+                    ui.dailySpecialInfoToast(
+                      DISH_SPECS[dailySpecial].shortName,
+                      DAILY_SPECIAL_BONUS
+                    ),
+                    2400
+                  )
+                }
+                onShowToast={showToast}
+                onStartDrag={handleStartDrag}
+              />
             </div>
           </div>
         </div>
@@ -1410,53 +1369,36 @@ export default function App(): React.ReactElement {
         </div>
       )}
 
-      {/* Day 1 Cozy Pointing-Arrow Tutorial (non-blocking, skippable & replayable) */}
-      {isCozyTutorialActive && (
-        <>
-          {tutorialRect && (
-            <div
-              className="cozy-tutorial-pointer"
-              aria-hidden="true"
-              style={{
-                left: `${Math.min(
-                  Math.max(24, tutorialRect.left + tutorialRect.width / 2),
-                  window.innerWidth - 24
-                )}px`,
-                top: `${Math.max(54, tutorialRect.top - 10)}px`,
-              }}
-            >
-              <svg viewBox="0 0 40 40" width="38" height="38" fill="none">
-                <path
-                  d="M20 4v24m0 0-9-9m9 9 9-9"
-                  stroke="#211207"
-                  strokeWidth="7.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="M20 4v24m0 0-9-9m9 9 9-9"
-                  stroke="#FFD36E"
-                  strokeWidth="4.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </div>
-          )}
-
-          <div className="cozy-tutorial-bar" role="status" aria-live="polite">
-            <span className="cozy-tutorial-step">
-              {ui.tutorialStepLabel(Math.min(4, customers.servedToday + 1), 4)}
-            </span>
-            <button
-              type="button"
-              className="cozy-tutorial-skip"
-              onClick={handleSkipTutorial}
-            >
-              {ui.tutorialSkip}
-            </button>
-          </div>
-        </>
+      {/* Day 1 Cozy Pointing-Arrow Tutorial (single pointer over active target; skip button lives in teak ledge) */}
+      {isCozyTutorialActive && tutorialRect && (
+        <div
+          className="cozy-tutorial-pointer"
+          aria-hidden="true"
+          style={{
+            left: `${Math.min(
+              Math.max(24, tutorialRect.left + tutorialRect.width / 2),
+              window.innerWidth - 24
+            )}px`,
+            top: `${Math.max(54, tutorialRect.top - 10)}px`,
+          }}
+        >
+          <svg viewBox="0 0 40 40" width="38" height="38" fill="none">
+            <path
+              d="M20 4v24m0 0-9-9m9 9 9-9"
+              stroke="#211207"
+              strokeWidth="7.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M20 4v24m0 0-9-9m9 9 9-9"
+              stroke="#FFD36E"
+              strokeWidth="4.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </div>
       )}
 
       {/* Optional Drag Ghost */}

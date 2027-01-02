@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { HandPlatter, Star } from 'lucide-react';
-import { DRINKS_HOTSPOTS } from '../data/counterHotspots';
+import { HandPlatter, Star, Trash2 } from 'lucide-react';
 import {
   MILK_TARGET_LIGHT,
   MILK_TARGET_REGULAR,
   SYRUP_TARGET_LIGHT,
   SYRUP_TARGET_REGULAR,
+  type UnlockedCounterFeatures,
 } from '../data/culinaryCatalog';
 import { FOOD_ART } from '../data/foodArtAssets';
 import { getUi } from '../data/i18n';
@@ -23,6 +23,7 @@ import type {
   LanguageCode,
   SteamerState,
 } from '../types/game';
+import { DishStepIconSvg } from './FoodArtSvg';
 import { PaintedDrinkGlass } from './PaintedFoodArt';
 
 interface DrinkSteamerStationProps {
@@ -30,6 +31,7 @@ interface DrinkSteamerStationProps {
   language: LanguageCode;
   upgrades: Record<string, number>;
   customers: ActiveCustomer[];
+  unlocked: UnlockedCounterFeatures;
   brewer: BrewerState;
   glass: DrinkGlassState;
   steamer: SteamerState;
@@ -58,14 +60,13 @@ interface DrinkSteamerStationProps {
 }
 
 export function DrinkSteamerStation({
-  day,
   language,
   upgrades,
   customers,
+  unlocked,
   brewer,
   glass,
   steamer,
-  perfectPourAt,
   kettleConfirmArmed,
   steamerConfirmArmed,
   guideTargetId,
@@ -78,7 +79,7 @@ export function DrinkSteamerStation({
   onPourEspresso,
   onPourTea,
   onSqueezeLime,
-  onStirCoffee,
+  onStirCoffee: _onStirCoffee,
   onClearDrink,
   onQuickServeDrink,
   onStartSteam,
@@ -92,8 +93,8 @@ export function DrinkSteamerStation({
   const [confirmDrinkServe, setConfirmDrinkServe] = useState(false);
   const confirmTimerRef = useRef<number | null>(null);
   const brassLevel = upgrades.brass_brewer || 0;
+  const hasGuide = Boolean(guideTargetId);
 
-  // Reset pending "Serve anyway" whenever the drink changes
   useEffect(() => {
     setConfirmDrinkServe(false);
     if (confirmTimerRef.current) {
@@ -107,7 +108,6 @@ export function DrinkSteamerStation({
     glass.hasIce,
     glass.limeSqueezes,
     glass.milkPct,
-    glass.stirPct,
   ]);
 
   useEffect(() => {
@@ -124,9 +124,10 @@ export function DrinkSteamerStation({
   );
 
   const isTeaMode =
-    glass.drinkBase === 'tea' ||
-    glass.limeSqueezes > 0 ||
-    (glass.drinkBase === null && Boolean(waitingTeaCust) && !waitingCoffeeCust);
+    unlocked.hasLimeTea &&
+    (glass.drinkBase === 'tea' ||
+      glass.limeSqueezes > 0 ||
+      (glass.drinkBase === null && Boolean(waitingTeaCust) && !waitingCoffeeCust));
 
   const wantsLight = isTeaMode
     ? Boolean(waitingTeaCust?.order.modifiers.includes('light_sweet'))
@@ -141,7 +142,6 @@ export function DrinkSteamerStation({
     : MILK_TARGET_REGULAR;
 
   const inBand = glass.milkPct >= targetBand[0] && glass.milkPct <= targetBand[1];
-  const showPerfectStamp = perfectPourAt > 0 && performance.now() - perfectPourAt < 1400;
   const drinkReadiness = evaluateDrinkReadinessForCustomers(glass, customers);
   const { isComplete, hasMainIngredients, missingItems } = drinkReadiness;
 
@@ -177,317 +177,260 @@ export function DrinkSteamerStation({
       ? Math.min(100, Math.round((steamer.elapsed / Math.max(1, steamer.duration)) * 100))
       : 0;
 
-  const ringCirc = 2 * Math.PI * 16;
+  const row1Count = 2 + (unlocked.hasLimeTea ? 1 : 0) + (unlocked.hasSteamer ? 1 : 0);
+  const row2Count = 3 + (unlocked.hasLimeTea ? 1 : 0);
 
   return (
     <section
-      className={`plate-station drinks-plate-station ${debugHotspots ? 'debug-hotspots' : ''}`}
-      aria-label="Drinks and bamboo steamer counter"
+      className={`wb-zone wb-zone-drinks ${debugHotspots ? 'debug-hotspots' : ''}`}
+      aria-label={ui.groupDrinks}
       onContextMenu={(e) => e.preventDefault()}
     >
-      {/* 1. Hammered Brass Cloth-Sock Kettle */}
+      {/* Row 1: Brass Kettle, Coffee Pour, + Red Tea (when Lime Tea unlocked), + Steamer (when Rice unlocked) */}
+      <div className={`wb-row wb-grid cols-${row1Count}`}>
         <button
           type="button"
           id="obj-kettle"
           data-debug-label="brass-kettle"
-          className={`hotspot-obj ${brewer.status === 'brewing' ? 'rim-warm' : ''} ${
-            brassLevel >= 1 ? 'kettle-upgraded' : ''
-          } ${
-            brewer.status === 'brewing' || brewer.shotsRemaining > 0 || kettleConfirmArmed
-              ? 'is-live-status'
-              : ''
-          } ${kettleConfirmArmed ? 'confirm-armed' : ''} ${
-            guideTargetId === 'obj-kettle' ? 'rim-guide' : ''
-          }`}
-          style={DRINKS_HOTSPOTS.kettle}
+          className={`wb-tile wb-appliance ${
+            !hasGuide && brewer.status === 'brewing' ? 'rim-warm' : ''
+          } ${brassLevel >= 1 ? 'kettle-upgraded' : ''} ${
+            kettleConfirmArmed ? 'confirm-armed' : ''
+          } ${guideTargetId === 'obj-kettle' ? 'rim-guide' : ''}`}
           onClick={onStartBrew}
-          title="Tap the brass cloth-sock kettle to brew dark roast & amber red tea (C)"
+          title="Tap the brass cloth-sock kettle to brew (C)"
           aria-label="Brew brass cloth-sock kettle"
         >
-          {(brewer.status === 'brewing' || (brewer.shotsRemaining > 0 && !kettleIsCold)) && (
-            <div className={`plate-steam-plume ${brewer.status === 'brewing' ? 'heavy' : ''}`} aria-hidden="true">
-              <span />
-              <span />
-            </div>
-          )}
-
-          {brewer.status === 'brewing' ? (
-            <div className="appliance-ring-badge">
-              <svg viewBox="0 0 38 38" width="32" height="32" aria-hidden="true">
-                <circle cx="19" cy="19" r="16" className="mini-ring-bg" />
-                <circle
-                  cx="19"
-                  cy="19"
-                  r="16"
-                  className="mini-ring-fill"
-                  strokeDasharray={ringCirc}
-                  strokeDashoffset={ringCirc * (1 - brewPct / 100)}
-                />
-              </svg>
-              <span>{brewPct}%</span>
-            </div>
-          ) : (
-            <span className={`hotspot-whisper kettle-status ${kettleIsCold ? 'cold-cue' : ''}`}>
-              {kettleConfirmArmed
-                ? ui.coldTapAgain
-                : brewer.shotsRemaining > 0
-                ? kettleIsCold
-                  ? ui.coldShotsLabel(brewer.shotsRemaining, brewer.maxShots)
-                  : ui.hotShotsLabel(brewer.shotsRemaining, brewer.maxShots)
-                : ui.brewLabel}{' '}
-              <kbd className="whisper-kbd" aria-hidden="true">C</kbd>
-            </span>
-          )}
+          <span className="wb-pan-icon" aria-hidden="true">
+            <DishStepIconSvg iconKey="kettle" />
+          </span>
+          <span className={`wb-label ${kettleIsCold ? 'cold-cue' : ''}`}>
+            {brewer.status === 'brewing'
+              ? `${brewPct}%`
+              : kettleConfirmArmed
+              ? ui.coldTapAgain
+              : brewer.shotsRemaining > 0
+              ? kettleIsCold
+                ? ui.coldShotsLabel(brewer.shotsRemaining, brewer.maxShots)
+                : ui.hotShotsLabel(brewer.shotsRemaining, brewer.maxShots)
+              : ui.brewLabel}{' '}
+            <kbd className="whisper-kbd" aria-hidden="true">C</kbd>
+          </span>
         </button>
 
-        {/* 1b. Painted Tabletop Pouring Vessels (Coffee Carafe & Red Tea Pitcher) beside the brass kettle spout */}
-        <div
-          className="kettle-spout-actions"
-          style={DRINKS_HOTSPOTS.pourControls}
-          data-debug-label="pour-coffee-tea"
+        <button
+          type="button"
+          id="obj-pour-espresso"
+          data-debug-label="pour-coffee"
+          className={`wb-tile wb-pour-tile ${
+            brewer.shotsRemaining > 0 && !kettleIsCold ? 'has-brew' : ''
+          } ${guideTargetId === 'obj-pour-espresso' ? 'rim-guide' : ''}`}
+          onClick={onPourEspresso}
+          title="Pour hot dark-roast coffee into glass (blends automatically)"
+          aria-label={ui.coffeeLabel}
         >
-          <button
-            type="button"
-            id="obj-pour-espresso"
-            className={`pour-vessel-obj coffee ${
-              brewer.shotsRemaining > 0 && !kettleIsCold ? 'has-brew' : ''
-            } ${guideTargetId === 'obj-pour-espresso' ? 'rim-guide' : ''}`}
-            onClick={onPourEspresso}
-            title="Pour hot dark-roast coffee into glass"
-            aria-label={ui.coffeeLabel}
-          >
-            <img
-              src={FOOD_ART.pourCoffee}
-              alt=""
-              className="pour-vessel-img"
-              draggable={false}
-            />
-            <span className="hotspot-whisper">{ui.coffeeLabel}</span>
-          </button>
+          <img
+            src={FOOD_ART.pourCoffee}
+            alt=""
+            className="wb-art-img"
+            draggable={false}
+          />
+          <span className="wb-label">{ui.coffeeLabel}</span>
+        </button>
+
+        {unlocked.hasLimeTea && (
           <button
             type="button"
             id="obj-pour-tea"
-            className={`pour-vessel-obj tea ${
+            data-debug-label="pour-tea"
+            className={`wb-tile wb-pour-tile ${
               brewer.shotsRemaining > 0 && !kettleIsCold ? 'has-brew' : ''
             } ${guideTargetId === 'obj-pour-tea' ? 'rim-guide' : ''}`}
             onClick={onPourTea}
-            title="Pour amber Kampot red tea into glass"
+            title="Pour amber Kampot red tea into glass (blends automatically)"
             aria-label={ui.redTeaLabel}
           >
             <img
               src={FOOD_ART.pourTea}
               alt=""
-              className="pour-vessel-img"
+              className="wb-art-img"
               draggable={false}
             />
-            <span className="hotspot-whisper">{ui.redTeaLabel}</span>
+            <span className="wb-label">{ui.redTeaLabel}</span>
           </button>
-        </div>
+        )}
 
-        {/* 2. Woven Bamboo Steamer (Day 2+) */}
-        <button
-          type="button"
-          id={steamer.portionsRemaining > 0 ? 'obj-steamer-scoop' : 'obj-steamer'}
-          data-debug-label="bamboo-steamer"
-          className={`hotspot-obj ${day < 2 ? 'quiet-locked' : ''} ${
-            steamer.status === 'steaming' || (steamer.portionsRemaining > 0 && !steamerIsCold)
-              ? 'rim-warm'
-              : ''
-          } ${
-            steamer.status === 'steaming' || steamer.portionsRemaining > 0 || steamerConfirmArmed
-              ? 'is-live-status'
-              : ''
-          } ${steamerConfirmArmed ? 'confirm-armed' : ''} ${
-            guideTargetId === 'obj-steamer' || guideTargetId === 'obj-steamer-scoop'
-              ? 'rim-guide'
-              : ''
-          }`}
-          style={DRINKS_HOTSPOTS.steamer}
-          disabled={day < 2}
-          onClick={
-            steamer.status === 'steaming'
-              ? onStartSteam
-              : steamer.portionsRemaining > 0
-              ? onScoopRice
-              : onStartSteam
-          }
-          title={
-            day < 2
-              ? 'Bamboo steamer unlocks Day 2'
-              : steamer.status === 'steaming'
-              ? ui.stillSteaming
-              : steamer.portionsRemaining > 0
-              ? 'Scoop warm steamed pandan rice onto bowl or plate (S)'
-              : 'Tap to steam fresh pandan sticky rice (S)'
-          }
-          aria-label="Bamboo rice steamer"
-        >
-          {day >= 2 && (steamer.status === 'steaming' || (steamer.portionsRemaining > 0 && !steamerIsCold)) && (
-            <div className={`plate-steam-plume ${steamer.status === 'steaming' ? 'heavy' : ''}`} aria-hidden="true">
-              <span />
-              <span />
-            </div>
-          )}
-          {day >= 2 &&
-            (steamer.status === 'steaming' ? (
-              <div className="appliance-ring-badge">
-                <svg viewBox="0 0 38 38" width="32" height="32" aria-hidden="true">
-                  <circle cx="19" cy="19" r="16" className="mini-ring-bg" />
-                  <circle
-                    cx="19"
-                    cy="19"
-                    r="16"
-                    className="mini-ring-fill pandan"
-                    strokeDasharray={ringCirc}
-                    strokeDashoffset={ringCirc * (1 - steamPct / 100)}
-                  />
-                </svg>
-                <span>{steamPct}%</span>
-              </div>
-            ) : (
-              <span className={`hotspot-whisper ${steamerIsCold ? 'cold-cue' : ''}`}>
-                {steamerConfirmArmed
-                  ? ui.coldTapAgain
-                  : steamer.portionsRemaining > 0
-                  ? steamerIsCold
-                    ? ui.coldScoopLabel(steamer.portionsRemaining)
-                    : ui.scoopLabel(steamer.portionsRemaining)
-                  : ui.steamLabel}{' '}
-                <kbd className="whisper-kbd" aria-hidden="true">S</kbd>
-              </span>
-            ))}
-        </button>
+        {unlocked.hasSteamer && (
+          <button
+            type="button"
+            id={steamer.portionsRemaining > 0 ? 'obj-steamer-scoop' : 'obj-steamer'}
+            data-debug-label="bamboo-steamer"
+            className={`wb-tile wb-appliance ${
+              !hasGuide &&
+              (steamer.status === 'steaming' ||
+                (steamer.portionsRemaining > 0 && !steamerIsCold))
+                ? 'rim-warm'
+                : ''
+            } ${steamerConfirmArmed ? 'confirm-armed' : ''} ${
+              guideTargetId === 'obj-steamer' || guideTargetId === 'obj-steamer-scoop'
+                ? 'rim-guide'
+                : ''
+            }`}
+            onClick={
+              steamer.status === 'steaming'
+                ? onStartSteam
+                : steamer.portionsRemaining > 0
+                ? onScoopRice
+                : onStartSteam
+            }
+            title={
+              steamer.status === 'steaming'
+                ? ui.stillSteaming
+                : steamer.portionsRemaining > 0
+                ? 'Scoop warm steamed pandan rice onto bowl or plate (S)'
+                : 'Tap to steam fresh pandan sticky rice (S)'
+            }
+            aria-label="Bamboo rice steamer"
+          >
+            <span className="wb-pan-icon" aria-hidden="true">
+              <DishStepIconSvg iconKey="steamer" />
+            </span>
+            <span className={`wb-label ${steamerIsCold ? 'cold-cue' : ''}`}>
+              {steamer.status === 'steaming'
+                ? `${steamPct}%`
+                : steamerConfirmArmed
+                ? ui.coldTapAgain
+                : steamer.portionsRemaining > 0
+                ? steamerIsCold
+                  ? ui.coldScoopLabel(steamer.portionsRemaining)
+                  : ui.scoopLabel(steamer.portionsRemaining)
+                : ui.steamLabel}{' '}
+              <kbd className="whisper-kbd" aria-hidden="true">S</kbd>
+            </span>
+          </button>
+        )}
+      </div>
 
-        {/* 3. Daily Special Quick-Info Marker (replaces duplicate service bell) */}
-        <button
-          type="button"
-          data-debug-label="daily-special"
-          className="hotspot-obj daily-special-prop-btn is-live-status"
-          style={DRINKS_HOTSPOTS.serviceBell}
-          onClick={onShowSpecialInfo}
-          title={ui.dailySpecialLabel}
-          aria-label={ui.dailySpecialLabel}
-        >
-          <span className="daily-special-prop-badge" aria-hidden="true">
-            <Star size={14} fill="currentColor" />
-          </span>
-          <span className="hotspot-whisper">{ui.dailySpecialBtnLabel}</span>
-        </button>
-
-        {/* 4. Stacked Faceted Clear Glasses */}
+      {/* Row 2: Glass, Milk/Syrup, Crushed Ice, + Lime (when Lime Tea unlocked) */}
+      <div className={`wb-row wb-grid cols-${row2Count}`}>
         <button
           type="button"
           id="obj-glass-stack"
           data-debug-label="glass-stack"
-          className={`hotspot-obj ${guideTargetId === 'obj-glass-stack' ? 'rim-guide' : ''}`}
-          style={DRINKS_HOTSPOTS.glassStack}
+          className={`wb-tile ${
+            guideTargetId === 'obj-glass-stack' ? 'rim-guide' : ''
+          }`}
           onClick={onPlaceGlass}
           title="Set a tall faceted street glass on the woven coaster"
-          aria-label="Set a tall street glass"
+          aria-label={ui.glassLabel}
         >
-          <span className="hotspot-whisper">{ui.glassLabel}</span>
+          <img
+            src={FOOD_ART.glassEmpty}
+            alt=""
+            className="wb-art-img"
+            draggable={false}
+          />
+          <span className="wb-label">{ui.glassLabel}</span>
         </button>
 
-        {/* 5. Condensed Milk / Palm-Cane Syrup Tin (One-Tap Exact Pour) */}
         <button
           type="button"
           id="obj-milk-pour"
           data-debug-label="milk-syrup-tin"
-          className={`hotspot-obj ${inBand ? 'applied-glow' : ''} ${
+          className={`wb-tile ${inBand ? 'applied-glow' : ''} ${
             guideTargetId === 'obj-milk-pour' ? 'rim-guide' : ''
           }`}
-          style={DRINKS_HOTSPOTS.milkTin}
           onClick={onStartMilkPour}
-          title="One tap pours the exact right amount into the green band"
-          aria-label={isTeaMode ? 'Pour palm syrup' : 'Pour condensed milk'}
+          title="One tap pours the right amount"
+          aria-label={isTeaMode ? ui.syrupLabel : ui.milkLabel}
         >
-          <span className="hotspot-whisper">{isTeaMode ? ui.syrupLabel : ui.milkLabel}</span>
+          <span className="wb-pan-icon" aria-hidden="true">
+            <DishStepIconSvg iconKey={isTeaMode ? 'syrup' : 'milk'} />
+          </span>
+          <span className="wb-label">{isTeaMode ? ui.syrupLabel : ui.milkLabel}</span>
         </button>
 
-        {/* 6. Stainless Steel Crushed Ice Bucket */}
         <button
           type="button"
           id="obj-ice-bucket"
           data-debug-label="ice-bucket"
-          className={`hotspot-obj ${glass.hasIce ? 'applied-glow' : ''} ${
+          className={`wb-tile ${glass.hasIce ? 'applied-glow' : ''} ${
             guideTargetId === 'obj-ice-bucket' ? 'rim-guide' : ''
           }`}
-          style={DRINKS_HOTSPOTS.iceBucket}
           onClick={onAddIce}
           title="Scoop glistening crushed ice into the glass"
-          aria-label="Add crushed ice"
+          aria-label={ui.iceLabel}
         >
-          <span className="hotspot-whisper">{ui.iceLabel}</span>
+          <span className="wb-pan-icon" aria-hidden="true">
+            <DishStepIconSvg iconKey="ice" />
+          </span>
+          <span className="wb-label">{ui.iceLabel}</span>
         </button>
 
-        {/* 7. Center Woven Coaster Mat & Large Live Glass */}
-        <div
-          className="plate-coaster-stage"
-          style={DRINKS_HOTSPOTS.coasterGlass}
-          data-debug-label="coaster-glass"
-        >
+        {unlocked.hasLimeTea && (
+          <button
+            type="button"
+            id="obj-lime-basket"
+            data-debug-label="lime-basket"
+            className={`wb-tile ${glass.limeSqueezes > 0 ? 'applied-glow' : ''} ${
+              guideTargetId === 'obj-lime-basket' ? 'rim-guide' : ''
+            }`}
+            onClick={onSqueezeLime}
+            title="Squeeze fresh Kampot lime wedge into glass"
+            aria-label={ui.limeLabel}
+          >
+            <span className="wb-pan-icon" aria-hidden="true">
+              <DishStepIconSvg iconKey="lime" />
+            </span>
+            <span className="wb-label">
+              {glass.limeSqueezes > 0 ? `${ui.limeLabel} ×${glass.limeSqueezes}` : ui.limeLabel}
+            </span>
+          </button>
+        )}
+      </div>
+
+      {/* Row 3: Live Drink Coaster + Special Info + Drink Bin (Stir Spoon removed — automatic!) */}
+      <div className="wb-row wb-drinks-bottom">
+        <div className="wb-coaster-wrap" data-debug-label="coaster-glass">
           {glass.hasGlass ? (
-            <div
-              className={`plate-live-glass ${isComplete ? 'ready' : ''}`}
-              onClick={() => {
-                if (glass.espressoShots > 0 && glass.stirPct < 100) {
-                  onStirCoffee(50);
-                }
-              }}
-              onPointerDown={(e) => {
-                if (isComplete) {
-                  onStartDrag(
-                    {
-                      kind: 'drink',
-                      label: isTeaMode ? 'Kampot Lime Tea' : 'Iced Milk Coffee',
-                    },
-                    e
-                  );
-                }
-              }}
-              title={
-                glass.espressoShots > 0 && glass.stirPct < 100
-                  ? 'Tap glass or bar spoon to swirl until smooth'
-                  : 'Drink on coaster'
-              }
-            >
-              <PaintedDrinkGlass
-                glass={glass}
-                targetBand={targetBand}
-                isTeaMode={isTeaMode}
-              />
-
-              {showPerfectStamp && (
-                <>
-                  <span className="golden-ripple-ring" aria-hidden="true" />
-                  <span className="perfect-pour-pop" role="status">
-                    Perfect!
-                  </span>
-                </>
-              )}
-
-              {confirmDrinkServe && !isComplete && missingItems.length > 0 && (
-                <span className="serve-missing-pill coaster-missing" role="status">
-                  {ui.missingPrefix} {missingItems.join(', ')}
-                </span>
-              )}
+            <div className="wb-live-glass-row">
+              <div
+                className={`wb-live-glass-art ${isComplete ? 'ready' : ''}`}
+                onPointerDown={(e) => {
+                  if (isComplete) {
+                    onStartDrag(
+                      {
+                        kind: 'drink',
+                        label: isTeaMode ? 'Kampot Lime Tea' : 'Iced Milk Coffee',
+                      },
+                      e
+                    );
+                  }
+                }}
+              >
+                <PaintedDrinkGlass
+                  glass={glass}
+                  targetBand={targetBand}
+                  isTeaMode={isTeaMode}
+                />
+              </div>
 
               {isComplete ? (
                 <button
                   type="button"
-                  className="wood-serve-btn coaster-serve"
+                  className="wb-serve-btn"
                   onClick={(e) => {
                     e.stopPropagation();
                     onQuickServeDrink();
                   }}
                 >
-                  <HandPlatter size={14} aria-hidden="true" />
+                  <HandPlatter size={15} aria-hidden="true" />
                   <span>{ui.serveBtn}</span>
                 </button>
               ) : hasMainIngredients ? (
                 <button
                   type="button"
-                  className={`wood-serve-btn coaster-serve serve-anyway ${
+                  className={`wb-serve-btn serve-anyway ${
                     confirmDrinkServe ? 'armed' : ''
                   }`}
                   onClick={handleDrinkServeAnywayTap}
@@ -502,69 +445,43 @@ export function DrinkSteamerStation({
           ) : (
             <button
               type="button"
-              className={`hotspot-obj coaster-empty-hit ${
-                guideTargetId === 'obj-glass-stack' ? 'rim-guide' : ''
-              }`}
+              className="wb-coaster-empty-btn"
               onClick={onPlaceGlass}
-              aria-label="Place tall glass on coaster"
+              aria-label={ui.setGlassLabel}
             >
-              <span className="hotspot-whisper">{ui.setGlassLabel}</span>
+              <span className="wb-label">{ui.setGlassLabel}</span>
             </button>
           )}
         </div>
 
-        {/* 8. Woven Basket of Glossy Green Kampot Limes */}
         <button
           type="button"
-          id="obj-lime-basket"
-          data-debug-label="lime-basket"
-          className={`hotspot-obj ${glass.limeSqueezes > 0 ? 'is-live-status' : ''} ${
-            guideTargetId === 'obj-lime-basket' ? 'rim-guide' : ''
-          }`}
-          style={DRINKS_HOTSPOTS.limeBasket}
-          onClick={onSqueezeLime}
-          title="Squeeze fresh Kampot lime wedge into glass"
-          aria-label="Squeeze fresh Kampot lime"
+          data-debug-label="daily-special"
+          className="wb-tile wb-compact-tool wb-special-btn"
+          onClick={onShowSpecialInfo}
+          title={ui.dailySpecialLabel}
+          aria-label={ui.dailySpecialLabel}
         >
-          <span className="hotspot-whisper">
-            {glass.limeSqueezes > 0 ? `${ui.limeLabel} ×${glass.limeSqueezes}` : ui.limeLabel}
-          </span>
+          <Star size={16} fill="currentColor" className="wb-icon-gold" aria-hidden="true" />
+          <span className="wb-label">{ui.dailySpecialBtnLabel}</span>
         </button>
 
-        {/* 9. Tall Silver Bar Spoon on Saucer */}
-        <button
-          type="button"
-          id="obj-stir-spoon"
-          data-debug-label="bar-spoon"
-          className={`hotspot-obj ${glass.stirPct >= 85 ? 'is-live-status' : ''} ${
-            guideTargetId === 'obj-stir-spoon' ? 'rim-guide' : ''
-          }`}
-          style={DRINKS_HOTSPOTS.barSpoon}
-          onClick={() => onStirCoffee(50)}
-          title="Swirl drink with the silver bar spoon"
-          aria-label="Stir drink with bar spoon"
-        >
-          <span className="hotspot-whisper">
-            {glass.stirPct >= 85 ? ui.blendedLabel : ui.stirLabel}
-          </span>
-        </button>
-
-        {/* 10. Brushed Metal Rinse / Dump Cup */}
         <button
           type="button"
           id="obj-drink-trash"
           data-debug-label="drink-bin"
-          className={`hotspot-obj hotspot-bin ${
+          className={`wb-tile wb-compact-tool wb-bin-btn ${
             guideTargetId === 'obj-drink-trash' ? 'rim-guide' : ''
           }`}
-          style={DRINKS_HOTSPOTS.rinseBin}
           disabled={!glass.hasGlass}
           onClick={onClearDrink}
           title="Pour out glass and start fresh"
           aria-label="Dump drink glass"
         >
-          <span className="hotspot-whisper">{ui.binLabel}</span>
+          <Trash2 size={16} aria-hidden="true" />
+          <span className="wb-label">{ui.binLabel}</span>
         </button>
+      </div>
     </section>
   );
 }

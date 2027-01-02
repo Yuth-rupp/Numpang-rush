@@ -452,6 +452,7 @@ export function Modals({
               </button>
             </div>
 
+            <div className="modal-scroll-body">
             <div className="pause-nav-grid">
               <button type="button" className="pause-tile" onClick={() => onOpenModal('recipes')}>
                 <BookOpen size={20} aria-hidden="true" />
@@ -676,6 +677,7 @@ export function Modals({
                 </div>
               )}
             </div>
+            </div>
           </div>
         </div>
       )}
@@ -713,6 +715,7 @@ export function Modals({
               </div>
               <div className="receipt-headline">{shiftStats.headline}</div>
 
+              <div className="receipt-scroll-body">
               <div className="receipt-lines">
                 <div className="r-line">
                   <span>{ui.dailyGoalRow}</span>
@@ -818,6 +821,7 @@ export function Modals({
                   <span>{shiftStats.unlockNote}</span>
                 </div>
               )}
+              </div>
 
               <div className="receipt-actions">
                 <button type="button" className="btn-next-day" onClick={onStartDay}>
@@ -966,7 +970,7 @@ export function Modals({
               <div className="codex-list">
                 {(Object.keys(DISH_SPECS) as DishId[]).map((dishId) => {
                   const spec = DISH_SPECS[dishId];
-                  const unlocked = spec.unlockDay <= save.day;
+                  const unlocked = unlockedDishes.includes(dishId);
                   return (
                     <div key={dishId} className={`codex-card ${unlocked ? '' : 'locked'}`}>
                       <div className="codex-card-head">

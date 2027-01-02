@@ -344,7 +344,7 @@ export function useDrinks({
       lastActionAt: performance.now(),
     }));
     if (reqShots >= 2) {
-      showToast('Double shot poured & stirred!', 1200);
+      showToast('Double shot poured!', 1200);
     }
   }, [allowTap, clearKettleConfirm, findWaitingDrinkMods, onSoftShake, showToast]);
 

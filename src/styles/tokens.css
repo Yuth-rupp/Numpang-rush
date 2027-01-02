@@ -63,7 +63,9 @@ body,
   margin: 0;
   padding: 0;
   width: 100%;
+  width: 100dvw;
   height: 100%;
+  height: 100dvh;
   overflow: hidden;
   overscroll-behavior: none;
   background: var(--night-deep);
@@ -115,7 +117,6 @@ button:focus-visible,
 
 .rim-guide {
   z-index: 12 !important;
-  animation: rimGuideFloat 1.45s ease-in-out infinite;
 }
 
 .rim-guide::before {
@@ -139,6 +140,13 @@ button:focus-visible,
 .has-tutorial-arrow .rim-guide::before {
   content: none;
   display: none;
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .rim-guide::before {
+    top: -14px;
+    font-size: 12px;
+  }
 }
 
 .rim-guide::after {
@@ -183,7 +191,6 @@ button:focus-visible,
 .guide-glow {
   position: relative;
   z-index: 8;
-  animation: rimGuideFloat 1.4s ease-in-out infinite;
 }
 
 .guide-glow::after {

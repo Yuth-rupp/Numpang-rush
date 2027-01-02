@@ -628,7 +628,6 @@ export function evaluateSingleItemReadiness(
       (isTea ? glass.drinkBase === 'tea' : glass.drinkBase === 'coffee') &&
       glass.espressoShots >= reqShots;
     const limeDone = !isTea || (matchesGlass && glass.limeSqueezes >= reqLime);
-    const stirDone = matchesGlass && glass.stirPct >= 85;
 
     const steps: OrderChecklistStep[] = [
       { key: 'sweet', label: isTea ? 'Syrup' : 'Milk', done: sweetDone },
@@ -648,7 +647,6 @@ export function evaluateSingleItemReadiness(
         done: limeDone,
       });
     }
-    steps.push({ key: 'stir', label: 'Stir', done: stirDone });
 
     const missingItems: string[] = [];
     if (!sweetDone) missingItems.push(isTea ? 'Syrup' : 'Milk');
@@ -657,7 +655,6 @@ export function evaluateSingleItemReadiness(
     if (!brewDone) missingItems.push(isTea ? 'Red Tea' : reqShots > 1 ? '2× Coffee' : 'Coffee');
     if (isTea && !limeDone) missingItems.push(reqLime > 1 ? '2× Lime' : 'Lime');
     if (!isTea && glass.limeSqueezes > 0) missingItems.push('No Lime');
-    if (!stirDone) missingItems.push('Stir');
 
     const hasMainIngredients = canServeDrink(glass, dishId);
     const isComplete =
@@ -1267,11 +1264,8 @@ export function evaluateServedDrink(
       addLoss(9 - ratioPts, wantLight ? 'Too sweet — asked Light' : 'Too much condensed milk');
     }
 
-    const stirPts = Math.min(1, glass.stirPct / 85) * 6;
-    if (glass.stirPct < 75) {
-      addLoss(6 - stirPts, 'Drink wasn’t stirred enough');
-    }
-    technique = ratioPts + stirPts;
+    const blendPts = glass.espressoShots > 0 ? 6 : 0;
+    technique = ratioPts + blendPts;
   } else {
     // Kampot Iced Lime Tea
     const [minSyrup, maxSyrup] = wantLight ? SYRUP_TARGET_LIGHT : SYRUP_TARGET_REGULAR;
@@ -1313,11 +1307,8 @@ export function evaluateServedDrink(
       addLoss(9 - ratioPts, wantLight ? 'Too sweet — asked Light' : 'Too much cane syrup');
     }
 
-    const stirPts = Math.min(1, glass.stirPct / 85) * 6;
-    if (glass.stirPct < 75) {
-      addLoss(6 - stirPts, 'Tea wasn’t stirred enough');
-    }
-    technique = ratioPts + stirPts;
+    const blendPts = glass.drinkBase === 'tea' && glass.espressoShots > 0 ? 6 : 0;
+    technique = ratioPts + blendPts;
   }
 
   return finalizeEvaluation(

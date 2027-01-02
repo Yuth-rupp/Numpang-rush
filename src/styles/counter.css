@@ -218,7 +218,7 @@
 
 .customer-seats.seats-count-4 .mini-pic-lbl,
 .customer-seats.has-seat-4 .mini-pic-lbl {
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .customer-seats.seats-count-4 .painted-portrait-frame .painted-portrait-img,
@@ -487,7 +487,32 @@
   border-color: var(--pandan);
 }
 
-/* Order ticket body (non-clickable when incomplete; one-tap serve when complete) */
+.order-bubble-top-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+}
+
+.order-bubble-main {
+  flex: 1 1 auto;
+  min-width: 44px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  color: inherit;
+  border-radius: 7px;
+  padding: 2px;
+  transition: background 120ms ease;
+}
+
+button.order-bubble-main:hover {
+  background: rgba(122, 74, 40, 0.08);
+}
+
+/* Order ticket body (non-interactive details below header row) */
 .order-bubble-body {
   width: 100%;
   display: flex;
@@ -503,16 +528,17 @@
   align-items: center;
   gap: 8px;
   width: 100%;
+  min-width: 0;
 }
 
-/* Separate >=44x44px arrow button to open full order checklist ONLY when order is not ready */
+/* Separate non-overlapping >=44x44px arrow button to open full order checklist */
 .order-info-btn {
-  flex: 0 0 auto;
+  flex: 0 0 44px;
   width: 44px;
   height: 44px;
   min-width: 44px;
   min-height: 44px;
-  margin: -8px -8px -8px 0;
+  margin: 0;
   display: grid;
   place-items: center;
   border-radius: 10px;
@@ -522,11 +548,11 @@
 }
 
 .order-info-badge {
-  width: 26px;
-  height: 26px;
-  border-radius: 7px;
-  background: rgba(122, 74, 40, 0.12);
-  border: 1px solid rgba(122, 74, 40, 0.28);
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: rgba(122, 74, 40, 0.14);
+  border: 1px solid rgba(122, 74, 40, 0.32);
   display: grid;
   place-items: center;
   transition: background 130ms ease, border-color 130ms ease, transform 120ms ease;
@@ -615,8 +641,8 @@
 }
 
 .bubble-khmer {
-  font-size: 11.5px;
-  color: #6b4b32;
+  font-size: 12px;
+  color: #5a3c24;
   line-height: 1.25;
   margin-top: 1px;
 }
@@ -628,9 +654,9 @@
   gap: 3px;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
-  color: #6b4b32;
+  color: #5a3c24;
 }
 
 .bubble-mods {
@@ -644,9 +670,9 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding: 1px 5px;
+  padding: 2px 6px;
   border-radius: 4px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 800;
   line-height: 1.15;
   letter-spacing: 0.01em;
@@ -692,9 +718,9 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding: 1px 5px;
+  padding: 1px 6px;
   border-radius: 4px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   line-height: 1.2;
   white-space: nowrap;
@@ -738,7 +764,7 @@
   background: rgba(122, 74, 40, 0.09);
   border: 1px solid rgba(122, 74, 40, 0.22);
   color: #4f2f16;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.15;
   max-width: 100%;
@@ -811,7 +837,7 @@
   background: rgba(255, 252, 245, 0.72);
   border: 1px solid rgba(122, 74, 40, 0.2);
   color: #3d2411;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.1;
   text-align: center;
@@ -861,7 +887,7 @@
 .mini-pic-lbl {
   display: block;
   width: 100%;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.15;
   white-space: nowrap;
   overflow: hidden;
@@ -893,8 +919,8 @@
   align-items: center;
   gap: 4px;
   padding: 0;
-  color: #4f3520;
-  font-size: 11.5px;
+  color: #3d2411;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.3;
   white-space: nowrap;
@@ -989,7 +1015,7 @@
 }
 
 .bubble-missing-line {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.25;
   color: #7c2d12;
@@ -1010,8 +1036,8 @@
   border-radius: 7px;
   background: rgba(122, 74, 40, 0.14);
   border: 1px solid rgba(122, 74, 40, 0.34);
-  color: #4f2f16;
-  font-size: 11.5px;
+  color: #3d2411;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.15;
   text-align: center;
@@ -1202,7 +1228,7 @@
 }
 
 .pic-step-label {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 800;
   line-height: 1.15;
 }
@@ -1355,7 +1381,7 @@
   padding: 2px 7px;
   border-radius: 999px;
   font-family: var(--font-ui);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 900;
   letter-spacing: 0.04em;
   line-height: 1.15;
@@ -1471,10 +1497,10 @@
   align-items: center;
   padding: 1px 5px;
   border-radius: 4px;
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.02em;
-  line-height: 1.2;
+  line-height: 1.15;
   background: rgba(255, 244, 222, 0.14);
   color: var(--ink-muted);
   border: 1px solid rgba(255, 244, 222, 0.22);
@@ -1515,7 +1541,7 @@
   background: rgba(15, 118, 110, 0.85);
   border: 1px solid rgba(94, 234, 212, 0.55);
   color: #ccfbf1;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   white-space: nowrap;
   flex-shrink: 0;
@@ -1552,19 +1578,20 @@
 }
 
 /* ==========================================================================
-   TEAK SERVICE COUNTER LEDGE + WRAPPING NEXT-STEP GUIDE + 44x44px BRASS BELL
+   TEAK SERVICE COUNTER LEDGE + SINGLE NEXT-STEP GUIDE + 44x44px BRASS BELL
    ========================================================================== */
 
 .teak-service-ledge {
   position: relative;
   z-index: 12;
-  flex: 0 0 auto;
-  min-height: 46px;
+  flex: 0 0 48px;
+  min-height: 48px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 4px 58px 4px 12px;
+  padding: 2px max(10px, env(safe-area-inset-right, 0px)) 2px
+    max(10px, env(safe-area-inset-left, 0px));
   background:
     linear-gradient(180deg, rgba(255, 224, 152, 0.26) 0%, transparent 26%),
     repeating-linear-gradient(
@@ -1590,7 +1617,7 @@
   background: linear-gradient(180deg, #f26b3f 0%, #b93815 100%);
   border: 1px solid var(--gold-bright);
   color: #fff8e7;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 800;
   line-height: 1.15;
   white-space: nowrap;
@@ -1621,6 +1648,7 @@
   max-width: 100%;
   min-width: 0;
   white-space: normal;
+  margin: 0 auto;
   animation: guidePillIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -1658,7 +1686,7 @@
 
 .next-step-banner > span:last-child {
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 1;
   -webkit-box-orient: vertical;
   overflow: hidden;
   min-width: 0;
@@ -1675,33 +1703,32 @@
 }
 
 .ledge-ambient-mark {
+  margin: 0 auto;
   font-size: 13px;
   font-weight: 600;
-  color: rgba(255, 244, 222, 0.76);
+  color: rgba(255, 244, 222, 0.88);
   letter-spacing: 0.04em;
   text-shadow: 0 1px 2px rgba(24, 11, 4, 0.6);
 }
 
-/* Genuine 48x48px tap button wrapping the physical brass bell dome */
+/* Genuine non-overlapping 44x44px+ tap button in flex flow on teak service ledge */
 .brass-service-bell {
-  position: absolute;
-  right: 5px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 48px;
-  height: 48px;
-  min-width: 48px;
-  min-height: 48px;
+  position: relative;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
   display: grid;
   place-items: center;
-  border-radius: 12px;
+  border-radius: 11px;
   transition: transform 120ms ease, filter 130ms ease;
 }
 
 .brass-bell-dome {
-  width: 38px;
-  height: 33px;
-  border-radius: 19px 19px 7px 7px;
+  width: 36px;
+  height: 32px;
+  border-radius: 18px 18px 7px 7px;
   background: radial-gradient(circle at 35% 28%, #fff6cf, var(--gold) 56%, #96540d 100%);
   border: 1.5px solid #593107;
   color: #2b1708;
@@ -2193,88 +2220,260 @@
 }
 
 /* ==========================================================================
-   PHONE LANDSCAPE (e.g., 844x390) — Vertical Stack of Readable Compact Cards
-   Left column holds all 3 orders + next-step guide + 44px bell; zero clipping!
+   PHONE LANDSCAPE (667x375, 844x390, 932x430) — Full-Width Upper Stage
+   Customers stand across 44px teak ledge, >=44px tap targets, >=12px text
    ========================================================================== */
 
-@media (orientation: landscape) and (max-height: 500px) {
+@media (orientation: landscape) and (max-height: 520px) {
   .counter-stage {
-    flex: none;
-    height: 100%;
-    min-height: 0;
+    flex: 0 0 clamp(122px, 32.6dvh, 146px);
+    height: clamp(122px, 32.6dvh, 146px);
+    min-height: 122px;
+    max-height: 146px;
     overflow: hidden;
-    border-right: 2px solid var(--teak);
+    border-right: none;
+  }
+
+  .marigold-garland {
+    height: 18px;
   }
 
   .counter-jasmine,
   .cart-signboard,
-  .lantern-canopy,
-  .street-queue-layer {
+  .lantern-canopy {
     display: none;
   }
 
-  .customer-seats,
-  .customer-seats.seats-count-1,
-  .customer-seats.seats-count-2,
-  .customer-seats.seats-count-3,
-  .customer-seats.seats-count-4 {
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-start;
-    align-items: stretch;
-    gap: 5px;
-    padding: 5px 6px;
+  .street-queue-layer {
+    display: block;
+    bottom: 40px;
+    opacity: 0.7;
+  }
+
+  .street-queue-img {
+    height: clamp(46px, 14dvh, 66px);
+  }
+
+  .customer-seats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    justify-items: center;
+    align-items: flex-end;
+    gap: 6px;
+    padding: 2px max(8px, env(safe-area-inset-right, 0px)) 0
+      max(8px, env(safe-area-inset-left, 0px));
     flex: 1 1 auto;
-    overflow-y: auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .customer-seats.seats-count-1 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .customer-seats.seats-count-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .customer-seats.seats-count-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .customer-seats.seats-count-4,
+  .customer-seats.has-seat-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    padding: 2px max(6px, env(safe-area-inset-right, 0px)) 0
+      max(6px, env(safe-area-inset-left, 0px));
   }
 
   .seat-column.empty {
     display: none;
   }
 
+  /* Side-by-side layout: horizontal paper ticket on left, clear customer portrait on right */
   .seat-column.occupied,
   .customer-seats.seats-count-2 .seat-column.occupied,
   .customer-seats.seats-count-3 .seat-column.occupied,
   .customer-seats.seats-count-4 .seat-column.occupied {
-    flex: 0 0 auto;
-    height: auto;
-    max-width: none;
+    flex: none;
     width: 100%;
+    max-width: none;
+    height: 100%;
+    min-height: 0;
     flex-direction: row;
-    align-items: stretch;
-    justify-content: stretch;
-    gap: 0;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 5px;
   }
 
   .customer-portrait-wrap {
+    display: flex;
+    flex: 0 0 auto;
+    width: auto;
+    min-height: 0;
+    max-height: 100%;
+    justify-content: flex-end;
+    margin-bottom: -2px;
+    z-index: 2;
+  }
+
+  .painted-portrait-frame {
+    flex: 0 1 auto;
+    width: auto;
+    min-height: 0;
+    max-height: 100%;
+  }
+
+  .painted-portrait-frame .painted-portrait-img {
+    height: clamp(66px, 19dvh, 94px);
+    max-height: 100%;
+    width: auto;
+    max-width: 74px;
+    object-fit: contain;
+    object-position: bottom center;
+  }
+
+  .customer-seats.seats-count-2 .painted-portrait-frame .painted-portrait-img {
+    height: clamp(64px, 18.5dvh, 90px);
+    max-width: 70px;
+  }
+
+  .customer-seats.seats-count-3 .painted-portrait-frame .painted-portrait-img {
+    height: clamp(60px, 17dvh, 84px);
+    max-width: 58px;
+  }
+
+  .customer-seats.seats-count-4 .painted-portrait-frame .painted-portrait-img,
+  .customer-seats.has-seat-4 .painted-portrait-frame .painted-portrait-img {
+    height: clamp(54px, 16dvh, 74px);
+    max-width: 48px;
+  }
+
+  .customer-nameplate {
+    font-size: 12px;
+    padding: 1px 6px;
+    bottom: 2px;
+    max-width: 96%;
+  }
+
+  .customer-nameplate .friend-lv-pill {
     display: none;
   }
 
+  .cust-received-dish {
+    bottom: 14px;
+  }
+
+  .takeout-bag-svg {
+    width: 26px;
+    height: 30px;
+  }
+
+  .cust-bag-dish-peek .painted-dish-thumb {
+    width: 20px !important;
+    height: 20px !important;
+  }
+
+  .customer-speech-ribbon {
+    display: none;
+  }
+
+  /* Compact horizontal paper ticket positioned cleanly beside the customer */
   .order-bubble,
-  .customer-seats.seats-count-2 .order-bubble,
-  .customer-seats.seats-count-3 .order-bubble,
-  .customer-seats.seats-count-4 .order-bubble {
-    flex: 1 1 auto;
-    width: 100%;
-    min-width: 0;
-    max-width: none;
-    margin-bottom: 0;
-    padding: 5px 7px;
+  .customer-seats.seats-count-2 .order-bubble {
+    flex: 1 1 210px;
+    width: auto;
+    min-width: 148px;
+    max-width: 256px;
+    align-self: center;
+    margin-bottom: 2px;
+    padding: 3px 5px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    border-radius: 6px 6px 8px 8px;
+    border-top-width: 2.5px;
+    z-index: 3;
+  }
+
+  .customer-seats.seats-count-3 .order-bubble {
+    flex: 1 1 168px;
+    min-width: 132px;
+    max-width: 200px;
+    padding: 3px 4px;
+  }
+
+  .customer-seats.seats-count-4 .order-bubble,
+  .customer-seats.has-seat-4 .order-bubble {
+    flex: 1 1 128px;
+    min-width: 108px;
+    max-width: 156px;
+    padding: 2px 4px;
+  }
+
+  /* When ready to serve in landscape, lay header & Serve CTA side-by-side so height stays <=52px */
+  .order-bubble.ready {
     flex-direction: row;
     align-items: center;
-    gap: 6px;
-    border-radius: 10px;
+    gap: 4px;
   }
 
-  .order-bubble::before {
+  .order-bubble.ready .order-bubble-top-row {
+    flex: 1 1 auto;
+    width: auto;
+  }
+
+  .order-bubble.ready .order-bubble-body {
     display: none;
+  }
+
+  .order-bubble.ready .bubble-serve-cta {
+    width: auto;
+    flex: 0 0 auto;
+    min-width: 68px;
+    min-height: 44px;
+    height: 44px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+
+  /* Subtle right-pointing speech tail connecting ticket to customer portrait beside it */
+  .order-bubble::before {
+    display: block;
+    left: auto;
+    right: -5px;
+    bottom: 14px;
+    width: 8px;
+    height: 8px;
+    margin-left: 0;
+    background: #f6e8cb;
+    border-top: 1px solid var(--border-paper);
+    border-right: 1px solid var(--border-paper);
+    border-bottom: none;
+    border-left: none;
+    transform: rotate(45deg);
+    border-radius: 0 2px 0 0;
+  }
+
+  .order-bubble-top-row {
+    gap: 4px;
+  }
+
+  .order-bubble-main {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 2px;
   }
 
   .order-bubble-body {
-    flex: 1 1 auto;
+    flex: 0 1 auto;
     min-width: 0;
-    align-items: stretch;
-    gap: 3px;
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
   }
 
   .bubble-top,
@@ -2282,141 +2481,191 @@
     display: flex;
     flex-direction: row;
     align-items: center;
+    gap: 5px;
+    width: 100%;
     text-align: left;
-    gap: 6px;
-  }
-
-  .order-info-btn {
-    position: static;
-    width: 44px;
-    height: 44px;
-    margin: -6px -4px -6px 0;
   }
 
   .dish-ring-wrap {
-    width: 38px;
-    height: 38px;
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
   }
 
   .dish-ring-art .painted-dish-thumb {
-    width: 28px !important;
-    height: 28px !important;
+    width: 26px !important;
+    height: 26px !important;
   }
 
   .bubble-heading {
     display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-direction: column;
     align-items: flex-start;
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 2px 6px;
+    justify-content: center;
+    gap: 1px;
   }
 
   .bubble-dish-name {
-    width: auto;
-    flex: 1 1 auto;
+    flex: 0 0 auto;
+    width: 100%;
+    min-width: 0;
     text-align: left;
     font-size: 12px;
     line-height: 1.15;
-    white-space: normal;
-    overflow: visible;
-    text-overflow: clip;
-    word-break: normal;
-    overflow-wrap: normal;
-  }
-
-  .bubble-khmer,
-  .bubble-checklist {
-    display: none;
-  }
-
-  .bubble-reaction {
-    display: none;
-  }
-
-  .bubble-reaction.has-bilingual {
-    display: -webkit-box;
-    -webkit-line-clamp: 1;
-    -webkit-box-orient: vertical;
+    white-space: nowrap;
     overflow: hidden;
-    font-size: 10px;
-    padding-top: 2px;
-    margin-top: 1px;
+    text-overflow: ellipsis;
   }
 
   .compact-progress-row {
     display: inline-flex;
     flex-shrink: 0;
+    font-size: 12px;
+    line-height: 1.1;
+  }
+
+  .order-info-btn {
+    position: static;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    margin: 0;
+  }
+
+  .order-info-badge {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+  }
+
+  .bubble-khmer,
+  .bubble-reaction,
+  .bubble-anyway-wrap,
+  .order-sales-badges,
+  .combo-items-row,
+  .ticket-progress-track {
+    display: none;
+  }
+
+  /* Compact single-row picture-only steps (ticks visible, zero sub-12px text) */
+  .bubble-checklist {
+    display: none;
+  }
+
+  .bubble-checklist.is-visual,
+  .bubble-checklist.is-visual.steps-count-1,
+  .bubble-checklist.is-visual.steps-count-2,
+  .bubble-checklist.is-visual.steps-count-3,
+  .bubble-checklist.is-visual.steps-count-4,
+  .bubble-checklist.is-visual.steps-count-5,
+  .bubble-checklist.is-visual.steps-count-6,
+  .customer-seats.seats-count-4 .bubble-checklist.is-visual,
+  .customer-seats.has-seat-4 .bubble-checklist.is-visual {
+    display: grid;
+    flex: 1 1 auto;
+    min-width: 0;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-template-columns: none;
+    gap: 2px;
+    padding-top: 0;
+    border-top: none;
+    width: auto;
+  }
+
+  .mini-pic-step,
+  .customer-seats.seats-count-4 .mini-pic-step,
+  .customer-seats.has-seat-4 .mini-pic-step {
+    padding: 1px;
+    gap: 0;
+    border-radius: 5px;
+  }
+
+  .mini-pic-icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .mini-pic-icon > svg {
+    width: 17px !important;
+    height: 17px !important;
+    max-width: 17px;
+    max-height: 17px;
+  }
+
+  .mini-pic-check {
+    width: 10px;
+    height: 10px;
+    right: -2px;
+    bottom: -2px;
+    border-width: 1px;
+  }
+
+  .mini-pic-lbl {
+    display: none;
   }
 
   .bubble-mods {
-    justify-content: flex-start;
-    gap: 3px;
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    gap: 2px;
+    max-width: 48%;
+    overflow: hidden;
   }
 
   .mod-tag {
-    font-size: 10px;
-    padding: 1px 4px;
+    font-size: 12px;
+    line-height: 1.1;
+    padding: 1px 5px;
+    gap: 2px;
+    white-space: nowrap;
   }
 
   .bubble-serve-cta {
-    width: auto;
-    min-width: 64px;
+    min-width: 44px;
     min-height: 44px;
-    padding: 4px 8px;
-    flex-shrink: 0;
-    font-size: 11.5px;
+    padding: 4px 10px;
+    font-size: 12px;
+    gap: 4px;
   }
 
-  .bubble-anyway-wrap {
-    width: auto;
-    max-width: 112px;
-    flex-shrink: 0;
-  }
-
-  .bubble-serve-anyway {
-    width: auto;
-    min-width: 68px;
-    min-height: 44px;
-    padding: 4px 6px;
-    font-size: 10.5px;
-  }
-
-  /* Wide floating checklist drawer in landscape so text is never cramped */
+  /* Centered floating checklist drawer cleanly below 44px HUD */
   .order-detail-panel {
     position: fixed;
-    left: max(10px, env(safe-area-inset-left, 0px));
-    top: calc(50px + env(safe-area-inset-top, 0px));
+    left: 50%;
+    transform: translateX(-50%);
+    top: calc(48px + env(safe-area-inset-top, 0px));
     right: auto;
     bottom: auto;
     width: min(
-      420px,
-      calc(100vw - 92px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))
+      460px,
+      calc(100dvw - 20px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))
     );
     max-height: calc(
-      100dvh - 58px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)
+      100dvh - 56px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)
     );
     overflow-y: auto;
     z-index: 48;
   }
 
-
-
-  .order-sales-badges,
-  .combo-items-row {
-    justify-content: flex-start;
-  }
-
-  .combo-mini-name {
-    display: inline;
-    max-width: 58px;
-  }
-
+  /* 44px teak service ledge with flex-spaced single hint, optional 44px skip, and 44px bell */
   .teak-service-ledge {
-    flex: 0 0 auto;
-    min-height: 46px;
-    gap: 5px;
-    padding: 3px 54px 3px 6px;
+    flex: 0 0 44px;
+    height: 44px;
+    min-height: 44px;
+    gap: 6px;
+    padding: 0 max(6px, env(safe-area-inset-right, 0px)) 0
+      max(6px, env(safe-area-inset-left, 0px));
+  }
+
+  .rush-hour-pill {
+    padding: 2px 7px;
+    font-size: 12px;
   }
 
   .rush-pill-full {
@@ -2428,15 +2677,53 @@
   }
 
   .next-step-banner {
-    font-size: 11.5px;
-    padding: 3px 8px;
-    gap: 5px;
-    line-height: 1.22;
+    font-size: 12.5px;
+    padding: 4px 12px 4px 6px;
+    gap: 6px;
+    line-height: 1.15;
+  }
+
+  .guide-station-badge {
+    width: 22px;
+    height: 22px;
+  }
+
+  .next-step-banner > span:last-child {
+    -webkit-line-clamp: 1;
+  }
+
+  .ledge-ambient-mark {
+    font-size: 12px;
+  }
+
+  .brass-service-bell {
+    position: static;
+    transform: none;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .brass-bell-dome {
+    width: 34px;
+    height: 30px;
+  }
+
+  .serve-coin-float {
+    font-size: 14px;
+    gap: 2px;
+  }
+
+  .serve-coin-badge {
+    padding: 2px 6px;
+    font-size: 12px;
   }
 }
 
 /* ==========================================================================
-   COZY DAY 1 POINTING-ARROW TUTORIAL (Non-blocking, skippable & replayable)
+   COZY DAY 1 POINTING-ARROW TUTORIAL (Single pointer + 44px Skip in ledge)
    ========================================================================== */
 
 @keyframes tutorialArrowBounce {
@@ -2458,56 +2745,26 @@
   animation: tutorialArrowBounce 0.95s ease-in-out infinite;
 }
 
-.cozy-tutorial-bar {
-  position: fixed;
-  top: calc(56px + env(safe-area-inset-top, 0px));
-  right: max(12px, env(safe-area-inset-right, 0px));
-  z-index: 66;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 4px 4px 12px;
-  border-radius: 12px;
-  background: rgba(34, 18, 9, 0.9);
-  border: 1.5px solid rgba(242, 177, 52, 0.66);
-  box-shadow: 0 8px 20px rgba(12, 6, 2, 0.5);
-  color: var(--cream);
-  pointer-events: none;
-}
-
-.cozy-tutorial-step {
-  font-size: 13px;
-  font-weight: 800;
-  color: var(--gold-bright);
-  white-space: nowrap;
-}
-
 .cozy-tutorial-skip {
-  pointer-events: auto;
-  min-width: 68px;
-  min-height: 48px;
-  padding: 0 14px;
+  flex: 0 0 auto;
+  min-width: 56px;
+  min-height: 44px;
+  height: 44px;
+  padding: 0 12px;
   border-radius: 9px;
-  background: rgba(255, 244, 222, 0.14);
-  border: 1px solid rgba(255, 244, 222, 0.28);
+  background: rgba(28, 15, 7, 0.88);
+  border: 1px solid rgba(255, 224, 152, 0.45);
   color: var(--cream);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 800;
   white-space: nowrap;
   transition: background 140ms ease, transform 120ms ease;
 }
 
 .cozy-tutorial-skip:hover {
-  background: rgba(242, 177, 52, 0.26);
+  background: rgba(74, 38, 16, 0.95);
 }
 
 .cozy-tutorial-skip:active {
   transform: scale(0.96);
-}
-
-@media (orientation: landscape) and (max-height: 500px) {
-  .cozy-tutorial-bar {
-    top: calc(50px + env(safe-area-inset-top, 0px));
-    right: calc(80px + env(safe-area-inset-right, 0px));
-  }
 }

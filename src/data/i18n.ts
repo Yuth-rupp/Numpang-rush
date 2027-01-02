@@ -210,6 +210,14 @@ export interface UiStrings {
   ledgerUpgrades: string;
   ledgerBadges: string;
   ledgerAccuracy: (pct: number) => string;
+  groupGrill: string;
+  groupToppings: string;
+  groupDrinks: string;
+  pateShort: string;
+  picklesShort: string;
+  herbsShort: string;
+  chiliShort: string;
+  mangoShort: string;
 }
 
 const EN: UiStrings = {
@@ -253,7 +261,7 @@ const EN: UiStrings = {
     },
     {
       title: '2. One Tap, Done',
-      body: 'Tap once for full portions — pâté spreads fully, veggies add ready, drinks pour exact and auto-stir, and extras fill in one tap. Grill food flips itself and never burns.',
+      body: 'Tap once for full portions — pâté spreads fully, veggies add ready, drinks pour exact and blend automatically, and extras fill in one tap. Grill food flips itself and never burns.',
     },
     {
       title: '3. Serve for 3 Stars',
@@ -426,6 +434,14 @@ const EN: UiStrings = {
   ledgerUpgrades: 'Upgrades Installed',
   ledgerBadges: 'Badges Earned',
   ledgerAccuracy: (pct) => `${pct}% S-Rank`,
+  groupGrill: 'Bread & Grill',
+  groupToppings: 'Toppings & Board',
+  groupDrinks: 'Drinks',
+  pateShort: 'Pâté',
+  picklesShort: 'Pickles',
+  herbsShort: 'Herbs',
+  chiliShort: 'Chili',
+  mangoShort: 'Mango',
 };
 
 const KM: UiStrings = {
@@ -640,6 +656,14 @@ const KM: UiStrings = {
   ledgerUpgrades: 'ឧបករណ៍បានដំឡើង',
   ledgerBadges: 'ផ្លាកសញ្ញាទទួលបាន',
   ledgerAccuracy: (pct) => `${pct}% S-Rank`,
+  groupGrill: 'នំប៉័ង និងចង្ក្រាន',
+  groupToppings: 'គ្រឿងផ្សំ និងជ្រុញ',
+  groupDrinks: 'ភេសជ្ជៈ',
+  pateShort: 'ប៉ាតេ',
+  picklesShort: 'ជ្រក់',
+  herbsShort: 'ជី',
+  chiliShort: 'ម្ទេស',
+  mangoShort: 'ស្វាយ',
 };
 
 export function getUi(lang: LanguageCode): UiStrings {

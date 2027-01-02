@@ -1,6 +1,7 @@
 import React from 'react';
-import { GRILL_HOTSPOTS } from '../data/counterHotspots';
-import { getGrillSlotCount, getSearWindow } from '../data/culinaryCatalog';
+import { Flame, Trash2, Wind } from 'lucide-react';
+import { getGrillSlotCount, getSearWindow, type UnlockedCounterFeatures } from '../data/culinaryCatalog';
+import { FOOD_ART } from '../data/foodArtAssets';
 import { getUi } from '../data/i18n';
 import type {
   ActiveCustomer,
@@ -17,6 +18,7 @@ interface GrillStationProps {
   language: LanguageCode;
   upgrades: Record<string, number>;
   customers: ActiveCustomer[];
+  unlocked: UnlockedCounterFeatures;
   grillItems: GrillSlotItem[];
   restingItems: RestingItem[];
   stokedRemainingMs: number;
@@ -33,10 +35,9 @@ interface GrillStationProps {
 }
 
 export function GrillStation({
-  day,
   language,
   upgrades,
-  customers,
+  unlocked,
   grillItems,
   restingItems,
   stokedRemainingMs,
@@ -56,14 +57,8 @@ export function GrillStation({
   const charcoalLevel = upgrades.charcoal_grade || 0;
   const searWindow = getSearWindow(upgrades);
   const isStoked = stokedRemainingMs > 0;
-  const showSkillet =
-    day >= 3 ||
-    customers.some(
-      (c) =>
-        c.order.dishId === 'bai_sach_chrouk' ||
-        c.order.dishId === 'num_pang_special' ||
-        c.order.modifiers.includes('add_egg')
-    );
+  const showSkillet = unlocked.hasEggSkillet;
+  const hasGuide = Boolean(guideTargetId);
 
   const grateIndices = Array.from({ length: grateCount }, (_, i) => i);
   const skilletItem = grillItems.find((g) => g.slotIndex === 3);
@@ -75,7 +70,7 @@ export function GrillStation({
     isSkillet = false
   ) => {
     const isGuided = guideTargetId === `obj-grill-slot-${slotIdx}`;
-    const ringRadius = 40;
+    const ringRadius = 38;
     const ringCirc = 2 * Math.PI * ringRadius;
 
     if (!item) {
@@ -85,12 +80,16 @@ export function GrillStation({
           type="button"
           id={`obj-grill-slot-${slotIdx}`}
           data-debug-label={isSkillet ? 'skillet-slot' : `grate-${slotIdx}`}
-          className={`plate-grate-slot empty ${isSkillet ? 'skillet' : ''} ${
+          className={`wb-grate-slot empty ${isSkillet ? 'is-skillet' : ''} ${
             isGuided ? 'rim-guide' : ''
           }`}
           onClick={() => onAddRawToGrill(isSkillet ? 'egg' : 'pork')}
           aria-label={isSkillet ? 'Fry crispy skillet egg' : 'Place pork on charcoal grate'}
-        />
+        >
+          <span className="wb-slot-hint" aria-hidden="true">
+            {isSkillet ? ui.eggLabel : ui.porkLabel}
+          </span>
+        </button>
       );
     }
 
@@ -101,14 +100,16 @@ export function GrillStation({
 
     const isGolden =
       activeProg >= searWindow[0] && (item.type !== 'pork' || item.side === 2);
-    const isDanger = false;
-    const isBurnt = false;
 
     const ringStroke = isGolden ? '#2E9E6B' : '#F2B134';
     const badgeLabel = isGolden
-      ? 'READY!'
+      ? language === 'km'
+        ? 'រួច!'
+        : 'READY'
       : item.type === 'pork'
       ? `S${item.side}`
+      : language === 'km'
+      ? 'ក្តៅ'
       : 'HOT';
 
     const visualProg =
@@ -117,24 +118,17 @@ export function GrillStation({
         : activeProg;
 
     return (
-      <div
+      <button
         key={slotIdx}
+        type="button"
         id={`obj-grill-slot-${slotIdx}`}
         data-debug-label={`grate-active-${slotIdx}`}
-        role="button"
-        tabIndex={0}
-        className={`plate-grate-slot active ${isSkillet ? 'skillet' : ''} ${
+        className={`wb-grate-slot active ${isSkillet ? 'is-skillet' : ''} ${
           isGolden ? 'in-sweet-spot' : ''
-        } ${isDanger || isBurnt ? 'danger-heat' : ''} ${isGuided ? 'rim-guide' : ''}`}
+        } ${isGuided ? 'rim-guide' : ''}`}
         onClick={() => onGrillSlotClick(item)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            onGrillSlotClick(item);
-          }
-        }}
         onPointerDown={(e) => {
-          if (!isBurnt && (item.type !== 'pork' || item.side === 2)) {
+          if (item.type !== 'pork' || item.side === 2) {
             onStartDrag(
               {
                 kind: 'grill',
@@ -152,20 +146,12 @@ export function GrillStation({
         }}
         aria-label={`${item.type} on grill, ${badgeLabel}`}
       >
-        <div
-          className={`grill-smoke-plume ${isDanger || isBurnt ? 'heavy' : ''}`}
-          aria-hidden="true"
-        >
-          <span />
-          <span />
-        </div>
-
-        <svg className="sear-ring-svg" viewBox="0 0 92 92" aria-hidden="true">
-          <circle className="sear-ring-bg" cx="46" cy="46" r={ringRadius} />
+        <svg className="wb-sear-ring" viewBox="0 0 88 88" aria-hidden="true">
+          <circle className="sear-ring-bg" cx="44" cy="44" r={ringRadius} />
           <circle
             className="sear-ring-fill"
-            cx="46"
-            cy="46"
+            cx="44"
+            cy="44"
             r={ringRadius}
             stroke={ringStroke}
             strokeDasharray={ringCirc}
@@ -173,184 +159,186 @@ export function GrillStation({
           />
         </svg>
 
-        <span
-          className={isSkillet ? 'skillet-oil-sheen' : 'grate-ember-under'}
-          aria-hidden="true"
-        />
-
         <div
-          className={`grate-food-art kind-${item.type} ${
+          className={`wb-grate-food ${
             item.flipAnimAt && performance.now() - item.flipAnimAt < 320 ? 'flip-anim' : ''
           }`}
         >
           <PaintedGrillItem type={item.type} progress={visualProg} glazed={item.glazed} />
         </div>
 
-        <span
-          className={`sear-callout ${
-            isBurnt || isDanger ? 'danger' : isGolden ? 'ready' : 'warming'
-          }`}
-        >
+        <span className={`wb-slot-badge ${isGolden ? 'ready' : 'warming'}`}>
           {badgeLabel}
         </span>
 
-        {isGolden && <span className="golden-ripple-ring" aria-hidden="true" />}
         {item.glazed && <span className="glaze-dot" title="Honey glazed" aria-hidden="true" />}
-      </div>
+      </button>
     );
   };
 
+  const sourceCount = showSkillet ? 4 : 3;
+  const totalSlots = grateCount + (showSkillet ? 1 : 0);
+
   return (
     <section
-      className={`plate-station grill-plate-station ${debugHotspots ? 'debug-hotspots' : ''}`}
-      aria-label="Charcoal grill counter"
+      className={`wb-zone wb-zone-grill coal-tier-${charcoalLevel} ${
+        isStoked ? 'is-stoked' : ''
+      } ${debugHotspots ? 'debug-hotspots' : ''}`}
+      aria-label={ui.groupGrill}
       onContextMenu={(e) => e.preventDefault()}
     >
-      {/* Animated charcoal coal flicker layered right over the clay brazier embers */}
-        <div
-          className={`plate-ember-flare coal-tier-${charcoalLevel} ${isStoked ? 'stoked' : ''}`}
-          style={GRILL_HOTSPOTS.brazierGrate}
-          aria-hidden="true"
-        />
-
-        {/* 1. Raw Lemongrass Pork Steel Tray */}
-        <button
-          type="button"
-          id="obj-pork-tray"
-          data-debug-label="pork-tray"
-          className={`hotspot-obj ${guideTargetId === 'obj-pork-tray' ? 'rim-guide' : ''}`}
-          style={GRILL_HOTSPOTS.porkTray}
-          onClick={() => onAddRawToGrill('pork')}
-          title="One tap places pork (flips itself, waits golden, never burns) (G)"
-          aria-label="Grill raw lemongrass pork"
-        >
-          <span className="hotspot-whisper">
-            {ui.porkLabel} <kbd className="whisper-kbd" aria-hidden="true">G</kbd>
-          </span>
-        </button>
-
-        {/* 2. Honey-Lemongrass Glaze Pot & Brush */}
-        <button
-          type="button"
-          id="obj-glaze-jar"
-          data-debug-label="glaze-pot"
-          className={`hotspot-obj ${hasUnglazedPork ? 'rim-warm' : ''} ${
-            guideTargetId === 'obj-glaze-jar' ? 'rim-guide' : ''
-          }`}
-          style={GRILL_HOTSPOTS.glazePot}
-          onClick={onGlazePork}
-          title="Brush honey-lemongrass glaze onto sizzling pork"
-          aria-label="Brush honey glaze onto pork"
-        >
-          <span className="hotspot-whisper">{ui.glazeLabel}</span>
-        </button>
-
-        {/* 3. Woven Bowl of Fresh Farm Eggs */}
-        <button
-          type="button"
-          id="obj-egg-carton"
-          data-debug-label="egg-bowl"
-          className={`hotspot-obj ${!showSkillet ? 'quiet-locked' : ''} ${
-            guideTargetId === 'obj-egg-carton' ? 'rim-guide' : ''
-          }`}
-          style={GRILL_HOTSPOTS.eggBowl}
-          onClick={() => onAddRawToGrill('egg')}
-          title={showSkillet ? 'Crack a fresh egg into the cast-iron skillet' : 'Unlocks Day 3 (or egg orders)'}
-          aria-label="Fry skillet egg"
-        >
-          {showSkillet && <span className="hotspot-whisper">{ui.eggLabel}</span>}
-        </button>
-
-        {/* 4. Rattan Bread Basket (Toast Baguette on Grill) */}
+      {/* Row 1: Unlocked Raw Ingredients (Bread, Pork, Glaze, + Egg Day 3+) */}
+      <div className={`wb-row wb-grid cols-${sourceCount}`}>
         <button
           type="button"
           id="obj-grill-baguette"
           data-debug-label="bread-basket"
-          className={`hotspot-obj ${
+          className={`wb-tile wb-source ${
             guideTargetId === 'obj-grill-baguette' ? 'rim-guide' : ''
           }`}
-          style={GRILL_HOTSPOTS.breadBasket}
           onClick={() => onAddRawToGrill('baguette')}
           title="Toast a crusty Cambodian baguette over charcoal"
-          aria-label="Toast baguette on grill"
+          aria-label={ui.breadLabel}
         >
-          <span className="hotspot-whisper">{ui.breadLabel}</span>
+          <img
+            src={FOOD_ART.baguetteWhole}
+            alt=""
+            className="wb-art-img"
+            draggable={false}
+          />
+          <span className="wb-label">{ui.breadLabel}</span>
         </button>
 
-        {/* 5. Woven Bamboo Fan */}
         <button
           type="button"
-          data-debug-label="bamboo-fan"
-          className={`hotspot-obj ${isStoked ? 'rim-ember is-live-status' : ''}`}
-          style={GRILL_HOTSPOTS.bambooFan}
-          onClick={onStokeCoals}
-          title="Fan the mangrove coals for hotter embers"
-          aria-label="Fan charcoal embers"
+          id="obj-pork-tray"
+          data-debug-label="pork-tray"
+          className={`wb-tile wb-source ${
+            guideTargetId === 'obj-pork-tray' ? 'rim-guide' : ''
+          }`}
+          onClick={() => onAddRawToGrill('pork')}
+          title="One tap places pork (flips itself, waits golden, never burns) (G)"
+          aria-label={ui.porkLabel}
         >
-          <span className="hotspot-whisper">{isStoked ? (language === 'km' ? 'ក្តៅ!' : 'Hot!') : ui.fanLabel}</span>
+          <img
+            src={FOOD_ART.porkRaw}
+            alt=""
+            className="wb-art-img"
+            draggable={false}
+          />
+          <span className="wb-label">
+            {ui.porkLabel} <kbd className="whisper-kbd" aria-hidden="true">G</kbd>
+          </span>
         </button>
 
-        {/* 6. Clay Charcoal Brazier Wire Grate (2 or 3 slots) */}
-        <div
-          className={`plate-grate-overlay cols-${grateCount}`}
-          style={GRILL_HOTSPOTS.brazierGrate}
-          data-debug-label="brazier-grate"
+        <button
+          type="button"
+          id="obj-glaze-jar"
+          data-debug-label="glaze-pot"
+          className={`wb-tile wb-source wb-tone-glaze ${
+            !hasGuide && hasUnglazedPork ? 'rim-warm' : ''
+          } ${guideTargetId === 'obj-glaze-jar' ? 'rim-guide' : ''}`}
+          onClick={onGlazePork}
+          title="Brush honey-lemongrass glaze onto sizzling pork"
+          aria-label={ui.glazeLabel}
         >
-          {grateIndices.map((slotIdx) => {
-            const item = grillItems.find((g) => g.slotIndex === slotIdx);
-            return renderGrillSlot(slotIdx, item, false);
-          })}
-        </div>
+          <Flame size={18} className="wb-icon-accent" aria-hidden="true" />
+          <span className="wb-label">{ui.glazeLabel}</span>
+        </button>
 
-        {/* 7. Cast-Iron Skillet (Egg Slot 3) */}
-        <div
-          className={`plate-skillet-overlay ${!showSkillet ? 'quiet-locked' : ''}`}
-          style={GRILL_HOTSPOTS.skillet}
-          data-debug-label="cast-iron-skillet"
-        >
-          {renderGrillSlot(3, skilletItem, true)}
-        </div>
+        {showSkillet && (
+          <button
+            type="button"
+            id="obj-egg-carton"
+            data-debug-label="egg-bowl"
+            className={`wb-tile wb-source ${
+              guideTargetId === 'obj-egg-carton' ? 'rim-guide' : ''
+            }`}
+            onClick={() => onAddRawToGrill('egg')}
+            title="Crack a fresh egg into the cast-iron skillet"
+            aria-label={ui.eggLabel}
+          >
+            <img
+              src={FOOD_ART.eggSkillet}
+              alt=""
+              className="wb-art-img"
+              draggable={false}
+            />
+            <span className="wb-label">{ui.eggLabel}</span>
+          </button>
+        )}
+      </div>
 
-        {/* 8. Raised Wire Resting / Warming Rack */}
+      {/* Row 2: Active Charcoal Brazier Grates (+ Cast-Iron Skillet when unlocked) */}
+      <div
+        className={`wb-row wb-brazier-bed wb-grid cols-${totalSlots}`}
+        data-debug-label="brazier-grate"
+      >
+        {grateIndices.map((slotIdx) => {
+          const item = grillItems.find((g) => g.slotIndex === slotIdx);
+          return renderGrillSlot(slotIdx, item, false);
+        })}
+        {showSkillet && renderGrillSlot(3, skilletItem, true)}
+      </div>
+
+      {/* Row 3: Warming Rack + Bamboo Fan + Grill Bin (all >= 44x44px, zero overlap) */}
+      <div className="wb-row wb-flex-bar">
         <div
-          className="plate-resting-rack"
-          style={GRILL_HOTSPOTS.restingRack}
+          className="wb-resting-rack"
           data-debug-label="resting-rack"
           aria-label="Warming rack"
         >
-          {restingItems.map((item) => (
-            <button
-              key={item.uid}
-              type="button"
-              id={`obj-resting-${item.uid}`}
-              className={`plate-rack-item ${
-                guideTargetId === `obj-resting-${item.uid}` ? 'rim-guide' : ''
-              }`}
-              onClick={() => onRestingItemClick(item)}
-              onPointerDown={(e) =>
-                onStartDrag(
-                  {
-                    kind: 'resting',
-                    uid: item.uid,
-                    label: `Warm ${item.type}`,
-                  },
-                  e
-                )
-              }
-              title="Tap to move warm food onto cutting board"
-            >
-              <PaintedRestingChip type={item.type} appearance={item.appearance} />
-              <span className="rack-temp-tag">{Math.round(item.temperature)}°</span>
-            </button>
-          ))}
+          {restingItems.length === 0 ? (
+            <span className="wb-rack-empty">
+              {language === 'km' ? 'រនាំងក្តៅ' : 'Warming Rack'}
+            </span>
+          ) : (
+            restingItems.map((item) => (
+              <button
+                key={item.uid}
+                type="button"
+                id={`obj-resting-${item.uid}`}
+                className={`wb-rack-chip ${
+                  guideTargetId === `obj-resting-${item.uid}` ? 'rim-guide' : ''
+                }`}
+                onClick={() => onRestingItemClick(item)}
+                onPointerDown={(e) =>
+                  onStartDrag(
+                    {
+                      kind: 'resting',
+                      uid: item.uid,
+                      label: `Warm ${item.type}`,
+                    },
+                    e
+                  )
+                }
+                title="Tap to move warm food onto cutting board"
+                aria-label={`Move warm ${item.type} to board`}
+              >
+                <PaintedRestingChip type={item.type} appearance={item.appearance} />
+              </button>
+            ))
+          )}
         </div>
 
-        {/* 9. Brushed Metal Scrap Cup / Bin */}
+        <button
+          type="button"
+          data-debug-label="bamboo-fan"
+          className={`wb-tile wb-compact-tool ${isStoked ? 'is-stoked-btn' : ''}`}
+          onClick={onStokeCoals}
+          title="Fan the mangrove coals for hotter embers"
+          aria-label={ui.fanLabel}
+        >
+          <Wind size={16} aria-hidden="true" />
+          <span className="wb-label">
+            {isStoked ? (language === 'km' ? 'ក្តៅ!' : 'Hot!') : ui.fanLabel}
+          </span>
+        </button>
+
         <button
           type="button"
           data-debug-label="grill-bin"
-          className="hotspot-obj hotspot-bin"
-          style={GRILL_HOTSPOTS.scrapBin}
+          className="wb-tile wb-compact-tool wb-bin-btn"
           disabled={grillItems.length === 0 && restingItems.length === 0}
           onClick={() => {
             if (grillItems.length > 0) {
@@ -359,11 +347,13 @@ export function GrillStation({
               onTrashRestingItem(restingItems[restingItems.length - 1].uid);
             }
           }}
-          title="Toss burnt or unwanted grill item"
+          title="Clear grill item"
           aria-label="Discard grill item"
         >
-          <span className="hotspot-whisper">{ui.binLabel}</span>
+          <Trash2 size={16} aria-hidden="true" />
+          <span className="wb-label">{ui.binLabel}</span>
         </button>
+      </div>
     </section>
   );
 }
